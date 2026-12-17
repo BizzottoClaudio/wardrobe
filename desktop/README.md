@@ -306,7 +306,7 @@ The app updates itself from the latest GitHub release with
 `tauri-plugin-updater` (`plugins.updater` in `src-tauri/tauri.conf.json`):
 
 - It reads
-  `https://github.com/davidmarinangeli/wardrobe/releases/latest/download/latest.json`
+  `https://github.com/BizzottoClaudio/wardrobe/releases/latest/download/latest.json`
   15 s after launch, every 6 hours while running, from the tray item
   **Check for updates…** and from **Check for updates** in Settings › Status.
   Drafts and prereleases are invisible to `releases/latest`.
@@ -365,7 +365,7 @@ packaged sidecar's `/api/health`) and `desktop-rust` (`cargo test`) on
 
 Releases are built by `.github/workflows/release.yml` from a manual `v*` tag
 and land as a **draft** on
-[davidmarinangeli/wardrobe](https://github.com/davidmarinangeli/wardrobe/releases).
+[BizzottoClaudio/wardrobe](https://github.com/BizzottoClaudio/wardrobe/releases).
 Nothing is published until the owner publishes the draft.
 
 ### Version
@@ -431,7 +431,7 @@ version instead.
 | `latest.json` | Updater manifest with `darwin-aarch64`, `darwin-aarch64-app`, `windows-x86_64` and `windows-x86_64-nsis` |
 
 There is no MSI. The updater (see "Updates" above) reads
-`https://github.com/davidmarinangeli/wardrobe/releases/latest/download/latest.json`,
+`https://github.com/BizzottoClaudio/wardrobe/releases/latest/download/latest.json`,
 so an installed app sees a release only once it is **published**.
 
 ### Updater signing key

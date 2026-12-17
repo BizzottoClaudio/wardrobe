@@ -106,7 +106,7 @@ test("validateArchiveSnapshot agrees with validateArchive on external and missin
 test("installation.json is created once and never archived or imported", async (t) => {
   const root = await tempDir(t);
   await seedPopulated(root, { count: 1 });
-  const [a, b] = await Promise.all([readInstallationId(root, { hostname: "Studio-PC.local" }), readInstallationId(root)]);
+  const [a, b] = await Promise.all([readInstallationId(root, { hostname: "Studio-PC.local" }), readInstallationId(root, { hostname: "Studio-PC.local" })]);
   assert.equal(a.installationId, b.installationId);
   assert.equal(a.label, "Studio-PC");
   const inventory = await buildArchiveInventory(root);

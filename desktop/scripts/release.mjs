@@ -32,7 +32,7 @@ import os from "node:os";
 import path from "node:path";
 import { REPO_ROOT, TAURI_DIR, isMain, log, readAppVersion } from "./common.mjs";
 
-export const DEFAULT_REPO = "davidmarinangeli/wardrobe";
+export const DEFAULT_REPO = "BizzottoClaudio/wardrobe";
 export const TAURI_CONFIG = path.join(TAURI_DIR, "tauri.conf.json");
 export const RELEASE_OVERLAY = path.join(TAURI_DIR, "tauri.release.conf.json");
 

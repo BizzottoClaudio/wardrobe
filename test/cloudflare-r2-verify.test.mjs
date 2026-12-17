@@ -73,6 +73,9 @@ test("concurrent verifications share one run and the result survives a new verif
 test("a request that never answers times out as unreachable without logging secrets", async (t) => {
   const dataDir = await tempDir(t);
   const logs = [];
+  // The request deadlines are unref'd timers and this fake opens no socket, so keep the event loop alive.
+  const keepAlive = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(keepAlive));
   const hanging = (request, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
   const verifier = createR2Verifier({ dataDir, fetchImpl: hanging, timeoutMs: 50, log: (line) => logs.push(line) });
   const result = await verifier.verify(config());

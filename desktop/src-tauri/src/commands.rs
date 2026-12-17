@@ -25,7 +25,7 @@ use crate::updates::{UpdateManager, UpdateStatus};
 use crate::{windows, AppState};
 
 /// The repository the help links point at.
-pub const REPO_URL: &str = "https://github.com/davidmarinangeli/wardrobe";
+pub const REPO_URL: &str = "https://github.com/BizzottoClaudio/wardrobe";
 
 #[tauri::command]
 pub fn server_state(state: State<'_, AppState>) -> ServerState {

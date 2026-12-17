@@ -174,7 +174,7 @@ Wardrobe also ships as an app for **macOS (Apple Silicon)** and **Windows (x64)*
 
 ### Download
 
-Get the latest version from the [Releases page](https://github.com/davidmarinangeli/wardrobe/releases/latest):
+Get the latest version from the [Releases page](https://github.com/BizzottoClaudio/wardrobe/releases/latest):
 
 | Your computer | File |
 | --- | --- |
