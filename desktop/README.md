@@ -56,6 +56,13 @@ macOS, `nsis/` on Windows). A release build refuses to compile until
 `prepare:app` has produced the sidecar for that target, so an installer never
 ships without its server.
 
+The DMG window uses `src-tauri/dmg/background.tiff` (660×400 plus a @2x
+representation; `background.svg` is the source, rendered at 72 and 144 dpi and
+joined with `tiffutil -cathidpicheck`). The background is not just decoration:
+the DMG script moves hidden files such as `.VolumeIcon.icns` outside the window
+only when a background is set, otherwise Finder shows them as a ghost icon next
+to the app when hidden files are visible.
+
 `prepare:app` (`scripts/prepare.mjs`) runs, in order:
 
 1. `npm run build` at the repo root, then copies `dist/` to `src-tauri/resources/web/`
