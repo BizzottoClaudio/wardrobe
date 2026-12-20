@@ -1,3 +1,4 @@
+@layer legacy {
 .cheat-collection { min-width: 0; }
 .cheat-editor__eyebrow, .cheat-confirm__eyebrow { display: block; margin-bottom: 5px; color: var(--ink-muted); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .cheat-collection__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 24px; }
@@ -218,3 +219,4 @@
   .cheat-editor__footer-actions { gap: 4px; }
   .cheat-collection__header { flex-wrap: wrap; }
 }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* The trigger itself is .top-action--secondary, styled once in styles.css
    and shared with the import trigger — see App.jsx's .top-actions comment
    for why both live in the top bar instead of a floating launcher. */
@@ -408,3 +409,4 @@
   .mirror-skeleton__block { animation: none !important; }
   .mirror-skeleton__block { background: var(--wash-1); }
 }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* Full-screen piece picker (PiecePicker.jsx). Selectors on the overlay, entry
    and panel carry two classes each so they beat both the base .viewer rules
    and mobile-chrome.css's `.viewer-overlay .viewer` (0,2,0) whatever the
@@ -193,3 +194,4 @@
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
   .piece-picker__tray-caret { transition: none; }
 }
+} /* @layer legacy */

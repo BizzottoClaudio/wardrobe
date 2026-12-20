@@ -1,3 +1,4 @@
+@layer legacy {
 /* --- PROTOTYPE STYLES & SHARED TOKENS --- */
 
 .proto-backdrop {
@@ -183,3 +184,4 @@
 .proto-btn-secondary:hover {
   background: var(--wash-2, rgba(0, 0, 0, 0.08));
 }
+} /* @layer legacy */

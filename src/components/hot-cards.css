@@ -1,3 +1,4 @@
+@layer legacy {
 /* A strip of doors between a page header and its grid.
    Same material as .nudge-banner — glass card, warm border, lit top edge — so
    the two never read as two different kinds of object stacked on one page. */
@@ -189,3 +190,4 @@
   .hot-card { background: var(--paper-raised); }
   .hot-card:hover { background: var(--paper-raised); }
 }
+} /* @layer legacy */

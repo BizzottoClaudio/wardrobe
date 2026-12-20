@@ -1,3 +1,4 @@
+@layer legacy {
 /* Mobile chrome: the floating bottom nav, and the top bar's actions relocated
    to sit above it.
 
@@ -411,3 +412,4 @@
     will-change: transform;
   }
 }
+} /* @layer legacy */

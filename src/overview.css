@@ -1,3 +1,4 @@
+@layer legacy {
 .overview-page {
   width: min(100%, 1760px);
   margin: 0 auto;
@@ -375,3 +376,4 @@
   .overview-drawer { transition: none; }
   .overview-spinner { animation: none; }
 }
+} /* @layer legacy */

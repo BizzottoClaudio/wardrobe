@@ -1,5 +1,6 @@
 @import "@fontsource-variable/instrument-sans";
 
+@layer legacy {
 :root {
   /* ─── Colour ─────────────────────────────────────────────────────────────
      Warm neutrals. Nothing is pure black on pure white: --ink-soft carries
@@ -3163,3 +3164,4 @@ button.variant-strip__tile:active .variant-strip__art { transform: scale(.96); }
   white-space: normal;
   pointer-events: none;
 }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* The declutter session. Lives inside .viewer, which already owns the panel's
    padding and radius — nothing here re-declares either. */
 
@@ -320,3 +321,4 @@
   .declutter-tabs button,
   .declutter-icon-btn { transition: none; }
 }
+} /* @layer legacy */

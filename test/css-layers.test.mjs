@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+// Guards of the shadcn migration (docs/shadcn-migration-plan.md, S06). Every
+// hand-written stylesheet lives in the `legacy` cascade layer: a rule left
+// outside it would silently beat every Tailwind utility and every other layer.
+const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
+const TAILWIND_ENTRY = "index.css";
+
+async function cssFiles(dir = src) {
+  const found = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...await cssFiles(full));
+    else if (entry.name.endsWith(".css")) found.push(full);
+  }
+  return found;
+}
+
+/** Top-level statements of a stylesheet, comments removed. */
+function topLevel(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") { depth--; if (depth === 0) { out.push(text.slice(start, i + 1).trim()); start = i + 1; } }
+    else if (ch === ";" && depth === 0) { out.push(text.slice(start, i + 1).trim()); start = i + 1; }
+  }
+  if (text.slice(start).trim()) out.push(text.slice(start).trim());
+  return out;
+}
+
+const themeValue = (css, name) => css.match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, "m"))?.[1].trim();
+
+test("every hand-written stylesheet is one @layer legacy block", async () => {
+  const files = (await cssFiles()).filter((file) => path.relative(src, file) !== TAILWIND_ENTRY);
+  assert.ok(files.length >= 20);
+  for (const file of files) {
+    const name = path.relative(src, file);
+    const css = await readFile(file, "utf8");
+    const statements = topLevel(css);
+    const rest = statements.filter((statement) => !/^@import\s/.test(statement));
+    assert.equal(rest.length, 1, `${name}: exactly one top-level block besides @import`);
+    assert.match(rest[0], /^@layer legacy\s*\{/, `${name}: the block is @layer legacy`);
+    assert.doesNotMatch(css, /@apply|@reference|@theme|@utility|@variant|@source|@tailwind|@plugin|@config|[^\w-]theme\(|--alpha\(|--spacing\(/, `${name}: no Tailwind syntax, or the Vite plugin would recompile the file`);
+  }
+});
+
+test("the Tailwind entry declares the layer order, loads first and keeps the app's shadows and curves", async () => {
+  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  assert.equal(topLevel(entry)[0], "@layer theme, base, legacy, components, utilities;");
+  assert.doesNotMatch(entry, /@import\s+["']\.{1,2}\//, "legacy stylesheets are never imported into the Tailwind entry");
+  const main = await readFile(path.join(src, "main.jsx"), "utf8");
+  assert.match(main, /^import "\.\/index\.css";/, "main.jsx imports the Tailwind entry before anything else");
+  const styles = await readFile(path.join(src, "styles.css"), "utf8");
+  for (const name of ["--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg", "--ease-out", "--ease-in-out"]) {
+    assert.ok(themeValue(styles, name), `${name} is defined in styles.css`);
+    assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
+  }
+});

@@ -1,3 +1,4 @@
+@layer legacy {
 /* Copied from the cheat sheet editor's .cheat-confirm* rules under generic
    names, so the dialog doesn't depend on another module's stylesheet. The
    layer covers the whole panel, including its close button (z 8). */
@@ -14,3 +15,4 @@
 @media (max-width: 860px) {
   .confirm-dialog { padding: 24px 20px; }
 }
+} /* @layer legacy */

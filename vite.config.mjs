@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { apiPlugins } from "./scripts/api-plugins.mjs";
 
 export default defineConfig(({ mode }) => {
@@ -38,7 +39,8 @@ export default defineConfig(({ mode }) => {
       allowedHosts: ["localhost"],
     },
     // The plugin list and its order live in scripts/api-plugins.mjs, shared
-    // with the standalone server (scripts/server.mjs).
-    plugins: apiPlugins({ env, react: react() }),
+    // with the standalone server (scripts/server.mjs). Tailwind only builds
+    // the CSS (dev server and vite build): it goes last, outside that list.
+    plugins: [...apiPlugins({ env, react: react() }), tailwindcss()],
   };
 });

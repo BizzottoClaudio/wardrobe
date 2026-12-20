@@ -1,3 +1,4 @@
+@layer legacy {
 /* Settings borrows the setup wizard's dialog shell (onboarding-overlay/-entry/
    .onboarding): centered on desktop, the shared bottom sheet on a phone. Only
    what differs is restated here. */
@@ -51,3 +52,4 @@
 /* The Archive tab's own intro already says where the archive lives; inside the
    modal it no longer needs the panel's top padding. */
 .settings-panel .drive-settings { padding-top: 0; }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* Settings › Cloud backup › Cloudflare R2. Builds on google-drive-storage.css
    (drive-settings, drive-alert, drive-hint, buttons); only R2's own pieces here. */
 
@@ -118,3 +119,4 @@
   .r2-compare { grid-template-columns: 1fr; }
   .r2-activity-chip { right: 12px; bottom: 12px; }
 }
+} /* @layer legacy */

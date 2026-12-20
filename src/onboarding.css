@@ -1,3 +1,4 @@
+@layer legacy {
 /* Compound selectors (rather than bare .onboarding-*) so these reliably win over the
    base .viewer-overlay/.viewer-entry/.viewer rules in styles.css regardless of CSS
    bundle order — this modal is a centered dialog, not a slide-in side panel. */
@@ -605,3 +606,4 @@
 .onboarding-managed-provider .is-ready { display: inline-flex; align-items: center; gap: 4px; color: var(--success); }
 .onboarding-managed-provider .is-missing { color: var(--ink-muted); }
 .onboarding-managed-provider p.onboarding-managed-provider__others { color: var(--ink-muted); font-size: 12px; }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* ─── Outfit suggestion deck ──────────────────────────────────────────────────
    One look at a time, with two answers. Everything below animates transform and
    opacity only — no layout property is ever transitioned, so a fast reader
@@ -470,3 +471,4 @@
   .deck-undo { animation: none; transform: translate3d(-50%, 0, 0); }
   .deck-action:not(:disabled):active { transform: none; }
 }
+} /* @layer legacy */

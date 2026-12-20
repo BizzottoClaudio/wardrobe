@@ -1,3 +1,4 @@
+@layer legacy {
 .drive-settings { display: grid; gap: 24px; padding-top: 12px; }
 .drive-settings h2,
 .drive-settings h3,
@@ -133,3 +134,4 @@
 @media (prefers-reduced-motion: reduce) {
   .drive-dot.is-busy { animation: none; }
 }
+} /* @layer legacy */

@@ -1,3 +1,4 @@
+@layer legacy {
 /* PROTOTYPE — throwaway styles for the three Mirror critique variants.
    Borrows the app's tokens so the variants are judged against the real panel
    rather than against a blank page. Delete with the variants. */
@@ -141,3 +142,4 @@
   border: 1px dashed var(--line);
   background: var(--paper-raised);
 }
+} /* @layer legacy */

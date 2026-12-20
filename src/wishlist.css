@@ -1,3 +1,4 @@
+@layer legacy {
 .wishlist-grid-item {
   position: relative;
 }
@@ -40,3 +41,4 @@
 
 .wishlist-retry-spinner { animation: spin 900ms linear infinite; }
 /* wishlist-spin removed — uses shared @keyframes spin from styles.css */
+} /* @layer legacy */

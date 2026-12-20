@@ -1,3 +1,4 @@
+@layer legacy {
 /* Full-page drag and paste target. */
 .import-drop-overlay {
   position: fixed;
@@ -238,3 +239,4 @@
   .import-status.is-processing::before,
   .import-spinner { animation: none !important; }
 }
+} /* @layer legacy */

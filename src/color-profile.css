@@ -1,3 +1,4 @@
+@layer legacy {
 /* ==========================================================================
    MY COLORS / ARMOCROMIA — SIDE PANEL HARMONY
    Uses design system tokens: Instrument Sans, warm papers, frosted glass,
@@ -953,3 +954,4 @@
   .drape-fabric-names { display: none; }
   .color-title-row { flex-wrap: wrap; }
 }
+} /* @layer legacy */

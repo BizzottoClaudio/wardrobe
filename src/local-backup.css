@@ -1,3 +1,4 @@
+@layer legacy {
 /* Settings › Local backup. Builds on google-drive-storage.css (drive-settings,
    drive-alert, drive-hint, drive-actions, buttons); only its own pieces here. */
 
@@ -48,3 +49,4 @@
 @media (max-width: 520px) {
   .local-backup-facts div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
 }
+} /* @layer legacy */

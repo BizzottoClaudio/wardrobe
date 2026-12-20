@@ -1,3 +1,4 @@
+@layer legacy {
 /* Stage chrome for the card → viewer prototypes. Deliberately thin: everything
    that matters is the app's own CSS, so the variants are judged on the real
    material and not on a prototype's approximation of it. */
@@ -38,3 +39,4 @@
 @media (prefers-reduced-motion: reduce) {
   .proto-expand-entry { animation: none; opacity: 1; }
 }
+} /* @layer legacy */

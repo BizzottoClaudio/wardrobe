@@ -1,3 +1,4 @@
+@layer legacy {
 /* Mobile overhaul prototypes. Deliberately written against the production
    tokens rather than local values, so what survives here can be lifted into
    src/components/bottom-nav.css and src/styles.css without a retune. */
@@ -657,3 +658,4 @@ body.proto-sheet-open { overflow: hidden; }
 }
 
 .proto-compactbar__title { position: relative; z-index: 1; }
+} /* @layer legacy */
