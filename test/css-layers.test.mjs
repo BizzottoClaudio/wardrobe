@@ -63,3 +63,41 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
     assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
   }
 });
+
+// S07. Preflight resets what the hand-written CSS takes from the browser
+// defaults; src/legacy-compat.css gives those defaults back inside `.legacy-ui`.
+// It only works while every rule in it has zero specificity (a legacy rule in
+// any file must keep winning) and stays scoped to `.legacy-ui`.
+test("Preflight is in the base layer and the legacy compatibility sheet is scoped and has zero specificity", async () => {
+  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  assert.match(entry, /@import\s+["']tailwindcss\/preflight\.css["']\s+layer\(base\);/, "Preflight is imported into the base layer");
+  const main = await readFile(path.join(src, "main.jsx"), "utf8");
+  assert.match(main, /^import "\.\/index\.css";\r?\nimport "\.\/legacy-compat\.css";/, "the compatibility sheet loads right after the Tailwind entry, before every other legacy stylesheet");
+  const compat = (await readFile(path.join(src, "legacy-compat.css"), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const inner = compat.slice(compat.indexOf("{") + 1, compat.lastIndexOf("}"));
+  const rules = [...inner.matchAll(/([^{}]+)\{[^{}]*\}/g)];
+  assert.ok(rules.length >= 15);
+  for (const [, selectorList] of rules) {
+    for (const selector of topLevelCommas(selectorList)) {
+      assert.ok(selector.startsWith(":where(.legacy-ui"), `${selector}: scoped to .legacy-ui inside :where()`);
+      let depth = 0, end = -1;
+      for (let i = 0; i < selector.length; i++) {
+        if (selector[i] === "(") depth++;
+        else if (selector[i] === ")" && --depth === 0) { end = i; break; }
+      }
+      assert.match(selector.slice(end + 1), /^(::[\w-]+)?$/, `${selector}: nothing but a pseudo-element outside :where()`);
+    }
+  }
+});
+
+function topLevelCommas(text) {
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (text[i] === "," && depth === 0) { out.push(text.slice(start, i).trim()); start = i + 1; }
+  }
+  out.push(text.slice(start).trim());
+  return out;
+}

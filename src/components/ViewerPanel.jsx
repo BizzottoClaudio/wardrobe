@@ -125,7 +125,7 @@ export function ViewerPanel({
   const content = (
     <div
       ref={overlayRef}
-      className={`viewer-overlay${overlayClassName ? ` ${overlayClassName}` : ""}`}
+      className={`viewer-overlay legacy-ui${overlayClassName ? ` ${overlayClassName}` : ""}`}
       style={overlayStyle}
       role="presentation"
       data-closing={closing}

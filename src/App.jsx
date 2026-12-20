@@ -612,7 +612,7 @@ export function App() {
   const premiumAllowed = !aiSetup || aiSetup.provider !== "gemini" || aiSetup.mode === "prod";
 
   return (
-    <div key={browserState?.archiveGeneration ?? 0} className={`app-shell${selectedItem ? " has-selection" : ""}`}>
+    <div key={browserState?.archiveGeneration ?? 0} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`}>
       <MobileCompactBar
         title={VIEW_TITLES[view] || "Wardrobe"}
         barRef={barRef}

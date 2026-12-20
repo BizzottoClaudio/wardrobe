@@ -1,0 +1,53 @@
+@layer legacy {
+/* Compatibilità con Preflight (migrazione a shadcn/ui, S07).
+
+   Il CSS scritto a mano conta sui default del browser per tutto ciò che non
+   dichiara; Preflight (layer `base`) li azzera. Dentro un elemento con classe
+   `legacy-ui` queste regole li ripristinano: `revert` vuol dire "il valore che
+   la proprietà avrebbe senza alcun CSS dell'app", quindi senza Preflight.
+
+   - Specificità zero (`:where`): qualunque regola legacy, in qualunque file,
+     vince come prima. Non aggiungere qui regole con specificità maggiore.
+   - Gli elementi con `data-slot` (componenti shadcn) restano fuori e tengono
+     Preflight.
+   - Ogni contenitore di interfaccia non ancora migrata deve stare sotto un
+     `legacy-ui`. Il file sparisce in S39 insieme alla classe. */
+
+/* html { line-height; tab-size; -webkit-text-size-adjust; -webkit-tap-highlight-color } */
+:where(.legacy-ui) {
+  line-height: normal;
+  tab-size: 8;
+  -webkit-text-size-adjust: auto;
+  -webkit-tap-highlight-color: initial;
+}
+
+/* *, ::before, ::after { box-sizing; margin; padding; border } */
+:where(.legacy-ui, .legacy-ui :not([data-slot])) { margin: revert; padding: revert; border: revert; outline-color: revert; }
+:where(.legacy-ui, .legacy-ui :not([data-slot]))::before,
+:where(.legacy-ui, .legacy-ui :not([data-slot]))::after { box-sizing: revert; margin: revert; padding: revert; border: revert; }
+
+/* titoli, link, codice, small, elenchi */
+:where(.legacy-ui :is(h1, h2, h3, h4, h5, h6):not([data-slot])) { font-size: revert; font-weight: revert; }
+:where(.legacy-ui a:not([data-slot])) { color: revert; text-decoration: revert; }
+:where(.legacy-ui :is(code, kbd, samp, pre):not([data-slot])) { font-family: revert; font-feature-settings: revert; font-variation-settings: revert; font-size: revert; }
+:where(.legacy-ui small:not([data-slot])) { font-size: revert; }
+:where(.legacy-ui :is(ol, ul, menu):not([data-slot])) { list-style: revert; }
+
+/* immagini e icone */
+:where(.legacy-ui :is(img, svg, video, canvas, audio, iframe, embed, object):not([data-slot])) { display: revert; vertical-align: revert; }
+:where(.legacy-ui :is(img, video):not([data-slot])) { max-width: revert; }
+/* `height: auto` di Preflight batte l'attributo height="24" di questo <img>, e
+   `revert` scavalcherebbe l'attributo a sua volta: l'altezza va dichiarata. */
+:where(.legacy-ui .drive-account__title img) { height: 24px; }
+
+/* controlli nativi */
+:where(.legacy-ui :is(button, input, select, optgroup, textarea):not([data-slot])) { font-feature-settings: revert; font-variation-settings: revert; letter-spacing: revert; color: revert; border-radius: revert; background-color: revert; opacity: revert; }
+:where(.legacy-ui :is(input, select, optgroup, textarea):not([data-slot])) { font: revert; }
+:where(.legacy-ui :is(button, input:is([type="button"], [type="reset"], [type="submit"])):not([data-slot])) { appearance: revert; }
+:where(.legacy-ui textarea:not([data-slot])) { resize: revert; }
+:where(.legacy-ui progress:not([data-slot])) { vertical-align: revert; }
+:where(.legacy-ui :is(input, textarea):not([data-slot]))::placeholder { color: revert; opacity: revert; }
+:where(.legacy-ui input:not([data-slot]))::file-selector-button { box-sizing: revert; margin: revert; padding: revert; border: revert; font: revert; font-feature-settings: revert; font-variation-settings: revert; letter-spacing: revert; color: revert; border-radius: revert; background-color: revert; opacity: revert; appearance: revert; }
+:where(.legacy-ui input:not([data-slot]))::-webkit-search-decoration { -webkit-appearance: revert; }
+:where(.legacy-ui input:not([data-slot]))::-webkit-calendar-picker-indicator { line-height: revert; }
+}

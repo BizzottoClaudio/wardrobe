@@ -731,7 +731,7 @@ function AddVariantSheet({ item, sourceVariantId, tier, tiers, onTierChange, tie
   ];
 
   return (
-    <div className="add-variant-layer">
+    <div className="add-variant-layer legacy-ui">
       <div className="add-variant-scrim" aria-hidden="true" onPointerDown={() => { if (!busy) onClose(); }} />
       <div
         ref={dialogRef}
@@ -1155,7 +1155,7 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
   const content = (
     <div
       ref={overlayRef}
-      className="viewer-overlay"
+      className="viewer-overlay legacy-ui"
       role="presentation"
       data-closing={closing}
       // pointerdown, not mousedown: after a touch the browser replays a

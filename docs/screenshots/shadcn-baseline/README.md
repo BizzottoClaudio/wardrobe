@@ -81,3 +81,13 @@ node capture.mjs <cartella-uscita> [regex-superfici]                 # DEMO_URL,
 ```
 
 `capture.mjs` non conferma, non salva e non genera nulla. Fermare i due server alla fine.
+
+## Confronto A/B di Preflight (S07)
+
+`preflight-ab.mjs` apre le stesse superfici di `capture.mjs` sugli stessi due server e, sullo stesso DOM, confronta stile calcolato, box e pixel di ogni elemento con e senza Preflight e `src/legacy-compat.css`. Va copiato accanto a `playwright` come `capture.mjs`; serve agli step che spostano una radice `legacy-ui` (S11, S21, finestre in portale).
+
+```bash
+CAPTURE=<repo>/docs/screenshots/shadcn-baseline/capture.mjs node preflight-ab.mjs <cartella-uscita> [regex-superfici]
+```
+
+Esito atteso: `inside .legacy-ui 0, outside it 0`; le differenze su `body`/`#root` sono normali (non hanno contenuto). `CONTROL=1` non scambia nulla e misura il rumore del metodo. Le altre variabili (`EXTRA`, `DEVICES`, `ALLPROPS`, `MODE=inject`…) sono descritte in testa allo script.

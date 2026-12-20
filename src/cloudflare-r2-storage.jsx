@@ -450,7 +450,7 @@ export function CloudflareR2BackupSlot({ controller, snapshot, driveBackupEnable
   const [driveRetiredSeen, setDriveRetiredSeen] = useState(false);
 
   return (
-    <section className="drive-backup r2-backup-slot" aria-labelledby={`${name}-heading`} lang="it" data-slot="r2-backup">
+    <section className="drive-backup r2-backup-slot" aria-labelledby={`${name}-heading`} lang="it" data-r2-slot="backup">
       <h3 id={`${name}-heading`}>Backup e ripristino</h3>
       {!connected && <p className="drive-hint">Verifica la connessione per attivare il backup.</p>}
 
