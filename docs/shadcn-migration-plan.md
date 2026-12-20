@@ -219,7 +219,7 @@ Aggiornata dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fatto`.
 
 | Step | Stato | Commit | Note |
 | --- | --- | --- | --- |
-| S01–S04 | da fare | | |
+| S01–S04 | fatto | (vedi git log) | Inventari, registro, baseline. Punti critici nei rapporti: Settings e controller si rimontano con `key={archiveGeneration}`; classi CSS condivise tra Drive/R2/backup locale e `.sr-only` in `suggestions.css` (centralizzare in S08/S13); mancano Collapsible e Slider nel set S09; `data-slot` già usato in R2. |
 | S05–S10 | da fare | | |
 | S11–S12 | da fare | | |
 | S13–S19 | da fare | | |
