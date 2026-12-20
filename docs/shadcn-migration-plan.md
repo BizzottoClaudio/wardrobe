@@ -67,7 +67,7 @@ Cosa ha fatto, file toccati, esito di `npm run check`, voci dell'inventario veri
 2. **Se qualcosa non è compatibile**, non si forza e non si elimina: resta l'implementazione attuale e si aggiunge una voce a `docs/shadcn-migration-issues.md` (cosa, dove, perché, compromesso adottato, proposta).
 3. **Restano personalizzati** (cambiano solo i nomi dei token): galleria e immagini (`GalleryItem`, `OptimizedImage`), `OutfitStack`, `HotCards`, il mazzo dei suggerimenti e `useDeckGesture`, `ModeledHero`, le superfici glass (`GlassFilter`, `useGlassSurface`, `useGlassRefraction`), `BottomNav`, `MobileHeader`, le animazioni firma (card → pannello, chip → pannello, bordo luminoso delle azioni AI).
 4. **Stile nuovo solo con classi Tailwind e componenti in `src/components/ui/`.** Niente nuovo CSS scritto a mano, salvo le parti del punto 3.
-5. **File condivisi**: `src/styles.css`, il CSS del tema, `src/App.jsx`, `package.json`, `components.json` si toccano solo negli step seriali. Uno step parallelo modifica i propri `.jsx` e il proprio `.css`. Se gli serve una variante in un componente `ui/`, la aggiunge senza cambiare quelle esistenti e lo scrive nel rapporto.
+5. **File condivisi**: `src/styles.css`, `src/index.css` (radice Tailwind e tema), `src/legacy-compat.css`, `src/App.jsx`, `package.json`, `components.json` si toccano solo negli step seriali. Uno step parallelo modifica i propri `.jsx` e il proprio `.css`. Se gli serve una variante in un componente `ui/`, la aggiunge senza cambiare quelle esistenti e lo scrive nel rapporto.
 6. **CSS vecchio**: lo step rimuove le regole del proprio file `.css` che non servono più. Le regole in `src/styles.css` si rimuovono solo in S39.
 7. **Componenti shadcn** aggiunti con la CLI, mai copiati a mano. Icone Phosphor. Punto di rottura a 860px tramite `useIsPhone`.
 8. **Movimento**: `motion` per sheet e dialog, con le curve già definite (`--ease-out`, `--ease-drawer`, `--ease-spring`) e rispetto di `prefers-reduced-motion` e `prefers-reduced-transparency`. Le skill in `.claude/skills/` (`emil-design-eng`, `review-animations`, `ask-sonner`) sono il riferimento.
@@ -220,7 +220,7 @@ Aggiornata dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fatto`.
 | Step | Stato | Commit | Note |
 | --- | --- | --- | --- |
 | S01–S04 | fatto | (vedi git log) | Inventari, registro, baseline. Punti critici nei rapporti: Settings e controller si rimontano con `key={archiveGeneration}`; classi CSS condivise tra Drive/R2/backup locale e `.sr-only` in `suggestions.css` (centralizzare in S08/S13); mancano Collapsible e Slider nel set S09; `data-slot` già usato in R2. |
-| S05–S10 | da fare | | |
+| S05–S10 | in corso | 21c3570, 634d6b8, 551fdb5 | S05–S07 fatti. Criterio test: nessun nuovo fallimento rispetto ai 6–7 test già rossi su Windows (EBUSY/EPERM/permessi). Regola nuova: il markup non migrato sta sotto una radice `legacy-ui` (registro N9). |
 | S11–S12 | da fare | | |
 | S13–S19 | da fare | | |
 | S20–S25 | da fare | | |
