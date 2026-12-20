@@ -39,18 +39,6 @@
 .occasion-picker,
 .deck-controls { flex: none; }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ─── Style memo ──────────────────────────────────────────────────────────────
    What the inspo board says about this user, in their own suggestions panel.
    A pin is the strongest taste statement in the app; this is the receipt that

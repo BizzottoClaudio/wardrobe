@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -6,6 +8,11 @@ import { apiPlugins } from "./scripts/api-plugins.mjs";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
+    // `@/` points at src/ (shadcn/ui aliases in components.json; jsconfig.json
+    // carries the same mapping for the editor and the shadcn CLI).
+    resolve: {
+      alias: { "@": path.resolve(path.dirname(fileURLToPath(import.meta.url)), "src") },
+    },
     optimizeDeps: {
       include: ["react", "react-dom/client"],
     },

@@ -90,6 +90,37 @@ test("Preflight is in the base layer and the legacy compatibility sheet is scope
   }
 });
 
+// S08. shadcn/ui variables live in an unlayered :root of the Tailwind entry,
+// mapped onto the app's tokens. They must never collide with a name a legacy
+// stylesheet declares (an unlayered declaration beats every layer), there is
+// no dark theme, the font stays Instrument Sans and `phone:`/`desktop:` follow
+// the app's breakpoint.
+test("the shadcn/ui theme maps onto the app's tokens, has no dark block and keeps the app's font and breakpoint", async () => {
+  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  const root = entry.replace(/\/\*[\s\S]*?\*\//g, "").match(/^:root\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(root, "the Tailwind entry has a top-level :root block");
+  const names = [...root.matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1]);
+  for (const name of ["--background", "--foreground", "--card", "--popover", "--primary", "--secondary", "--muted", "--muted-foreground", "--accent", "--destructive", "--border", "--input", "--ring", "--radius", "--sidebar", "--sidebar-foreground", "--sidebar-primary", "--sidebar-accent", "--sidebar-border", "--sidebar-ring"]) {
+    assert.ok(names.includes(name), `${name} is defined`);
+  }
+  const styles = await readFile(path.join(src, "styles.css"), "utf8");
+  for (const [name, token] of [["--background", "--paper"], ["--foreground", "--ink-soft"], ["--card", "--paper-raised"], ["--primary", "--brand"], ["--secondary", "--surface-stage"], ["--muted-foreground", "--ink-muted"], ["--destructive", "--error"], ["--border", "--line"], ["--ring", "--brand-warm"]]) {
+    assert.equal(themeValue(root, name), `var(${token})`, `${name} follows ${token}`);
+    assert.ok(themeValue(styles, token), `${token} is an app token in styles.css`);
+  }
+  const legacy = (await cssFiles()).filter((file) => path.relative(src, file) !== TAILWIND_ENTRY);
+  for (const file of legacy) {
+    const css = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const name of names) assert.doesNotMatch(css, new RegExp(`(^|[\\s;{])${name}\\s*:`), `${path.relative(src, file)} does not declare ${name}`);
+  }
+  assert.doesNotMatch(entry.replace(/\/\*[\s\S]*?\*\//g, ""), /^\s*\.dark\s*\{|prefers-color-scheme/m, "no dark theme");
+  assert.equal(themeValue(entry, "--font-sans"), themeValue(styles, "font-family"), "--font-sans is the app's font stack");
+  const { PHONE_QUERY } = await import("../src/hooks/useIsPhone.js");
+  const width = PHONE_QUERY.match(/max-width:\s*(\d+)px/)[1];
+  assert.match(entry, new RegExp(`@custom-variant phone \\(@media \\(width <= ${width}px\\)\\);`));
+  assert.match(entry, new RegExp(`@custom-variant desktop \\(@media \\(width > ${width}px\\)\\);`));
+});
+
 function topLevelCommas(text) {
   const out = [];
   let depth = 0, start = 0;
