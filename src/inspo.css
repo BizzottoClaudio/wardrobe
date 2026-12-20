@@ -17,7 +17,7 @@
   resize: vertical;
 }
 
-.inspo-notes-field textarea:focus { border-color: var(--accent-warm); box-shadow: var(--ring-focus); outline: none; }
+.inspo-notes-field textarea:focus { border-color: var(--brand-warm); box-shadow: var(--ring-focus); outline: none; }
 
 /* ─── Importer modal ────────────────────────────────────────────────────────── */
 
@@ -43,7 +43,7 @@
   border-bottom: 2px solid transparent;
   padding: 9px 12px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: .06em;
@@ -53,7 +53,7 @@
 }
 
 .inspo-tabs button.active {
-  border-bottom-color: var(--accent-warm);
+  border-bottom-color: var(--brand-warm);
   color: var(--ink-soft);
 }
 
@@ -71,7 +71,7 @@
 }
 
 .inspo-url-field label {
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: .1em;
@@ -91,11 +91,11 @@
   resize: vertical;
 }
 
-.inspo-url-field textarea:focus { border-color: var(--accent-warm); box-shadow: var(--ring-focus); outline: none; }
+.inspo-url-field textarea:focus { border-color: var(--brand-warm); box-shadow: var(--ring-focus); outline: none; }
 
 .inspo-url-hint {
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -118,7 +118,7 @@
 }
 
 .inspo-dropzone.over {
-  border-color: var(--accent-warm);
+  border-color: var(--brand-warm);
   background: var(--glass-card-hover);
 }
 
@@ -131,7 +131,7 @@
 }
 
 .inspo-dropzone-label {
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -156,10 +156,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .inspo-drop-btn:hover { border-color: var(--muted); box-shadow: var(--shadow-sm); }
+  .inspo-drop-btn:hover { border-color: var(--ink-muted); box-shadow: var(--shadow-sm); }
 }
 
-.inspo-drop-btn:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+.inspo-drop-btn:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
 
 /* Queued previews in importer */
 .inspo-queue {
@@ -176,7 +176,7 @@
   gap: 8px;
   padding: 4px 0;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--ink-muted);
   border-top: 1px solid var(--line);
 }
 
@@ -209,7 +209,7 @@
   border-radius: 50%;
   padding: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
   transition: color var(--dur-pop) var(--ease-out), background var(--dur-pop) var(--ease-out);
 }
@@ -218,7 +218,7 @@
   .inspo-queue-remove:hover { color: var(--error); background: var(--wash-2); }
 }
 
-.inspo-queue-remove:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 1px; }
+.inspo-queue-remove:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 1px; }
 
 /* Import results */
 .inspo-import-errors {

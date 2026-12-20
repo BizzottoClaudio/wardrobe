@@ -152,10 +152,10 @@ export function Variant3Draping({ onSave, onClose }) {
             <span style={{ fontSize: "14px", fontWeight: 650, color: "var(--ink, #1a1a1a)" }}>
               Autunno Deep
             </span>
-            <span style={{ fontSize: "12px", color: "var(--muted, #666)", marginLeft: "6px" }}>
+            <span style={{ fontSize: "12px", color: "var(--ink-muted, #666)", marginLeft: "6px" }}>
               (Deep Autumn)
             </span>
-            <p style={{ margin: "2px 0 0", fontSize: "11px", color: "var(--muted, #777)" }}>
+            <p style={{ margin: "2px 0 0", fontSize: "11px", color: "var(--ink-muted, #777)" }}>
               Testing drape color: <strong style={{ color: selectedColor }}>{selectedColor}</strong>
             </p>
           </div>
@@ -164,10 +164,10 @@ export function Variant3Draping({ onSave, onClose }) {
         {/* Tactile Swatch Bar: Tap to drape! */}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted, #888)" }}>
+            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-muted, #888)" }}>
               Tap a color to test drape
             </span>
-            <span style={{ fontSize: "11px", color: "var(--accent-warm, #b5541a)", fontWeight: 500 }}>
+            <span style={{ fontSize: "11px", color: "var(--brand-warm, #b5541a)", fontWeight: 500 }}>
               Harmonious
             </span>
           </div>

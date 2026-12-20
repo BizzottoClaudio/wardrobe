@@ -23,7 +23,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--muted);
+  color: var(--ink-muted);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -31,7 +31,7 @@
 }
 
 .settings-tab.is-active { border-bottom-color: var(--ink); color: var(--ink); }
-.settings-tab:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; border-radius: var(--r-sm, 4px); }
+.settings-tab:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; border-radius: var(--r-sm, 4px); }
 
 @media (hover: hover) and (pointer: fine) {
   .settings-tab:hover:not(.is-active) { color: var(--ink-soft); }

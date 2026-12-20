@@ -236,7 +236,7 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 11px;
 }
 
@@ -256,9 +256,9 @@
 .outfit-outdated {
   margin: 0 0 18px;
   padding: 9px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent-warm) 35%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--brand-warm) 35%, var(--line));
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--accent-warm) 7%, var(--paper-raised));
+  background: color-mix(in srgb, var(--brand-warm) 7%, var(--paper-raised));
   color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.4;
@@ -282,7 +282,7 @@
   border-radius: var(--r-full);
   padding: 4px 10px;
   background: var(--wash-1);
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 10px;
   font-weight: 450;
   letter-spacing: .04em;
@@ -541,8 +541,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: var(--accent-warm);
-  background: color-mix(in srgb, var(--accent-warm) 9%, transparent);
+  color: var(--brand-warm);
+  background: color-mix(in srgb, var(--brand-warm) 9%, transparent);
 }
 
 .nudge-banner__message {
@@ -562,7 +562,7 @@
   padding: 5px;
   border: none;
   border-radius: 50%;
-  color: var(--muted);
+  color: var(--ink-muted);
   background: transparent;
   cursor: pointer;
   transition: color var(--dur-pop) var(--ease-out), background var(--dur-pop) var(--ease-out), transform var(--dur-press) var(--ease-out);
@@ -572,7 +572,7 @@
   .nudge-banner__dismiss:hover { color: var(--ink-soft); background: var(--wash-1); }
 }
 
-.nudge-banner__dismiss:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+.nudge-banner__dismiss:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
 .nudge-banner__dismiss:active { transform: scale(.94); }
 
 @keyframes nudge-in {

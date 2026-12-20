@@ -13,7 +13,7 @@
   margin: 0;
   font: 400 clamp(19px, 2.4vw, 23px)/1.32 "Instrument Sans", sans-serif;
   letter-spacing: -0.02em;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .pm-lede b { color: var(--ink); font-weight: 560; }
 
@@ -26,7 +26,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .pm-block__body { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
 
@@ -40,7 +40,7 @@
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .pm-read__register {
   margin: 0;
@@ -48,14 +48,14 @@
   letter-spacing: -0.04em;
   text-transform: capitalize;
 }
-.pm-read__gloss { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.pm-read__gloss { margin: 6px 0 0; font-size: 13px; color: var(--ink-muted); }
 
 .pm-read__praise { margin: 0; font-size: 14px; line-height: 1.5; }
 
 .pm-read__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
 .pm-read__list li { padding-left: 14px; border-left: 2px solid var(--line); }
 .pm-read__label { margin: 0 0 2px; font-size: 14px; }
-.pm-read__summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.pm-read__summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
 
 /* ── C · Scored ─────────────────────────────────────────────────────────── */
 
@@ -84,9 +84,9 @@
   font: 500 30px/1 "Instrument Sans", sans-serif;
   letter-spacing: -0.04em;
 }
-.pm-score__out { position: relative; z-index: 1; font-size: 10px; color: var(--muted); margin-top: 1px; }
+.pm-score__out { position: relative; z-index: 1; font-size: 10px; color: var(--ink-muted); margin-top: 1px; }
 .pm-score__verdict { margin: 0 0 3px; font-size: 16px; font-weight: 560; }
-.pm-score__basis { margin: 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+.pm-score__basis { margin: 0; font-size: 11px; line-height: 1.45; color: var(--ink-muted); }
 
 .pm-scored__row { display: flex; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .pm-scored__cost {
@@ -95,11 +95,11 @@
   font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .pm-scored__cost--plus { color: var(--ink); }
 .pm-scored__label { margin: 0 0 2px; font-size: 14px; }
-.pm-scored__summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.pm-scored__summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
 
 /* ── shared remedy blocks ───────────────────────────────────────────────── */
 
@@ -107,7 +107,7 @@
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .pm-swap { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
@@ -121,7 +121,7 @@
 }
 .pm-swap__thumb img { width: 100%; height: 100%; object-fit: contain; }
 .pm-swap__name { margin: 0; font-size: 13px; }
-.pm-swap__reason { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+.pm-swap__reason { margin: 1px 0 0; font-size: 12px; color: var(--ink-muted); }
 
 /* ── the prototype's own chrome, deliberately not part of the design ────── */
 
@@ -129,7 +129,7 @@
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
   margin-bottom: 16px; padding: 7px 10px;
   border: 1px dashed var(--line); border-radius: 8px;
-  font-size: 11px; color: var(--muted);
+  font-size: 11px; color: var(--ink-muted);
 }
 .pm-banner strong { color: var(--ink); font-weight: 600; }
 

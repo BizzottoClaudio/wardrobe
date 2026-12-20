@@ -142,7 +142,7 @@ function InspoImporter({ onClose, onImported }) {
                 aria-hidden="true"
                 onChange={(e) => addFiles(e.target.files)}
               />
-              <UploadSimple size={28} weight="light" aria-hidden="true" style={{ color: "var(--muted)" }} />
+              <UploadSimple size={28} weight="light" aria-hidden="true" style={{ color: "var(--ink-muted)" }} />
               <div className="inspo-dropzone-label">
                 <strong>Drop images here</strong>
                 or click to browse

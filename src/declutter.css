@@ -26,7 +26,7 @@
   border-radius: var(--r-full);
   padding: 6px 14px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -40,7 +40,7 @@
   box-shadow: var(--shadow-xs);
 }
 
-.declutter-tabs button:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+.declutter-tabs button:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
 
 /* ─── Locked ─────────────────────────────────────────────────────────────── */
 
@@ -78,13 +78,13 @@
   display: block;
   block-size: 100%;
   border-radius: var(--r-full);
-  background: var(--accent-warm);
+  background: var(--brand-warm);
   transition: inline-size var(--dur-panel) var(--ease-out);
 }
 
 .declutter-progress__label {
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -92,7 +92,7 @@
 
 .declutter-hint {
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -118,7 +118,7 @@
 
 .declutter-provisional__caveat {
   margin: 2px 0 var(--s-3);
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -165,7 +165,7 @@
 
 .declutter-deck__count {
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 11px;
   font-weight: 450;
   letter-spacing: var(--track-caps);
@@ -199,7 +199,7 @@
   letter-spacing: var(--track-tight);
 }
 
-.declutter-card__reason { margin: 0; color: var(--muted); font-size: 13px; }
+.declutter-card__reason { margin: 0; color: var(--ink-muted); font-size: 13px; }
 
 .declutter-actions {
   display: grid;
@@ -209,14 +209,14 @@
 
 .declutter-empty {
   padding: var(--s-6) 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   text-align: center;
 }
 
 .declutter-empty p { margin: 0; font-size: 13px; }
 
 /* Quiet one-liners: an empty pile, a profile still loading. */
-.declutter-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.declutter-note { margin: 0; color: var(--ink-muted); font-size: 12.5px; }
 
 /* ─── Piles ──────────────────────────────────────────────────────────────── */
 
@@ -235,7 +235,7 @@
   align-items: center;
   gap: var(--s-2);
   margin: 0;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 11px;
   font-weight: 450;
   letter-spacing: var(--track-caps);
@@ -273,7 +273,7 @@
 
 .declutter-pile__text { display: flex; flex-direction: column; min-width: 0; }
 .declutter-pile__name { color: var(--ink-soft); font-size: 13px; }
-.declutter-pile__meta { color: var(--muted); font-size: 11px; }
+.declutter-pile__meta { color: var(--ink-muted); font-size: 11px; }
 
 .declutter-thumb {
   width: 40px;
@@ -293,13 +293,13 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--paper-raised);
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
   transition: color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out);
 }
 
-.declutter-icon-btn:hover { color: var(--accent-warm); border-color: var(--accent-warm); }
-.declutter-icon-btn:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+.declutter-icon-btn:hover { color: var(--brand-warm); border-color: var(--brand-warm); }
+.declutter-icon-btn:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
 
 @media (max-width: 860px) {
   /* One decision per row on a sheet: three pill buttons across a 375px screen

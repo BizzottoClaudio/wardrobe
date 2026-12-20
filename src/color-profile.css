@@ -89,7 +89,7 @@
 
 .color-season-description {
   margin: 0 0 20px;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -141,7 +141,7 @@
 
 .color-season-alt {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -174,14 +174,14 @@
   padding: 0;
   font: inherit;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
   border-bottom: 1px solid transparent;
   transition: color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out);
 }
 
 .palette-edit-toggle:hover {
-  color: var(--accent-warm);
+  color: var(--brand-warm);
   border-bottom-color: currentColor;
 }
 
@@ -229,7 +229,7 @@
   grid-column: 1 / -1;
   margin: 0;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .palette-edit-body {
@@ -253,8 +253,8 @@
 }
 
 .palette-extract:hover:not(:disabled) {
-  border-color: var(--accent-warm);
-  color: var(--accent-warm);
+  border-color: var(--brand-warm);
+  color: var(--brand-warm);
 }
 
 .palette-extract:active { transform: scale(.97); }
@@ -263,7 +263,7 @@
 .palette-candidates-label {
   margin: 0 0 6px;
   font-size: 11.5px;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .palette-candidate {
@@ -307,7 +307,7 @@
 }
 
 .color-open-question:hover {
-  border-color: var(--accent-warm);
+  border-color: var(--brand-warm);
   box-shadow: var(--shadow-md);
 }
 
@@ -324,7 +324,7 @@
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: .09em;
-  color: var(--accent-warm);
+  color: var(--brand-warm);
   font-weight: 600;
 }
 
@@ -341,11 +341,11 @@
   flex: none;
   font-size: 12.5px;
   font-weight: 560;
-  color: var(--accent);
+  color: var(--brand);
   white-space: nowrap;
 }
 
-.color-open-question:hover .color-open-question-cta { color: var(--accent-warm); }
+.color-open-question:hover .color-open-question-cta { color: var(--brand-warm); }
 
 /* ==========================================================================
    SECONDARY ACTIONS
@@ -370,14 +370,14 @@
   padding: 2px 0;
   font: inherit;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
   border-bottom: 1px solid transparent;
   transition: color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out);
 }
 
 .color-more-actions button:hover:not(:disabled) {
-  color: var(--accent-warm);
+  color: var(--brand-warm);
   border-bottom-color: currentColor;
 }
 
@@ -409,11 +409,11 @@
 }
 
 @keyframes color-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 16%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 16%, transparent); }
   50% { box-shadow: 0 0 0 14px transparent; }
 }
 
-.color-scanner-icon { color: var(--accent-warm); }
+.color-scanner-icon { color: var(--brand-warm); }
 
 .color-analyzing-state h3 {
   margin: 0;
@@ -427,7 +427,7 @@
   max-width: 30ch;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 /* Uses the shared `spin` from styles.css — the other four spinners in the app
@@ -446,7 +446,7 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .color-quiz-alert {
@@ -497,12 +497,12 @@
 }
 
 @media (hover: hover) {
-  .color-quiz-options button:hover { border-color: var(--accent-warm); }
+  .color-quiz-options button:hover { border-color: var(--brand-warm); }
 }
 
 .color-quiz-options button.active {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--brand);
+  background: var(--brand);
   color: var(--paper);
 }
 
@@ -529,7 +529,7 @@
   gap: 14px;
   padding: 72px 32px;
   text-align: center;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 12.5px;
 }
 
@@ -583,13 +583,13 @@
 }
 
 @media (hover: hover) {
-  .drape-option-stage:hover { box-shadow: 0 0 0 1px var(--accent-warm), var(--shadow-md); }
+  .drape-option-stage:hover { box-shadow: 0 0 0 1px var(--brand-warm), var(--shadow-md); }
 }
 
 .drape-option-stage:active { transform: scale(.98); }
 
 .drape-option.is-picked .drape-option-stage {
-  box-shadow: 0 0 0 2px var(--pick-accent, var(--accent)), var(--shadow-md);
+  box-shadow: 0 0 0 2px var(--pick-accent, var(--brand)), var(--shadow-md);
 }
 
 .drape-portrait {
@@ -626,7 +626,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--pick-accent, var(--accent));
+  background: var(--pick-accent, var(--brand));
   color: var(--paper-raised);
   box-shadow: 0 0 0 2px var(--glass-border);
 }
@@ -646,7 +646,7 @@
 
 .drape-option-sub {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--ink-muted);
   letter-spacing: .01em;
 }
 
@@ -655,7 +655,7 @@
   padding: 0 2px;
   font-size: 11.5px;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 /* Fabric stepper — swaps both sides at once, the way a consultant works. */
@@ -673,7 +673,7 @@
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: .09em;
-  color: var(--muted);
+  color: var(--ink-muted);
   flex: none;
 }
 
@@ -706,7 +706,7 @@
 
 .drape-fabric-names {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--ink-muted);
   margin-left: auto;
   text-align: right;
   min-width: 0;
@@ -716,7 +716,7 @@
   margin: 0 0 16px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .drape-verdict {
@@ -736,7 +736,7 @@
   text-transform: uppercase;
   letter-spacing: .09em;
   font-weight: 600;
-  color: var(--accent-warm);
+  color: var(--brand-warm);
 }
 
 .drape-verdict p {
@@ -758,7 +758,7 @@
 .drape-decide-prompt {
   margin: 0;
   font-size: 12.5px;
-  color: var(--muted);
+  color: var(--ink-muted);
   text-align: center;
 }
 
@@ -799,11 +799,11 @@
   padding: 0;
   font: inherit;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-muted);
   cursor: pointer;
 }
 
-.drape-disclosure:hover { color: var(--accent-warm); }
+.drape-disclosure:hover { color: var(--brand-warm); }
 
 .drape-disclosure-caret {
   width: 0;
@@ -841,7 +841,7 @@
   transition: border-color var(--dur-pop) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
-.drape-test-link:hover { border-color: var(--accent-warm); color: var(--accent-warm); }
+.drape-test-link:hover { border-color: var(--brand-warm); color: var(--brand-warm); }
 .drape-test-link:active { transform: scale(.98); }
 
 .drape-footer { display: flex; }
@@ -866,7 +866,7 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .certified-groups {
@@ -886,7 +886,7 @@
 
 .certified-group-alt {
   font-weight: 450;
-  color: var(--muted);
+  color: var(--ink-muted);
   text-transform: none;
   letter-spacing: .01em;
 }
@@ -914,7 +914,7 @@
     transform var(--dur-press) var(--ease-out);
 }
 
-.certified-card:hover { border-color: var(--accent-warm); box-shadow: var(--shadow-md); }
+.certified-card:hover { border-color: var(--brand-warm); box-shadow: var(--shadow-md); }
 .certified-card:active { transform: scale(.97); }
 
 .certified-card-name {
@@ -925,7 +925,7 @@
 
 .certified-card-sub {
   font-size: 10.5px;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .certified-strip {

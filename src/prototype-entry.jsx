@@ -58,7 +58,7 @@ function PrototypeApp() {
           textAlign: "center",
           fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
           fontSize: "12px",
-          color: "var(--muted, #666)",
+          color: "var(--ink-muted, #666)",
         }}
       >
         <span style={{ fontWeight: 600, color: "var(--ink, #1a1a1a)" }}>

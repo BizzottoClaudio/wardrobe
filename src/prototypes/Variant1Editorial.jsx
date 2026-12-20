@@ -109,7 +109,7 @@ export function Variant1Editorial({ onSave, onClose }) {
                     fontSize: "11px",
                     fontWeight: 500,
                     letterSpacing: "0.04em",
-                    color: "var(--muted, #737373)",
+                    color: "var(--ink-muted, #737373)",
                     background: "rgba(0,0,0,0.04)",
                     padding: "2px 6px",
                     borderRadius: "999px",
@@ -118,12 +118,12 @@ export function Variant1Editorial({ onSave, onClose }) {
                   Deep Autumn
                 </span>
               </div>
-              <span style={{ fontSize: "11px", color: "var(--accent-warm, #b5541a)", fontWeight: 550 }}>
+              <span style={{ fontSize: "11px", color: "var(--brand-warm, #b5541a)", fontWeight: 550 }}>
                 High Contrast • Warm Undertone
               </span>
             </div>
 
-            <p style={{ margin: 0, fontSize: "12.5px", lineHeight: "1.45", color: "var(--muted, #666)" }}>
+            <p style={{ margin: 0, fontSize: "12.5px", lineHeight: "1.45", color: "var(--ink-muted, #666)" }}>
               Deep Autumn's rich, spiced, and opulent palette complements your dark espresso hair and warm brown eyes.
             </p>
 
@@ -139,7 +139,7 @@ export function Variant1Editorial({ onSave, onClose }) {
                 gap: "6px",
               }}
             >
-              <span style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted, #888)" }}>
+              <span style={{ fontSize: "10px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-muted, #888)" }}>
                 Sampled Natural Pigments
               </span>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -163,10 +163,10 @@ export function Variant1Editorial({ onSave, onClose }) {
         {/* Palette Section */}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted, #888)" }}>
+            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-muted, #888)" }}>
               Flattering Signature Colors (8)
             </span>
-            <span style={{ fontSize: "11px", color: "var(--muted, #888)" }}>Tap to inspect</span>
+            <span style={{ fontSize: "11px", color: "var(--ink-muted, #888)" }}>Tap to inspect</span>
           </div>
           <div className="proto-palette-row">
             {samplePalette.map((hex) => (

@@ -42,7 +42,7 @@
     font-size: 11px;
     letter-spacing: var(--track-caps);
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--ink-muted);
   }
 
   .mobile-compactbar {

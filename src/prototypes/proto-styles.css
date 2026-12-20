@@ -77,12 +77,12 @@
 }
 
 .proto-dropzone:hover {
-  border-color: var(--accent-warm, #d97706);
+  border-color: var(--brand-warm, #d97706);
   background: rgba(217, 119, 6, 0.04);
 }
 
 .proto-dropzone.is-over {
-  border-color: var(--accent-warm, #d97706);
+  border-color: var(--brand-warm, #d97706);
   background: rgba(217, 119, 6, 0.08);
 }
 
@@ -113,7 +113,7 @@
 .proto-dropzone-hint {
   margin: 2px 0 0;
   font-size: 11px;
-  color: var(--muted, #737373);
+  color: var(--ink-muted, #737373);
 }
 
 /* Palette Swatches */

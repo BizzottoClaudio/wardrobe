@@ -63,7 +63,7 @@ export function ProtoViewer({ item, onClose, artProps = {}, overlayProps = {}, e
           <h2 style={{ margin: "18px 0 4px", font: "500 clamp(20px, 3vw, 26px)/1.1 inherit", letterSpacing: "var(--track-tight)" }}>
             {item.name || "Untitled"}
           </h2>
-          <p style={{ margin: 0, color: "var(--muted)", fontSize: 11, letterSpacing: "var(--track-caps)", textTransform: "uppercase" }}>
+          <p style={{ margin: 0, color: "var(--ink-muted)", fontSize: 11, letterSpacing: "var(--track-caps)", textTransform: "uppercase" }}>
             {item.part || "piece"}
           </p>
           <button type="button" className="secondary-button" style={{ marginTop: "auto" }} onClick={onClose}>Close</button>

@@ -105,11 +105,11 @@ export function Variant2Compact({ onSave, onClose }) {
                 <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 600, color: "var(--ink, #1a1a1a)" }}>
                   Autunno Deep
                 </h3>
-                <span style={{ fontSize: "11px", color: "var(--muted, #666)" }}>
+                <span style={{ fontSize: "11px", color: "var(--ink-muted, #666)" }}>
                   (Deep Autumn)
                 </span>
               </div>
-              <p style={{ margin: "2px 0 0", fontSize: "11.5px", color: "var(--accent-warm, #b5541a)", fontWeight: 520 }}>
+              <p style={{ margin: "2px 0 0", fontSize: "11.5px", color: "var(--brand-warm, #b5541a)", fontWeight: 520 }}>
                 Warm Undertone • High Contrast
               </p>
             </div>
@@ -135,10 +135,10 @@ export function Variant2Compact({ onSave, onClose }) {
         {/* 8 Signature Palette Swatches */}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted, #888)" }}>
+            <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--ink-muted, #888)" }}>
               Recommended Palette
             </span>
-            <span style={{ fontSize: "10.5px", color: "var(--muted, #888)" }}>8 Colors</span>
+            <span style={{ fontSize: "10.5px", color: "var(--ink-muted, #888)" }}>8 Colors</span>
           </div>
           <div className="proto-palette-row">
             {samplePalette.map((hex) => (

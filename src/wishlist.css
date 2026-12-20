@@ -29,8 +29,8 @@
    text switches to --paper too, otherwise dark-on-dark disappears. */
 .wishlist-retry-badge:hover:not(:disabled),
 .wishlist-retry-badge:focus-visible:not(:disabled) {
-  background: var(--accent-warm);
-  border-color: var(--accent-warm);
+  background: var(--brand-warm);
+  border-color: var(--brand-warm);
   color: var(--paper);
   outline: none;
 }
