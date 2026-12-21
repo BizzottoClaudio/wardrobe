@@ -23,8 +23,9 @@ import {
 } from "@/components/ui/tooltip"
 import { SidebarIcon } from "@phosphor-icons/react"
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state"
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+// S11 (N17): no cookie. The app keeps open/collapsed in localStorage through a
+// controlled `open`/`onOpenChange` (AppShell); the breakpoint is the app's
+// 860px (`useIsMobile` re-exports `useIsPhone`, classes use `desktop:`).
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 // S10: the menu buttons are 40px, so the icon rail is 40px + 2 × 8px.
@@ -66,9 +67,6 @@ function SidebarProvider({
       } else {
         _setOpen(openState)
       }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
     [setOpenProp, open]
   )
@@ -79,20 +77,34 @@ function SidebarProvider({
   }, [isMobile, setOpen, setOpenMobile])
 
   // Adds a keyboard shortcut to toggle the sidebar.
+  // S11 (N17): not while typing (Ctrl/Cmd+B is bold in a text field), not on
+  // a phone (no sidebar there, D1), not while a panel is open over the page.
   React.useEffect(() => {
     const handleKeyDown = (event) => {
       if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
+        event.key !== SIDEBAR_KEYBOARD_SHORTCUT ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.defaultPrevented ||
+        isMobile
       ) {
-        event.preventDefault()
-        toggleSidebar()
+        return
       }
+      const target = event.target
+      if (
+        target instanceof Element &&
+        (target.isContentEditable ||
+          target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])"))
+      ) {
+        return
+      }
+      if (document.body.classList.contains("viewer-open")) return
+      event.preventDefault()
+      toggleSidebar()
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [toggleSidebar])
+  }, [toggleSidebar, isMobile])
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
@@ -185,7 +197,7 @@ function Sidebar({
 
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group peer hidden text-sidebar-foreground desktop:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
@@ -208,7 +220,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-(--dur-panel) ease-out motion-reduce:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-(--dur-panel) ease-out motion-reduce:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] desktop:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -292,7 +304,7 @@ function SidebarInset({
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-md md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "relative flex w-full flex-1 flex-col bg-background desktop:peer-data-[variant=inset]:m-2 desktop:peer-data-[variant=inset]:ml-0 desktop:peer-data-[variant=inset]:rounded-xl desktop:peer-data-[variant=inset]:shadow-md desktop:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className
       )}
       {...props}
@@ -420,7 +432,7 @@ function SidebarGroupAction({
     defaultTagName: "button",
     props: mergeProps({
       className: cn(
-        "absolute top-3.5 right-3 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none transition-[background-color,color] duration-(--dur-pop) ease-out group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+        "absolute top-3.5 right-3 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none transition-[background-color,color] duration-(--dur-pop) ease-out group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring desktop:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
         className
       ),
     }, props),
@@ -534,8 +546,11 @@ function SidebarMenuButton({
     }
   }
 
+  // S11 (N17): the tooltip exists only on the collapsed rail. Merely hidden
+  // (the registry's way) it still opened on focus, and its Escape was spent
+  // closing an invisible tooltip instead of the panel behind it.
   return (
-    <Tooltip>
+    <Tooltip disabled={state !== "collapsed" || isMobile}>
       {comp}
       <TooltipContent
         side="right"
@@ -557,9 +572,9 @@ function SidebarMenuAction({
     defaultTagName: "button",
     props: mergeProps({
       className: cn(
-        "absolute top-1.5 right-1.5 flex aspect-square w-7 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none transition-[background-color,color,opacity] duration-(--dur-pop) ease-out group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-0.5 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sidebar-ring md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+        "absolute top-1.5 right-1.5 flex aspect-square w-7 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none transition-[background-color,color,opacity] duration-(--dur-pop) ease-out group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-0.5 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sidebar-ring desktop:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
         showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
+          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 desktop:opacity-0",
         className
       ),
     }, props),

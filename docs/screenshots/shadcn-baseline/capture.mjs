@@ -25,7 +25,8 @@ async function open(p, url, view) {
 }
 async function settings(p, url, tabName) {
   await open(p, url);
-  await btn(p, "Open settings").click(); await settle(p);
+  // Phone: the header's gear. Desktop: the gear until S10, the sidebar's Settings entry from S11.
+  await p.getByRole("button", { name: /^(Open settings|Settings)$/ }).filter({ visible: true }).first().click(); await settle(p);
   if (tabName) { await p.locator(".settings-tab", { hasText: tabName }).filter({ visible: true }).first().click(); await settle(p); }
 }
 const surfaces = [

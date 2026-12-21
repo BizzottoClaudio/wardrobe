@@ -2,8 +2,8 @@
 /* Mobile chrome: the floating bottom nav, and the top bar's actions relocated
    to sit above it.
 
-   Everything here is scoped to <= 860px. Desktop keeps .app-view-switch and the
-   top bar exactly as they were.
+   Everything here is scoped to <= 860px. Desktop navigates with the sidebar
+   (AppSidebar, from 861px) and keeps the top bar's actions as they were.
 
    A note on the selectors. main.jsx imports App.jsx before styles.css, and
    App.jsx is what pulls this file in — so this stylesheet is injected *first*
@@ -110,11 +110,6 @@
 
   .app-shell .app-top-bar::before,
   .app-shell .app-top-bar::after {
-    display: none;
-  }
-
-  .app-top-bar .app-view-switch,
-  .app-top-bar .setup-trigger {
     display: none;
   }
 

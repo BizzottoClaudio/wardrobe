@@ -1,19 +1,5 @@
-import * as React from "react"
-
-const MOBILE_BREAKPOINT = 768
-
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(undefined)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return !!isMobile
-}
+// S11: the shadcn components switch to their phone layout at the app's one
+// breakpoint (860px, PHONE_QUERY), not at shadcn's 768px. Re-exported under
+// the name the CLI's components import, so `shadcn add sidebar --overwrite`
+// keeps working without touching this file.
+export { useIsPhone as useIsMobile } from "./useIsPhone.js"

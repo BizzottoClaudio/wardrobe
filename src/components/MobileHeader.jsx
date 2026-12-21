@@ -3,9 +3,16 @@ import { Gear } from "@phosphor-icons/react";
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 
-export function useMobileHeaderScroll(title) {
-  const largeRef = useRef(null);
-  const barRef = useRef(null);
+/**
+ * `refs` lets a caller own the two refs and run this hook in a component that
+ * remounts with the nodes (App does, under its `key={archiveGeneration}`), so
+ * the effect never keeps painting nodes that were replaced.
+ */
+export function useMobileHeaderScroll(title, refs = {}) {
+  const ownLargeRef = useRef(null);
+  const ownBarRef = useRef(null);
+  const largeRef = refs.largeRef ?? ownLargeRef;
+  const barRef = refs.barRef ?? ownBarRef;
 
   useEffect(() => {
     const large = largeRef.current;
@@ -32,7 +39,7 @@ export function useMobileHeaderScroll(title) {
       window.removeEventListener("scroll", paint);
       window.removeEventListener("resize", paint);
     };
-  }, [title]);
+  }, [title, largeRef, barRef]);
 
   return { largeRef, barRef };
 }

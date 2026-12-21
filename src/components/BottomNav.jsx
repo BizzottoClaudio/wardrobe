@@ -13,15 +13,15 @@ import { GlassFilter } from "./GlassFilter.jsx";
  * row above this one. Settings likewise — it is always-available, not
  * somewhere you go.
  *
- * Hidden above the mobile breakpoint by CSS; the desktop `.app-view-switch`
- * keeps its place there.
+ * Hidden above the mobile breakpoint by CSS; the sidebar (AppSidebar, same
+ * destinations and icons) takes over there.
  *
  * @param {object} props
  * @param {"wardrobe"|"overview"|"inspo"} props.view
  * @param {(view: string) => void} props.onSelect
  * @param {{current: HTMLElement|null}} [props.navRef]  For useChromeScroll.
  */
-const VIEWS = [
+export const VIEWS = [
   { id: "wardrobe", label: "Wardrobe", Icon: TShirt },
   { id: "overview", label: "Overview", Icon: SquaresFour },
   { id: "inspo", label: "Inspo", Icon: Images },

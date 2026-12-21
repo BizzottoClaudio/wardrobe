@@ -7,7 +7,8 @@ import { LocalBackupSettings } from "./local-backup.jsx";
 import { AiSettings, useSetupProviders } from "./onboarding.jsx";
 import "./settings-modal.css";
 
-const TABS = [
+/** The Settings tabs, also listed under the Settings entry of the sidebar (D2). */
+export const SETTINGS_TABS = [
   { id: "ai", label: "AI" },
   { id: "archive", label: "Cloud backup" },
   { id: "local", label: "Local backup" },
@@ -44,7 +45,7 @@ function defaultProvider(driveStatus, r2Status) {
  * Cloudflare R2 (configured right here, or read-only from the desktop app).
  * Both panels stay mounted while hidden.
  */
-export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadge, onAiSetupChange, onAiModeChange, onArchiveChanged, onMaintenanceChange, providerRequest = null, onOpenArchive }) {
+export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadge, onAiSetupChange, onAiModeChange, onArchiveChanged, onMaintenanceChange, providerRequest = null, onOpenArchive, archiveGeneration = 0 }) {
   // Maintenance is active when either provider reports it (a Drive or an R2 restore).
   const [driveMaintenance, setDriveMaintenance] = useState({ active: false, error: null });
   const onDriveMaintenance = useCallback((active, error) => setDriveMaintenance({ active, error }), []);
@@ -79,6 +80,24 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
     if (providerRequest.provider === "r2" || providerRequest.provider === "drive") setPickedProvider(providerRequest.provider);
     if (providerRequest.action === "restore-preview" && r2Snapshot.status?.configured && !r2Snapshot.preview) void r2Controller.previewRestore();
   }, [providerRequest, r2Snapshot.status, r2Snapshot.preview, r2Controller]);
+  // Settings lives outside the subtree that remounts on every archive change
+  // (App's `key={archiveGeneration}`), so the controllers keep running across
+  // it. What the restart used to give for free is done here on a real change
+  // (not on the first generation the app learns): a fresh status from both
+  // providers right away, and an open Google Drive preview, prepared against
+  // the archive that is gone, is cancelled on the server as `stop()` did. A
+  // Drive action in progress is left alone (closing would abandon it).
+  const seenGeneration = useRef(archiveGeneration);
+  useEffect(() => {
+    const previous = seenGeneration.current;
+    seenGeneration.current = archiveGeneration;
+    if (!previous || !archiveGeneration || previous === archiveGeneration) return;
+    void controller.poll();
+    void r2Controller.poll();
+    const drive = controller.getSnapshot();
+    if (drive.preview && !drive.busy) void controller.requestClose();
+  }, [archiveGeneration, controller, r2Controller]);
+
   const showArchive = tab === "archive";
   const closeButtonRef = useRef(null);
   const tabRefs = useRef({});
@@ -122,8 +141,8 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
   const onTabKeyDown = (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    const index = TABS.findIndex((item) => item.id === tab);
-    const next = TABS[(index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].id;
+    const index = SETTINGS_TABS.findIndex((item) => item.id === tab);
+    const next = SETTINGS_TABS[(index + (event.key === "ArrowRight" ? 1 : SETTINGS_TABS.length - 1)) % SETTINGS_TABS.length].id;
     onTabChange(next);
     tabRefs.current[next]?.focus();
   };
@@ -149,7 +168,7 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
           focusTrap
         >
           <div className="settings-tabs" role="tablist" aria-label="Settings sections" onKeyDown={onTabKeyDown}>
-            {TABS.map((item) => {
+            {SETTINGS_TABS.map((item) => {
               const selected = tab === item.id;
               return (
                 <button

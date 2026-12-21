@@ -29,7 +29,11 @@
 //
 // Result: exit code 0 when no element inside `.legacy-ui` and no element outside
 // it (other than body and #root, which hold no content) changes style, box or
-// pixels. <outDir>/style-diff.tsv lists every difference, moved.tsv the boxes
+// pixels. From S11 the shell is shadcn markup (sidebar): elements under a
+// `[data-slot]` component and outside any `.legacy-ui` are scope "shadcn". They
+// are meant to have Preflight, so their differences are listed but do not fail
+// a surface, and the pixels of the shadcn components that hold no legacy root
+// (the sidebar) are left out of the pixel comparison. <outDir>/style-diff.tsv lists every difference, moved.tsv the boxes
 // that moved, *.diff.png the pixels.
 import { chromium } from "playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -110,7 +114,7 @@ function snap(allProps) {
       desc: cls.length ? self : `${parent ? parent.tagName.toLowerCase() + (pcls.length ? "." + pcls.join(".") : "") : ""} > ${self}`,
       rect: [r.x, r.y, r.width, r.height].join(","),
       visible: r.width > 0 && r.height > 0 && cs.visibility !== "hidden",
-      scope: el.closest(".legacy-ui") ? "legacy" : (el === document.body || el.id === "root") ? "page" : "outside",
+      scope: el.closest(".legacy-ui") ? "legacy" : (el === document.body || el.id === "root") ? "page" : el.closest("[data-slot]") ? "shadcn" : "outside",
       props: o,
     });
   }
@@ -169,13 +173,25 @@ function diffSnap(a, b) {
   return { causes, moved };
 }
 
-async function pixelDiff(bufA, bufB, file) {
+// Boxes of the shadcn components with no legacy root inside (the sidebar),
+// widened by 16px: the blurred veils and the top bar's backdrop blur sample the
+// pixels next to them.
+function shadcnBoxes() {
+  return [...document.querySelectorAll("[data-slot]")]
+    .filter((el) => !el.closest(".legacy-ui") && !el.querySelector(".legacy-ui"))
+    .map((el) => { const r = el.getBoundingClientRect(); return [r.left - 16, r.top - 16, r.right + 16, r.bottom + 16, r.width * r.height]; })
+    .filter((box) => box[4] > 0);
+}
+
+async function pixelDiff(bufA, bufB, file, masks = []) {
   const [ra, rb] = await Promise.all([bufA, bufB].map((buf) => sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
   const { width, height } = ra.info;
   if (rb.info.width !== width || rb.info.height !== height) return -1;
   let count = 0;
   const mask = Buffer.alloc(width * height * 3);
   for (let i = 0; i < ra.data.length; i += 3) {
+    const px = (i / 3) % width, py = Math.floor(i / 3 / width);
+    if (masks.some(([l, t, r, b]) => px >= l && px < r && py >= t && py < b)) continue;
     const d = Math.max(Math.abs(ra.data[i] - rb.data[i]), Math.abs(ra.data[i + 1] - rb.data[i + 1]), Math.abs(ra.data[i + 2] - rb.data[i + 2]));
     if (d > 2) { count++; mask[i] = 255; } else { mask[i] = mask[i + 1] = mask[i + 2] = Math.round((ra.data[i] + ra.data[i + 1] + ra.data[i + 2]) / 3 * .35 + 160); }
   }
@@ -213,11 +229,12 @@ for (const [dev, opts] of Object.entries(devices)) {
       }
       Object.assign(entry, diffSnap(a[0], b[0]));
       entry.elements = a[0].length;
-      entry.pixels = await pixelDiff(a[1], b[1], `${OUT}/${entry.surface}.diff.png`);
+      entry.pixels = await pixelDiff(a[1], b[1], `${OUT}/${entry.surface}.diff.png`, await p.evaluate(shadcnBoxes));
       if (entry.pixels) { writeFileSync(`${OUT}/${entry.surface}.a.png`, a[1]); writeFileSync(`${OUT}/${entry.surface}.b.png`, b[1]); }
-      const bad = entry.causes.filter((c) => c.scope !== "page").length;
-      entry.failed = Boolean(entry.domChanged || bad || entry.moved.length || entry.pixels);
-      console.log(entry.failed ? "DIFF" : "ok  ", entry.surface, `elements=${entry.elements}`, `style=${bad}`, `moved=${entry.moved.length}`, `px=${entry.pixels}`, entry.domChanged || "");
+      const bad = entry.causes.filter((c) => c.scope !== "page" && c.scope !== "shadcn").length;
+      const moved = entry.moved.filter((m) => m.scope !== "shadcn").length;
+      entry.failed = Boolean(entry.domChanged || bad || moved || entry.pixels);
+      console.log(entry.failed ? "DIFF" : "ok  ", entry.surface, `elements=${entry.elements}`, `style=${bad}`, `moved=${moved}`, `px=${entry.pixels}`, entry.domChanged || "");
     } catch (e) {
       entry.error = e.message.split("\n")[0];
       console.log("FAIL", entry.surface, entry.error);
@@ -245,6 +262,6 @@ writeFileSync(`${OUT}/report.json`, JSON.stringify(report.map(({ causes, moved, 
 const count = (scope) => [...agg.keys()].filter((key) => key.startsWith(`${scope}\t`)).length;
 const errors = report.filter((e) => e.error), failed = report.filter((e) => e.failed);
 console.log(`\n${report.length} surfaces: ${report.length - errors.length - failed.length} identical, ${failed.length} with differences, ${errors.length} not reached`);
-console.log(`distinct style differences: inside .legacy-ui ${count("legacy")}, outside it ${count("outside")} (legacy markup not under a .legacy-ui root), on body/#root ${count("page")} (expected: they hold no content)`);
+console.log(`distinct style differences: inside .legacy-ui ${count("legacy")}, outside it ${count("outside")} (legacy markup not under a .legacy-ui root), on body/#root ${count("page")} (expected: they hold no content), shadcn markup ${count("shadcn")} (expected: it uses Preflight)`);
 for (const e of errors) console.log(`  not reached: ${e.surface}: ${e.error}`);
 process.exit(failed.length ? 1 : 0);
