@@ -27,7 +27,7 @@ function readSidebarOpen() {
  * controllers).
  *
  * Neither wrapper of the content carries a z-index, transform, filter or
- * isolation: the Import and Mirror popovers live in the top bar's stacking
+ * isolation: the Import and Mirror popovers live in the page header's stacking
  * context and must keep painting above the sidebar (`fixed`, z-10).
  */
 export function AppShell({ sidebar, overlays, children }) {

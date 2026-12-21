@@ -55,8 +55,8 @@ export function Overview({
 
   return (
     <main className="overview-page">
+      {/* The view's title is PageHeader's <h1> (desktop) or MobileHeadRow's (phone). */}
       <header className="overview-header">
-        <h1 className="overview-title">Overview</h1>
         <div className="overview-subnav" role="tablist" aria-label="Overview sections" onKeyDown={handleTabKeyDown}>
           {SECTIONS.map(({ id, label }) => {
             const active = id === section;

@@ -5,7 +5,7 @@
   padding: 28px var(--page-x) 100px;
 }
 
-/* Shell header: page title and the section tabs. */
+/* Shell header: the section tabs (the title is in the app's page header). */
 .overview-header {
   position: relative;
   display: grid;
@@ -54,14 +54,6 @@
 .overview-subnav button.is-active { color: var(--ink-soft); font-weight: 600; }
 .overview-subnav button.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--brand); content: ""; }
 .overview-subnav button:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
-
-.overview-title {
-  margin: 0;
-  color: var(--ink);
-  font-size: 29px;
-  font-weight: 500;
-  letter-spacing: var(--track-display);
-}
 
 .overview-search {
   grid-column: 1 / -1;
@@ -288,7 +280,6 @@
 
 @media (max-width: 860px) {
   .overview-page { padding: 20px var(--page-x) calc(var(--nav-inset) + 24px); }
-  .overview-title { display: none; }
   .overview-header { margin-bottom: 20px; }
   .overview-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin: 0 0 24px; }
   .overview-panel-head { align-items: flex-start; gap: 12px; }

@@ -36,7 +36,7 @@ const quantize = (n) => Math.max(QUANTUM, Math.round(n / QUANTUM) * QUANTUM);
  *     something behind it to bend, or it is an expensive no-op.
  *   · Anything with `position: fixed` descendants: no. A backdrop-filter makes
  *     its element a containing block and would break them — this is why
- *     .app-top-bar puts its blur on a pseudo-element instead.
+ *     the desktop PageHeader puts its blur on a pseudo-element instead.
  *
  * @param {object} [options]
  * @param {number} [options.blur=10]  Frost radius in px. Cost grows with the

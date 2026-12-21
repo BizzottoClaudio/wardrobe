@@ -1,9 +1,10 @@
 @layer legacy {
-/* Mobile chrome: the floating bottom nav, and the top bar's actions relocated
-   to sit above it.
+/* Mobile chrome: the floating bottom nav, and the page header's actions
+   relocated to sit above it.
 
    Everything here is scoped to <= 860px. Desktop navigates with the sidebar
-   (AppSidebar, from 861px) and keeps the top bar's actions as they were.
+   (AppSidebar, from 861px) and keeps the actions in its page header
+   (PageHeader).
 
    A note on the selectors. main.jsx imports App.jsx before styles.css, and
    App.jsx is what pulls this file in — so this stylesheet is injected *first*
@@ -97,31 +98,14 @@
 
   .mobile-settings:active { transform: scale(.92); }
 
-  /* ─── The desktop top bar yields to .mobile-header on mobile ──────────────── */
-  .app-shell .app-top-bar {
-    position: static;
-    height: 0;
-    min-height: 0;
-    padding: 0;
-    margin: 0;
-    border: none;
-    background: none;
-  }
-
-  .app-shell .app-top-bar::before,
-  .app-shell .app-top-bar::after {
-    display: none;
-  }
-
-  .app-top-bar .app-top-bar__right {
-    display: contents;
-  }
-
+  /* ─── The desktop page header yields to .mobile-header on mobile ──────────
+     PageHeader has no box at this width (phone:contents) and hides its title;
+     the .top-actions row it holds is lifted out below. */
   .app-shell .gallery-header {
     padding-top: 10px;
   }
 
-  .app-top-bar .top-actions {
+  .app-shell .top-actions {
     position: fixed;
     right: 12px;
     left: auto;
@@ -141,7 +125,7 @@
     transition: transform 300ms var(--ease-out), opacity 200ms var(--ease-out);
   }
 
-  .app-top-bar .top-actions[data-hidden="true"] {
+  .app-shell .top-actions[data-hidden="true"] {
     transform: translateY(calc(100% + 26px));
     opacity: 0;
     pointer-events: none;
@@ -149,7 +133,7 @@
 
   /* Selection gets the space directly above the nav; the global tools return
      as soon as the selection is cleared or the user leaves Overview. */
-  .app-shell .app-top-bar .top-actions[data-overview-selection="true"] {
+  .app-shell .top-actions[data-overview-selection="true"] {
     transform: translateY(calc(100% + 26px));
     opacity: 0;
     visibility: hidden;
@@ -160,14 +144,14 @@
      styles.css collapses them to 44px icon-only circles purely because the top
      bar had no space — that compensation is obsolete down here, and an unlabelled
      "+" was exactly the ambiguity worth removing. */
-  .app-top-bar .top-actions .top-action {
+  .app-shell .top-actions .top-action {
     width: auto;
     min-height: 44px;
     padding: 0 16px;
     border-radius: var(--r-full);
   }
 
-  .app-top-bar .top-actions .top-action__label {
+  .app-shell .top-actions .top-action__label {
     display: inline;
     font-size: 13px;
     letter-spacing: var(--track-tight);
@@ -195,7 +179,7 @@
        backdrop-filter samples what is painted beneath it in its own backdrop
        root, and a negative-z pseudo is a fragile place to ask that from — it
        can blur on desktop Chrome and produce nothing on another Chromium build
-       or GPU. (.app-top-bar keeps the pseudo for a real reason: a
+       or GPU. (The desktop PageHeader keeps the pseudo for a real reason: a
        backdrop-filter would make it a containing block and break the
        position:fixed popovers rendered inside it. This bar has no fixed
        descendants.)
@@ -295,7 +279,7 @@
   .bottom-nav,
   .bottom-nav__pill,
   .bottom-nav__labelwrap,
-  .app-top-bar .top-actions { transition-property: opacity; }
+  .app-shell .top-actions { transition-property: opacity; }
   .bottom-nav__tab:active { transform: none; }
 }
 
@@ -326,8 +310,8 @@
   /* The secondary action is glass; the primary stays solid accent. Refraction
      through an opaque fill shows nothing, and the main CTA should be the most
      solid thing on the screen. */
-  .app-top-bar .top-actions .top-action--secondary,
-  .app-top-bar .top-actions .mirror-trigger {
+  .app-shell .top-actions .top-action--secondary,
+  .app-shell .top-actions .mirror-trigger {
     background: var(--glass-dark);
     border: 1px solid var(--glass-dark-border);
     box-shadow: var(--glass-dark-edge), var(--shadow-md);

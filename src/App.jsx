@@ -26,6 +26,7 @@ import { SettingsModal } from "./settings-modal.jsx";
 import { R2_SETTINGS_RESUME_KEY } from "./cloudflare-r2-storage.js";
 import { AppShell } from "./components/AppShell.jsx";
 import { AppSidebar } from "./components/AppSidebar.jsx";
+import { PageHeader } from "./components/PageHeader.jsx";
 import { AiModeBadge } from "./components/AiModeBadge.jsx";
 
 const EMPTY_OUTFIT_INDEX = { outfits: {}, byItem: {} };
@@ -661,27 +662,27 @@ export function App() {
           title={VIEW_TITLES[view] || "Wardrobe"}
           barRef={barRef}
         />
-        <div className="app-top-bar">
-          {/* Navigation and Settings moved to the sidebar (S11); the actions
-              keep the right edge until S12 moves them into a page header. */}
-          <div className="app-top-bar__right ml-auto">
-            {/* Global tools, always in the same place: one import primary per
-                view (relabelled to Add Inspo on Inspo) and Mirror as the
-                secondary everywhere. Overview's sections carry their own
-                + Outfit / Suggest outfit / + Cheat sheet in their header rows. */}
-            {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "overview" && overviewSelectionCount > 0 ? "true" : "false"}>
-              <WardrobeImportFlow
-                onGarmentApproved={addImportedItem}
-                externalSetup={aiSetup}
-                idleLabel={view === "inspo" ? "Add Inspo" : undefined}
-                onIdleActivate={view === "inspo" ? () => setShowInspoImporter(true) : undefined}
-              />
-              {/* Remounts on every view change (key={view}) so the spark
-                  animation replays on arrival. */}
-              <Mirror key={view} items={items} />
-            </div>}
-          </div>
-        </div>
+        {/* Title and global tools (D3). Navigation and Settings are in the
+            sidebar (S11), so nothing here is needed during archive maintenance:
+            the actions go, the title stays. */}
+        <PageHeader title={VIEW_TITLES[view] || "Wardrobe"}>
+          {/* The .top-actions row: global tools, always in the same place. One
+              import primary per view (relabelled to Add Inspo on Inspo) and
+              Mirror as the secondary everywhere. Overview's sections carry their
+              own + Outfit / Suggest outfit / + Cheat sheet in their header rows.
+              At phone width mobile-chrome.css floats this row above BottomNav. */}
+          {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0 desktop:ml-auto" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "overview" && overviewSelectionCount > 0 ? "true" : "false"}>
+            <WardrobeImportFlow
+              onGarmentApproved={addImportedItem}
+              externalSetup={aiSetup}
+              idleLabel={view === "inspo" ? "Add Inspo" : undefined}
+              onIdleActivate={view === "inspo" ? () => setShowInspoImporter(true) : undefined}
+            />
+            {/* Remounts on every view change (key={view}) so the spark
+                animation replays on arrival. */}
+            <Mirror key={view} items={items} />
+          </div>}
+        </PageHeader>
 
         <div className="app-shell__page">
           <MobileHeadRow
