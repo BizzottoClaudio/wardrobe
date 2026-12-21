@@ -222,7 +222,7 @@ Aggiornata dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fatto`.
 | S01–S04 | fatto | (vedi git log) | Inventari, registro, baseline. Punti critici nei rapporti: Settings e controller si rimontano con `key={archiveGeneration}`; classi CSS condivise tra Drive/R2/backup locale e `.sr-only` in `suggestions.css` (centralizzare in S08/S13); mancano Collapsible e Slider nel set S09; `data-slot` già usato in R2. |
 | S05–S10 | fatto (checkpoint S10 in attesa dell'utente) | 21c3570, 634d6b8, 551fdb5, c053a1c, 08d0445, 1947d7b | Vetrina: `npm run dev` → `/showcase.html`. Criterio test: nessun nuovo fallimento rispetto ai 6–7 test già rossi su Windows (EBUSY/EPERM/permessi). Regola nuova: il markup non migrato sta sotto una radice `legacy-ui` (registro N9). |
 | S11 | fatto | 0a11aee | AppShell/AppSidebar; Settings, controller Drive/R2 e SidebarProvider fuori da `key={archiveGeneration}` (refetch su cambio generazione, guardia notifiche doppie). Sidebar a 861px, stato in `localStorage` (`wardrobe:sidebar-open`), Ctrl/Cmd+B con guardie. Registro: R7, R9, N17 risolti; nuove N21–N23. |
-| S12 | fatto (checkpoint in attesa dell'utente) | ef8f3a0 | `PageHeader` con `<h1>` della vista e azioni (Import/Add Inspo, Mirror) a destra; `.app-top-bar` rimossa; telefono invariato; titolo di Overview spostato nella testata. Registro: N24. |
+| S12 | fatto (checkpoint approvato) | ef8f3a0 | `PageHeader` con `<h1>` della vista e azioni (Import/Add Inspo, Mirror) a destra; `.app-top-bar` rimossa; telefono invariato; titolo di Overview spostato nella testata. Registro: N24. |
 | S13–S19 | da fare | | |
 | S20–S25 | da fare | | |
 | S26–S38 | da fare | | |
