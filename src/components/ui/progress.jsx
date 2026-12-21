@@ -45,7 +45,15 @@ function ProgressIndicator({
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
-      className={cn("h-full rounded-full bg-primary transition-[width] duration-(--dur-panel) ease-out motion-reduce:transition-none", className)}
+      className={cn(
+        "h-full rounded-full bg-primary transition-[width] duration-(--dur-panel) ease-out motion-reduce:transition-none",
+        // S13: indeterminate (value null). Base UI gives the bar no width, so it
+        // would vanish: a 40% bar slides across the track instead (the exit
+        // keyframes of tw-animate-css, from -100% to +350% of its own width);
+        // with reduced motion it stays still, full width and softer.
+        "data-indeterminate:transition-none motion-safe:data-indeterminate:w-2/5 motion-safe:data-indeterminate:-translate-x-full motion-safe:data-indeterminate:animate-out motion-safe:data-indeterminate:slide-out-to-right-[350%] motion-safe:data-indeterminate:repeat-infinite motion-safe:data-indeterminate:duration-[1.4s] motion-safe:data-indeterminate:ease-in-out motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:opacity-40",
+        className
+      )}
       {...props}
     />
   )

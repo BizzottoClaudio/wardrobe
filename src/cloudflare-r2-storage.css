@@ -78,10 +78,6 @@
 .r2-backup-slot .drive-alert > button,
 .r2-backup-slot .drive-success > button { justify-self: start; }
 
-.r2-transfer { display: grid; gap: 6px; min-width: 0; }
-.r2-transfer progress { width: 100%; height: 6px; accent-color: var(--brand); }
-.r2-transfer__line { margin: 0; color: var(--ink-soft); font-size: 12.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-
 .r2-preview { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--ink); border-radius: var(--r-md); background: var(--paper-raised); }
 .r2-preview:focus { outline: none; }
 .r2-preview p { margin: 0; font-size: 13px; line-height: 1.5; }

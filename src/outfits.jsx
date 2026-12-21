@@ -669,6 +669,7 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
         filterEmpty={!!items.length && !outfits.length}
         filterEmptyMessage="No outfits yet — combine pieces from your wardrobe into a look."
         noun="outfits"
+        className="mx-0"
       />
 
       {!!outfits.length && (

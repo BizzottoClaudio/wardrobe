@@ -3,6 +3,7 @@ import { DownloadSimple, SpinnerGap, UploadSimple } from "@phosphor-icons/react"
 import {
   createLocalBackupController, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, presentLocalBackupError,
 } from "./local-backup.js";
+import { TransferBar } from "./transfer-progress.jsx";
 import "./local-backup.css";
 
 /**
@@ -145,13 +146,15 @@ const AI_MODE_LABELS = { prod: "PROD", test: "TEST" };
 
 function Progress({ label, loaded = null, total = null }) {
   const known = Number.isFinite(loaded) && Number.isFinite(total) && total > 0;
+  const bytes = known ? `${formatBackupBytes(loaded)} di ${formatBackupBytes(total)}` : null;
   return (
-    <div className="r2-transfer">
-      {known
-        ? <progress aria-label={label} max={total} value={Math.min(loaded, total)} aria-valuetext={`${formatBackupBytes(loaded)} di ${formatBackupBytes(total)}`} />
-        : <progress aria-label={label} />}
-      <p className="r2-transfer__line">{label}{known ? ` · ${formatBackupBytes(loaded)} di ${formatBackupBytes(total)}` : ""}</p>
-    </div>
+    <TransferBar
+      label={label}
+      value={known ? Math.min(loaded, total) : null}
+      max={known ? total : undefined}
+      valueText={bytes ?? undefined}
+      line={`${label}${known ? ` · ${bytes}` : ""}`}
+    />
   );
 }
 

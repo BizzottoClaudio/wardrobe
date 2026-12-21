@@ -125,6 +125,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -710,7 +711,7 @@ function SurfacesSection() {
           <AlertTitle>Connection failed</AlertTitle>
           <AlertDescription>The bucket rejected the credentials. Check the access key and try again.</AlertDescription>
         </Alert>
-        <Alert>
+        <Alert variant="success">
           <CheckCircleIcon />
           <AlertTitle>Backup ready</AlertTitle>
           <AlertDescription>Saved 2 minutes ago.</AlertDescription>
@@ -729,7 +730,7 @@ function SurfacesSection() {
 
 function FeedbackSection() {
   return (
-    <Section id="feedback" title="Progress and loading" description="Progress (with label, value and indeterminate), Spinner, Skeleton and Separator.">
+    <Section id="feedback" title="Progress and loading" description="Progress (with label, value and indeterminate), Spinner, Empty, Skeleton and Separator.">
       <Grid>
         <Progress value={64}>
           <ProgressLabel>Uploading photos</ProgressLabel>
@@ -749,6 +750,15 @@ function FeedbackSection() {
         <Spinner className="size-6" />
         <Spinner className="size-8 text-primary" />
         <span className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />Loading the archive…</span>
+      </Row>
+      <Row label="Empty">
+        <Empty className="bg-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><TShirtIcon /></EmptyMedia>
+            <EmptyTitle>No pieces yet</EmptyTitle>
+            <EmptyDescription>Drop, paste, or add a photo to import your first piece.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </Row>
       <Row label="Skeleton" className="items-start">
         <div className="flex items-center gap-3">

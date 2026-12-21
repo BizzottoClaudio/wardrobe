@@ -12,6 +12,10 @@ const alertVariants = cva(
         default: "bg-secondary text-secondary-foreground",
         destructive:
           "bg-destructive/8 text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // S13: a confirmation (`.drive-success` in Drive, R2 and Local backup):
+        // a wash of --brand, the text stays ink.
+        success:
+          "bg-primary/6 text-foreground *:data-[slot=alert-description]:text-foreground *:[svg]:text-primary",
       },
     },
     defaultVariants: {
