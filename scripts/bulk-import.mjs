@@ -26,6 +26,7 @@ import { withArchiveWriteLease } from "./archive-coordinator.mjs";
 import { isEntryPoint } from "./entry-point.mjs";
 import { preserveOriginal, prepareArchiveDirectory, readReferenceBytes } from "./archive-store.mjs";
 import { resolveCacheDir } from "./runtime-config.mjs";
+import { balanceImportPhoto } from "./white-balance.mjs";
 
 // This script reads configuration straight from process.env rather than the app's settings
 // store, so shape it like the setting() lookups the shared helpers expect.
@@ -48,6 +49,8 @@ Options:
   --items <directory>   Prepared cutout directory for --apply (defaults beside manifest)
   --limit <n>           Only process the first n photos found (for a cheap test run)
   --concurrency <n>     Parallel API requests during detection/generation (default 3)
+  --white-balance       Correct each photo against the white sheet of paper held in it
+                        (a photo where no usable sheet is found is imported as it is)
   --no-modeled          Skip generating modeled photos even if data/model-reference.png exists
   -h, --help            Show this help
 
@@ -66,6 +69,7 @@ function parseArgs(argv) {
     else if (arg === "--manifest") args.manifest = argv[++index];
     else if (arg === "--limit") args.limit = Number(argv[++index]);
     else if (arg === "--concurrency") args.concurrency = Number(argv[++index]);
+    else if (arg === "--white-balance") args.whiteBalance = true;
     else if (arg === "--no-modeled") args.noModeled = true;
     else if (arg === "-h" || arg === "--help") args.help = true;
   }
@@ -320,20 +324,26 @@ async function discoverImages(inputDir) {
     .sort();
 }
 
-async function detectPhotoItems({ provider, key, baseUrl, filePath, originalDataDir }) {
+async function detectPhotoItems({ provider, key, baseUrl, filePath, originalDataDir, whiteSheet = false }) {
   const raw = await readFile(filePath);
   const sourceOriginal = await preserveOriginal({ dataDir: originalDataDir, bytes: raw, filename: path.basename(filePath) });
-  const normalized = await normalizeImage(raw);
+  const upright = await normalizeImage(raw);
+  const { image: normalized, outcome: whiteBalance } = whiteSheet ? await balanceImportPhoto(upright) : { image: upright, outcome: null };
   const detected = provider === "gemini"
-    ? await geminiAnalyze({ key, model: process.env.GEMINI_VISION_MODEL || "gemini-3.6-flash", image: normalized, mime: "image/png" })
-    : await openAIAnalyze({ key, baseUrl, model: provider === "openrouter" ? process.env.OPENROUTER_VISION_MODEL || "openai/gpt-5.4-mini" : process.env.OPENAI_VISION_MODEL || "gpt-5.4-mini", image: normalized, mime: "image/png" });
+    ? await geminiAnalyze({ key, model: process.env.GEMINI_VISION_MODEL || "gemini-3.6-flash", image: normalized, mime: "image/png", whiteSheet })
+    : await openAIAnalyze({ key, baseUrl, model: provider === "openrouter" ? process.env.OPENROUTER_VISION_MODEL || "openai/gpt-5.4-mini" : process.env.OPENAI_VISION_MODEL || "gpt-5.4-mini", image: normalized, mime: "image/png", whiteSheet });
   const items = [];
   for (const rawItem of detected) {
     const metadata = normalizeMetadata(rawItem);
     const crop = await cropDetectedItem(normalized, metadata.boundingBox);
-    items.push({ sourceFile: path.basename(filePath), sourceOriginal, metadata, crop });
+    items.push({ sourceFile: path.basename(filePath), sourceOriginal, metadata, crop, whiteSheet });
   }
-  return items;
+  return { items, whiteBalance };
+}
+
+function describeWhiteBalance(outcome) {
+  if (!outcome) return "";
+  return outcome.applied ? ", colors balanced against the white sheet" : `, colors NOT balanced (white sheet: ${outcome.reason})`;
 }
 
 async function generateGarmentCutout({ provider, key, baseUrl, item }) {
@@ -341,7 +351,7 @@ async function generateGarmentCutout({ provider, key, baseUrl, item }) {
   // background it's actually on instead of asking the AI edit model to repaint the garment.
   if (item.metadata.worn === false) return removeUnwornGarmentBackground(item.crop, { rotationDegrees: item.metadata.rotationDegrees, cacheDir: resolveCacheDir({ root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), setting: envSetting }) });
   const requestedChromaKey = chooseChromaKey(item.metadata.color);
-  const prompt = buildGarmentPrompt(item.metadata, requestedChromaKey);
+  const prompt = buildGarmentPrompt(item.metadata, requestedChromaKey, { whiteSheet: item.whiteSheet });
   const source = { data: item.crop, mime: "image/png", name: "source.png" };
   let rawBytes;
   if (provider === "gemini") {
@@ -484,10 +494,10 @@ async function main() {
   let processedPhotos = 0;
   await Promise.all(files.map((filePath) => limit(async () => {
     try {
-      const items = await detectPhotoItems({ provider, key, baseUrl, filePath, originalDataDir: sourceArchiveDir });
+      const { items, whiteBalance } = await detectPhotoItems({ provider, key, baseUrl, filePath, originalDataDir: sourceArchiveDir, whiteSheet: Boolean(args.whiteBalance) });
       allItems.push(...createIndependentCandidates(items));
       processedPhotos += 1;
-      console.log(`[${processedPhotos}/${files.length}] ${path.basename(filePath)} — detected ${items.length} item(s)`);
+      console.log(`[${processedPhotos}/${files.length}] ${path.basename(filePath)} — detected ${items.length} item(s)${describeWhiteBalance(whiteBalance)}`);
     } catch (error) {
       processedPhotos += 1;
       console.warn(`[${processedPhotos}/${files.length}] ${path.basename(filePath)} — detection failed: ${error.message}`);

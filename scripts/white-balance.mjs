@@ -388,3 +388,19 @@ export async function balanceWithWhiteReference(bytes, options = {}) {
   if (!gains) return { image: bytes, applied: false, reason: "cast_too_strong", detection };
   return { image: await applyChannelGains(bytes, gains), applied: true, reason: null, gains: gains.map((gain) => Number(gain.toFixed(4))), detection };
 }
+
+/**
+ * The import's use of the above: correction is a courtesy, so nothing that goes
+ * wrong in it may cost the user the photo. `outcome` is what the import job
+ * keeps and the UI shows; `sheet` is the outline found, as fractions of the frame.
+ */
+export async function balanceImportPhoto(bytes) {
+  try {
+    const { image, applied, reason, gains = null, detection } = await balanceWithWhiteReference(bytes);
+    const sheet = detection.quad?.map((corner) => corner.map((value) => Number(value.toFixed(4)))) ?? null;
+    return { image, outcome: { applied, reason, gains, sheet } };
+  } catch (error) {
+    console.warn(`[import] White balance skipped: ${error.message}`);
+    return { image: bytes, outcome: { applied: false, reason: "failed", gains: null, sheet: null } };
+  }
+}

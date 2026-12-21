@@ -54,6 +54,7 @@ Select a saved cheat-sheet card to view it fullscreen, or use its pencil button 
 **Getting set up**
 
 - **In-dashboard onboarding wizard** — the app walks you through picking a provider, saving your API key, and dropping in a reference photo, right in the browser. No hand-editing `.env` or restarting anything yourself — see [Quick start](#quick-start).
+- **White balance with a sheet of paper** — hold a white sheet in the photo and turn on the switch when importing: the colors are corrected against it before the AI sees them, and the review shows which sheet was used.
 - **Bulk import and agent-driven setup** — a script for importing a whole folder of old photos at once, plus Codex skills for hands-off importing and outfit generation. See [AGENTS.md](AGENTS.md).
 
 ## See it in action

@@ -138,6 +138,12 @@
 .import-card__body { min-width: 0; }
 .import-card__title { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
 .import-card__detail { margin: 0; color: var(--ink-muted); font-size: 12px; }
+.import-white-balance { display: grid; gap: 10px; }
+.import-white-balance__photo { position: relative; width: fit-content; max-width: 100%; }
+.import-white-balance__photo img { display: block; max-width: 100%; max-height: 220px; border-radius: var(--r-sm); }
+.import-white-balance__photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.import-white-balance__photo polygon { fill: none; stroke: var(--brand); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.import-white-balance strong { color: var(--ink-soft); font-weight: 600; }
 .import-card__detail--status { display: flex; align-items: center; gap: 8px; }
 .import-card__detail--status::before { content: ""; flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .42; }
 .import-card__detail--status[data-tone="processing"]::before { animation: import-pulse 1.2s ease-in-out infinite; }

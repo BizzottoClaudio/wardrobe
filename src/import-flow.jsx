@@ -4,6 +4,8 @@ import { api } from "./api.js";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { usePopoverOrigin } from "./hooks/usePopoverOrigin.js";
 import { BASE_GARMENT_CATEGORIES } from "./categories.js";
+import { ImportConfirmDialog } from "./import-confirm-dialog.jsx";
+import { whiteBalanceNote } from "./white-balance.js";
 import "./import-flow.css";
 
 const API = "/api/import/jobs";
@@ -48,6 +50,30 @@ function defaultDraft(job) {
   };
 }
 
+// The sheet the correction was measured on, drawn over the uploaded photo: the
+// one thing that tells a good correction from one taken off the wrong surface.
+function WhiteBalanceReview({ job }) {
+  const { whiteBalance } = job;
+  const note = whiteBalanceNote(whiteBalance);
+  if (!note) return null;
+  return (
+    <div className="import-white-balance" data-tone={note.tone}>
+      {whiteBalance.sheet && (
+        <div className="import-white-balance__photo">
+          <img src={job.originalAssetUrl} alt="Uploaded photo with the detected white sheet outlined" />
+          <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><polygon points={whiteBalance.sheet.map((corner) => corner.join(",")).join(" ")} /></svg>
+        </div>
+      )}
+      <p className="import-card__detail">
+        <strong>{note.text}.</strong>{" "}
+        {note.tone === "applied"
+          ? "The outline shows the sheet we used. If it isn’t your sheet, or the colors look off, reject this item and import the photo again with white balance turned off."
+          : "The item keeps the colors of the photo. For a correction, import it again with the sheet flat, fully in frame and in the same light as the clothes."}
+      </p>
+    </div>
+  );
+}
+
 function ReviewEditor({ job, stage, draft, setDraft, regenPrompt, setRegenPrompt, busy, onAction }) {
   const asset = job.stages[stage]?.assetUrl;
   const isCrop = stage === "crop";
@@ -67,6 +93,7 @@ function ReviewEditor({ job, stage, draft, setDraft, regenPrompt, setRegenPrompt
             <div className="import-field"><label htmlFor={`tags-${job.id}`}>Details</label><input id={`tags-${job.id}`} value={draft.tags} placeholder="casual, cotton, striped" onChange={(event) => setDraft({ ...draft, tags: event.target.value })} /></div>
           </>
         )}
+        {isCrop && <WhiteBalanceReview job={job} />}
         {!isCrop && <div className="import-field import-regenerate-field">
           <label htmlFor={`regenerate-${job.id}-${stage}`}>Regeneration direction <span>optional</span></label>
           <textarea id={`regenerate-${job.id}-${stage}`} rows="3" value={regenPrompt} onChange={(event) => setRegenPrompt(event.target.value)} placeholder="Example: preserve the original zipper and remove the retail tag" />
@@ -131,11 +158,14 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
   const [notice, setNotice] = useState(null);
   const [setup, setSetup] = useState(null);
   const [analyzingFiles, setAnalyzingFiles] = useState([]);
+  const [confirming, setConfirming] = useState({ open: false, files: [] });
 
   // Same reasoning as Mirror: this popover is always mounted and toggles its
   // own backdrop, so Escape/body-scroll-lock must be gated on `open` rather
   // than bound for the component's whole lifetime.
-  useViewerKeyboard(() => setOpen(false), closeButtonRef, open);
+  // The confirm dialog can sit on top of it ("Add another") and brings its own
+  // Escape and focus, so the popover lets go of both meanwhile.
+  useViewerKeyboard(() => setOpen(false), closeButtonRef, open && !confirming.open);
 
   // Same trigger-anchored open as Mirror — the two chips sit side by side in
   // the top bar and shouldn't fly in from opposite corners of the viewport.
@@ -173,16 +203,21 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
     return () => clearInterval(timer);
   }, [jobs, refresh]);
 
-  const submitFiles = useCallback(async (files) => {
+  // Every way in (picker, drop, paste) stops at the confirm dialog first.
+  const chooseFiles = useCallback((files) => {
     if (!setup?.ready) { openPopover(); return; }
     const images = [...files].filter((file) => file.type.startsWith("image/"));
     if (!images.length) return;
-    setDragging(false); setError(""); setNotice(null);
+    setConfirming((current) => ({ open: true, files: current.open ? [...current.files, ...images] : images }));
+  }, [setup]);
+
+  const submitFiles = useCallback(async (images, { whiteBalance }) => {
+    setError(""); setNotice(null);
     for (const file of images) {
       setAnalyzingFiles((current) => [...current, file]);
       try {
         const imageDataUrl = await fileToDataUrl(file);
-        const result = await api(API, { method: "POST", body: JSON.stringify({ imageDataUrl, filename: file.name, metadata: { name: file.name.replace(/\.[^.]+$/, "") } }) });
+        const result = await api(API, { method: "POST", body: JSON.stringify({ imageDataUrl, filename: file.name, whiteBalance, metadata: { name: file.name.replace(/\.[^.]+$/, "") } }) });
         const createdJobs = result.jobs || [result];
         if (!createdJobs.length && result.noClothingDetected) {
           setNotice({ tone: "complete", text: "No clothing detected", detail: `We couldn’t find a distinct wearable item in ${file.name}. Try a clearer or more tightly framed image.` });
@@ -194,18 +229,18 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
       } catch (requestError) { setError(requestError.message); }
       finally { setAnalyzingFiles((current) => current.filter((pending) => pending !== file)); }
     }
-  }, [setup]);
+  }, []);
 
   useEffect(() => {
     let depth = 0;
     const onDragEnter = (event) => { if (![...event.dataTransfer.types].includes("Files")) return; event.preventDefault(); depth += 1; setDragging(true); };
     const onDragOver = (event) => { if ([...event.dataTransfer.types].includes("Files")) event.preventDefault(); };
     const onDragLeave = (event) => { event.preventDefault(); depth = Math.max(0, depth - 1); if (!depth) setDragging(false); };
-    const onDrop = (event) => { event.preventDefault(); depth = 0; setDragging(false); submitFiles(event.dataTransfer.files); };
-    const onPaste = (event) => { const files = [...event.clipboardData.files]; if (files.some((file) => file.type.startsWith("image/"))) { event.preventDefault(); submitFiles(files); } };
+    const onDrop = (event) => { event.preventDefault(); depth = 0; setDragging(false); chooseFiles(event.dataTransfer.files); };
+    const onPaste = (event) => { const files = [...event.clipboardData.files]; if (files.some((file) => file.type.startsWith("image/"))) { event.preventDefault(); chooseFiles(files); } };
     window.addEventListener("dragenter", onDragEnter); window.addEventListener("dragover", onDragOver); window.addEventListener("dragleave", onDragLeave); window.addEventListener("drop", onDrop); window.addEventListener("paste", onPaste);
     return () => { window.removeEventListener("dragenter", onDragEnter); window.removeEventListener("dragover", onDragOver); window.removeEventListener("dragleave", onDragLeave); window.removeEventListener("drop", onDrop); window.removeEventListener("paste", onPaste); };
-  }, [submitFiles]);
+  }, [chooseFiles]);
 
   const perform = async (job, stage, action, prompt = "") => {
     setBusyId(job.id); setError("");
@@ -286,7 +321,16 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
 
   return (
     <>
-      <input ref={inputRef} type="file" accept="image/*" multiple hidden disabled={!setup?.ready} onChange={(event) => { submitFiles(event.target.files); event.target.value = ""; }} />
+      <input ref={inputRef} type="file" accept="image/*" multiple hidden disabled={!setup?.ready} onChange={(event) => { chooseFiles(event.target.files); event.target.value = ""; }} />
+      <ImportConfirmDialog
+        open={confirming.open}
+        files={confirming.files}
+        onRemove={(removed) => setConfirming((current) => ({ ...current, files: current.files.filter((file) => file !== removed) }))}
+        onCancel={() => setConfirming((current) => ({ ...current, open: false }))}
+        onConfirm={(options) => { setConfirming((current) => ({ ...current, open: false })); submitFiles(confirming.files, options); }}
+        // Kept until the closing animation ends, or the dialog would empty while fading out.
+        onClosed={() => setConfirming((current) => (current.open ? current : { open: false, files: [] }))}
+      />
       <div className="import-drop-overlay" data-active={dragging && !setupRequired} aria-hidden={!dragging || setupRequired}><div className="import-drop-target is-over"><UploadSimple size={34} weight="light" /><h2>Drop clothing images</h2><p>A single garment or a photo of a full outfit works. Your wardrobe stays exactly where you left it.</p></div></div>
       <button
         type="button"
@@ -312,7 +356,7 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
               {analyzing && <div className="import-drop-target import-loading-target" style={{ minHeight: 60 }}><SpinnerGap size={20} className="import-spinner" /><h2 style={{ fontSize: 13, margin: 0 }}>Analyzing {analyzingFiles.length > 1 ? `${analyzingFiles.length} more photos` : 'another photo'}…</h2></div>}
               <div className={`import-progress${activeStatus?.tone !== "processing" ? " is-reviewing" : progress < 100 ? " is-indeterminate" : ""}`}><div className="import-progress__meta"><span>{activeStatus?.text}</span><span>{jobs.length} {jobs.length === 1 ? "item" : "items"}</span></div>{activeStatus?.tone === "processing" && <div className="import-progress__track"><div className="import-progress__bar" style={{ "--import-progress": `${progress}%` }} /></div>}</div>
               {reviewJob && reviewStage ? <ReviewEditor job={reviewJob} stage={reviewStage} draft={drafts[reviewJob.id] || defaultDraft(reviewJob)} setDraft={(draft) => setDrafts((current) => ({ ...current, [reviewJob.id]: draft }))} regenPrompt={regenerationPrompts[`${reviewJob.id}:${reviewStage}`] || ""} setRegenPrompt={(prompt) => setRegenerationPrompts((current) => ({ ...current, [`${reviewJob.id}:${reviewStage}`]: prompt }))} busy={busyId === reviewJob.id} onAction={(action, prompt) => perform(reviewJob, reviewStage, action, prompt)} /> : reviewJob && hasCleanupFailure(reviewJob) ? <CleanupEditor job={reviewJob} tolerance={cleanupTolerances[reviewJob.id] ?? reviewJob.stages.garment.cleanupTolerance ?? 46} setTolerance={(tolerance) => setCleanupTolerances((current) => ({ ...current, [reviewJob.id]: tolerance }))} busy={busyId === reviewJob.id} onPreview={(tolerance) => performCleanup(reviewJob, "preview", tolerance)} onAccept={() => performCleanup(reviewJob, "accept")} /> : null}
-              <div className="import-card-list">{jobs.map((job) => { const status = deriveStatus(job); const itemName = drafts[job.id]?.name || job.metadata?.name || "New piece"; const failedStage = job.stages?.garment?.status === "failed" ? "garment" : null; return <article className={`import-card is-${status.tone}${reviewJob?.id === job.id ? " is-selected" : ""}`} key={job.id}><img className="import-card__image" src={job.stages?.garment?.assetUrl || job.stages?.garment?.failedAssetUrl || job.stages?.crop?.assetUrl || job.originalAssetUrl} alt="" /><div className="import-card__body"><h3 className="import-card__title">{itemName}</h3><p className="import-card__detail import-card__detail--status" data-tone={status.tone}>{status.tone === "error" ? status.detail : status.text}</p></div><div className="import-card__actions">{status.tone === "ready" && <button className="icon-button import-icon-button" type="button" onClick={() => { setSelectedReviewId(job.id); openPopover(); }} aria-label={`Review ${itemName}`}><Check size={17} /></button>}{failedStage && <button className="secondary-button import-card__retry" type="button" disabled={busyId === job.id} onClick={() => perform(job, failedStage, "regenerate", "")}><ArrowCounterClockwise size={14} /> Retry</button>}<button className="icon-button import-icon-button import-card__delete" disabled={busyId === job.id} onClick={() => deleteJob(job)} aria-label={`Delete ${itemName} from import queue`}><Trash size={16} /></button></div></article>; })}</div>
+              <div className="import-card-list">{jobs.map((job) => { const status = deriveStatus(job); const itemName = drafts[job.id]?.name || job.metadata?.name || "New piece"; const balance = whiteBalanceNote(job.whiteBalance); const failedStage = job.stages?.garment?.status === "failed" ? "garment" : null; return <article className={`import-card is-${status.tone}${reviewJob?.id === job.id ? " is-selected" : ""}`} key={job.id}><img className="import-card__image" src={job.stages?.garment?.assetUrl || job.stages?.garment?.failedAssetUrl || job.stages?.crop?.assetUrl || job.originalAssetUrl} alt="" /><div className="import-card__body"><h3 className="import-card__title">{itemName}</h3><p className="import-card__detail import-card__detail--status" data-tone={status.tone}>{status.tone === "error" ? status.detail : status.text}</p>{balance && <p className="import-card__detail">{balance.text}</p>}</div><div className="import-card__actions">{status.tone === "ready" && <button className="icon-button import-icon-button" type="button" onClick={() => { setSelectedReviewId(job.id); openPopover(); }} aria-label={`Review ${itemName}`}><Check size={17} /></button>}{failedStage && <button className="secondary-button import-card__retry" type="button" disabled={busyId === job.id} onClick={() => perform(job, failedStage, "regenerate", "")}><ArrowCounterClockwise size={14} /> Retry</button>}<button className="icon-button import-icon-button import-card__delete" disabled={busyId === job.id} onClick={() => deleteJob(job)} aria-label={`Delete ${itemName} from import queue`}><Trash size={16} /></button></div></article>; })}</div>
               <div className="import-actions"><button className="secondary-button" type="button" onClick={() => inputRef.current?.click()}><Plus size={15} /> Add another</button></div>
             </>
           )}

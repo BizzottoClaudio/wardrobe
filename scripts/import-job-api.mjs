@@ -6,6 +6,7 @@ import { COLOR_NAMES } from "./style-rules.mjs";
 import { GARMENT_DISAMBIGUATION_PROSE, GARMENT_PART_ID_SET, GARMENT_PART_IDS, GARMENT_PART_IDS_PROSE, MIRROR_REGIONS } from "../shared/garments.mjs";
 import { MIRROR_MATERIALS, OUTFIT_REGISTERS } from "../shared/style-catalogue.mjs";
 import { NO_JUDGMENT_PROMPT } from "../shared/prompt-guardrails.mjs";
+import { balanceImportPhoto } from "./white-balance.mjs";
 import { normalizeItemV2 } from "../shared/wardrobe-model.mjs";
 import { mutateLibrary } from "../shared/wardrobe-library.mjs";
 import { catalogForDisk, catalogForHttp } from "../shared/portable-assets.mjs";
@@ -163,7 +164,9 @@ export async function detectBorderColor(bytes, bandWidth = 6) {
   return `#${[0, 1, 2].map((channel) => median(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
-export function buildGarmentPrompt(metadata = {}, chromaKey = "#00ff00") {
+// `whiteSheet`: the photo was taken with a sheet of paper in hand for the white
+// balance, and the paper usually hangs in front of the very garment to rebuild.
+export function buildGarmentPrompt(metadata = {}, chromaKey = "#00ff00", { whiteSheet = false } = {}) {
   const name = metadata.name || "clothing item";
   const category = metadata.part || "wardrobe item";
   const primary = metadata.color || "the exact visible color";
@@ -171,13 +174,16 @@ export function buildGarmentPrompt(metadata = {}, chromaKey = "#00ff00") {
   const details = Array.isArray(metadata.tags) && metadata.tags.length
     ? metadata.tags.join(", ")
     : "all visible construction and design details";
+  const sheet = whiteSheet
+    ? "\n\nWhite sheet: The wearer may be holding a plain white sheet of paper as a color reference. It is not part of the garment. Remove the paper and the hand holding it, and complete whatever they cover so that it continues the visible fabric, pattern and construction."
+    : "";
 
   return `Use case: background-extraction
 Asset type: ecommerce catalog product cutout source
 
 Input image: The reference photograph shows the exact garment, either by itself or worn by a person. Use it only to identify and reconstruct the garment.
 
-Primary request: Reconstruct ONLY the complete empty ${name} (${category}) as a clean, front-facing ecommerce catalog product photograph. If a wearer is present, remove them. Remove every other garment, object, and background element. Show the complete item naturally arranged and symmetrical, with no person, body, mannequin, or hanger visible.
+Primary request: Reconstruct ONLY the complete empty ${name} (${category}) as a clean, front-facing ecommerce catalog product photograph. If a wearer is present, remove them. Remove every other garment, object, and background element. Show the complete item naturally arranged and symmetrical, with no person, body, mannequin, or hanger visible.${sheet}
 
 Garment fidelity: Preserve the reference garment's exact primary color ${primary}${secondary}, material and texture, silhouette, neckline, sleeves, fastenings, pattern, and distinctive details (${details}). Preserve any clearly legible existing graphic or logo exactly, but do not invent or reinterpret uncertain logos, text, pockets, seams, hardware, colors, or decoration.
 
@@ -1030,6 +1036,8 @@ export async function miniMaxEdit({ key, baseUrl, model, prompt, images, size, a
   throw new Error("MiniMax response did not contain image data");
 }
 
+const WHITE_SHEET_NOTE = "The person may be holding a plain white sheet of paper as a color reference. It is not a clothing item: never return it, and never let it influence an item's name, colors, or tags. A garment partly hidden behind it still counts as one item, and its box must cover the whole garment.";
+
 const IMPORT_ITEMS_PROMPT = `Identify every distinct wearable clothing item visible in this image. A photo may show one isolated garment or a person wearing several items. Return one record per actual item that should enter a wardrobe. Ignore the person's body and non-wearable background objects. For each item, include a tight bounding box around only that item using integer coordinates normalized to a 1000 by 1000 image: x and y are the top-left corner, followed by width and height. Boxes may overlap when garments overlap, but each box must focus on one distinct item. Use only these category ids: ${GARMENT_PART_IDS_PROSE}.
 
 ${GARMENT_DISAMBIGUATION_PROSE}
@@ -1038,7 +1046,9 @@ Suggest a concise specific name, primary hex color, optional genuinely distinct 
 
 Name and tag each item descriptively, never evaluatively: record what it is, its cut and its color. Skinny jeans are "skinny jeans" tagged skinny — not dated, not out of style, not anything about whether people wear them now.`;
 
-export async function geminiAnalyze({ key, model, image, mime }) {
+const importItemsPrompt = (whiteSheet) => (whiteSheet ? `${IMPORT_ITEMS_PROMPT}\n\n${WHITE_SHEET_NOTE}` : IMPORT_ITEMS_PROMPT);
+
+export async function geminiAnalyze({ key, model, image, mime, whiteSheet = false }) {
   const schema = {
     type: "object",
     properties: {
@@ -1077,7 +1087,7 @@ export async function geminiAnalyze({ key, model, image, mime }) {
     headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [
-        { text: IMPORT_ITEMS_PROMPT },
+        { text: importItemsPrompt(whiteSheet) },
         { inlineData: { mimeType: mime, data: image.toString("base64") } },
       ] }],
       generationConfig: { responseMimeType: "application/json", responseSchema: schema },
@@ -1092,14 +1102,14 @@ export async function geminiAnalyze({ key, model, image, mime }) {
   return parsed.items;
 }
 
-export async function openAIAnalyze({ key, baseUrl, model, image, mime }) {
+export async function openAIAnalyze({ key, baseUrl, model, image, mime, whiteSheet = false }) {
   const response = await fetch(`${baseUrl}/responses`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
       input: [{ role: "user", content: [
-        { type: "input_text", text: IMPORT_ITEMS_PROMPT },
+        { type: "input_text", text: importItemsPrompt(whiteSheet) },
         { type: "input_image", image_url: `data:${mime};base64,${image.toString("base64")}` },
       ] }],
       text: { format: { type: "json_schema", name: "wardrobe_items", strict: true, schema: { type: "object", additionalProperties: false, properties: { items: { type: "array", minItems: 0, maxItems: 8, items: { type: "object", additionalProperties: false, properties: { name: { type: "string" }, part: { type: "string", enum: GARMENT_PART_IDS }, color: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" }, secondaryColor: { anyOf: [{ type: "string", pattern: "^#[0-9A-Fa-f]{6}$" }, { type: "null" }] }, tags: { type: "array", items: { type: "string" }, maxItems: 4 }, worn: { type: "boolean" }, rotationDegrees: { type: "integer", minimum: -180, maximum: 180 }, boundingBox: { type: "object", additionalProperties: false, properties: { x: { type: "integer", minimum: 0, maximum: 999 }, y: { type: "integer", minimum: 0, maximum: 999 }, width: { type: "integer", minimum: 1, maximum: 1000 }, height: { type: "integer", minimum: 1, maximum: 1000 } }, required: ["x", "y", "width", "height"] } }, required: ["name", "part", "color", "secondaryColor", "tags", "worn", "rotationDegrees", "boundingBox"] } } }, required: ["items"] } } },
@@ -1552,7 +1562,7 @@ export function wardrobeImportApi(options = {}) {
           const { key, keyName } = resolveApiKey(setting, provider, mode);
           if (!key) throw new Error(`${keyName} is not configured for ${mode.toUpperCase()} mode`);
           const requestedChromaKey = chooseChromaKey(current.metadata.color);
-          const basePrompt = options.garmentPrompt || buildGarmentPrompt(current.metadata, requestedChromaKey);
+          const basePrompt = options.garmentPrompt || buildGarmentPrompt(current.metadata, requestedChromaKey, { whiteSheet: Boolean(current.whiteBalance) });
           const garmentPrompt = current.stages.garment.prompt ? `${basePrompt}\nUser regeneration direction: ${current.stages.garment.prompt}` : basePrompt;
           let rawBytes;
           if (provider === "gemini") {
@@ -1735,16 +1745,23 @@ export function wardrobeImportApi(options = {}) {
         const image = decodeImage(input);
         const provenanceGeneration = await archiveGeneration();
         const preserved = await preserveOriginal({ dataDir, bytes: image.data, mime: image.mime, filename: typeof input.filename === "string" ? input.filename : typeof input.sourceName === "string" ? input.sourceName : "upload" });
-        const normalizedImage = await normalizeImage(image.data);
+        // The original stays as uploaded; everything from here on (the colors the
+        // vision model reads, the crops, the cutouts) sees the corrected photo.
+        const whiteSheet = input.whiteBalance === true;
+        const uprightImage = await normalizeImage(image.data);
+        const { image: normalizedImage, outcome: whiteBalance } = whiteSheet
+          ? await balanceImportPhoto(uprightImage)
+          : { image: uprightImage, outcome: null };
         const { key } = resolveApiKey(setting, provider, setup.mode);
         const detected = (provider === "gemini"
-          ? await geminiAnalyze({ key, model: setting("GEMINI_VISION_MODEL", "gemini-3.6-flash"), image: normalizedImage, mime: "image/png" })
+          ? await geminiAnalyze({ key, model: setting("GEMINI_VISION_MODEL", "gemini-3.6-flash"), image: normalizedImage, mime: "image/png", whiteSheet })
           : await openAIAnalyze({
             key,
             baseUrl: apiBaseUrl(provider),
             model: provider === "openrouter" ? setting("OPENROUTER_VISION_MODEL", "openai/gpt-5.4-mini") : setting("OPENAI_VISION_MODEL", "gpt-5.4-mini"),
             image: normalizedImage,
             mime: "image/png",
+            whiteSheet,
           })
         ).map(normalizeMetadata);
         const jobs = [];
@@ -1758,7 +1775,7 @@ export function wardrobeImportApi(options = {}) {
           await writeFile(path.join(dir, cropFile), croppedImage);
           const now = new Date().toISOString();
           const cropStage = { ...stageState(), status: "review", assetUrl: `${ASSET_ROOT}/${id}/${cropFile}`, updatedAt: now };
-          const job = { id, status: "active", provenanceGeneration, metadata, stages: { crop: cropStage, garment: stageState() }, createdAt: now, updatedAt: now, internal: { originalFile, cropFile, originalMime: "image/png", sourceOriginal: preserved.path, sourceFilename: preserved.filename } };
+          const job = { id, status: "active", provenanceGeneration, metadata, whiteBalance, stages: { crop: cropStage, garment: stageState() }, createdAt: now, updatedAt: now, internal: { originalFile, cropFile, originalMime: "image/png", sourceOriginal: preserved.path, sourceFilename: preserved.filename } };
           job.originalAssetUrl = `/api/archive/assets/${preserved.path}`;
           await saveJob(job); jobs.push(publicJob(job));
         }

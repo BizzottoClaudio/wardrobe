@@ -34,6 +34,8 @@ npm run bulk-import -- --input ~/Pictures/old-wardrobe-photos --dry-run
 npm run bulk-import -- --input ~/Pictures/old-wardrobe-photos
 ```
 
+Add `--white-balance` when the photos were taken holding a sheet of white paper: each photo is corrected against the sheet before detection (locally, no AI call), and the log says for every photo whether it was. A photo without a usable sheet (not found, overexposed, too dark) is imported with its own colors, and the archived original is never altered. The web importer offers the same correction as a switch in the dialog that opens after choosing photos; the API takes it as `whiteBalance: true` on `POST /api/import/jobs` and reports the outcome in the job's `whiteBalance`. To see what would be corrected without importing, run `node scripts/white-balance-preview.mjs --input <folder> --out <folder>`. The sheet should be flat, fully in frame, in the same light as the clothes, and not against a white wall.
+
 Run with `--dry-run` first to see what would be imported without writing anything. See `npm run bulk-import -- --help` for all options.
 
 ## Configuration
