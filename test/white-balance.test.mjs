@@ -79,9 +79,40 @@ test("a tilted, unevenly lit sheet is still found", async () => {
 
 test("the sheet is only looked for in the expected half", async () => {
   const image = await scene([garment, paper(box(60, 200, 130, 180))]);
-  assert.deepEqual(await detectWhiteReference(image), { found: false, reason: "not_found" });
+  assert.equal((await detectWhiteReference(image)).found, true, "either half by default");
+  assert.deepEqual(await detectWhiteReference(image, { side: "right" }), { found: false, reason: "not_found" });
+  await assert.rejects(detectWhiteReference(image, { side: "destra" }), RangeError);
   assert.equal((await detectWhiteReference(image, { side: "left" })).found, true);
   assert.equal((await detectWhiteReference(image, { side: "any" })).found, true);
+});
+
+// Window light from one side: the tint drifts across the sheet, as in real photos.
+const unevenTint = {
+  contains: tilted(200, 330, 170, 240, 18),
+  colour: (x) => { const drift = 0.16 * ((x - 200) / 120); return [0.62 * (1 - drift), 0.66, 0.8 * (1 + drift)]; },
+};
+
+test("a sheet whose tint drifts from one side to the other is still found", async () => {
+  const result = await balanceWithWhiteReference(await scene([garment, unevenTint], [1, 1, 1]));
+  assert.equal(result.applied, true);
+  assert.ok(result.detection.areaShare > 0.07, `sheet covers ${result.detection.areaShare} of the frame`);
+  assert.ok(result.detection.confidence > 0.6, `confidence ${result.detection.confidence}`);
+});
+
+test("sensor noise does not hide the sheet", async () => {
+  const { data, info } = await sharp(await scene([garment, paper(box(560, 200, 130, 180)), thumb])).raw().toBuffer({ resolveWithObject: true });
+  let seed = 7;
+  const random = () => { seed = ((seed * 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let index = 0; index < data.length; index += 1) data[index] = Math.min(255, Math.max(0, Math.round(data[index] + ((random() + random() + random() - 1.5) * 24))));
+  const result = await balanceWithWhiteReference(await sharp(data, { raw: info }).png().toBuffer());
+  assert.equal(result.applied, true);
+  assert.ok(Math.abs(result.detection.areaShare - ((130 * 180) / (WIDTH * HEIGHT))) < 0.01, `sheet covers ${result.detection.areaShare} of the frame`);
+});
+
+test("a sheet cut by one side of the frame is still found", async () => {
+  const result = await balanceWithWhiteReference(await scene([garment, paper(box(690, 200, 110, 180))]));
+  assert.equal(result.applied, true);
+  assert.ok(spread(await pixelAt(result.image, 100, 100)) <= 3);
 });
 
 test("a photo without a sheet comes back untouched", async () => {
@@ -90,6 +121,15 @@ test("a photo without a sheet comes back untouched", async () => {
   assert.equal(result.applied, false);
   assert.equal(result.reason, "not_found");
   assert.equal(result.image, image);
+});
+
+test("a coloured garment is not taken for the sheet, under any light", async () => {
+  for (const [name, colour] of Object.entries({ blue: [0.08, 0.16, 0.42], red: [0.5, 0.05, 0.05], green: [0.1, 0.3, 0.12] })) {
+    for (const cast of [[1, 1, 1], WARM, [0.7, 0.85, 1]]) {
+      const result = await balanceWithWhiteReference(await scene([{ contains: box(250, 150, 200, 320), colour }], cast));
+      assert.equal(result.reason, "not_found", `${name} under ${cast}`);
+    }
+  }
 });
 
 test("a bright shape that is not a rectangle is not taken for the sheet", async () => {
@@ -128,6 +168,12 @@ test("gains keep the reference luminance and refuse an implausible cast", () => 
   assert.ok(Math.abs(corrected[0] - corrected[1]) < 1e-9 && Math.abs(corrected[1] - corrected[2]) < 1e-9);
   assert.ok(Math.abs(corrected[0] - ((0.2126 * 0.8) + (0.7152 * 0.6) + (0.0722 * 0.4))) < 1e-9);
   assert.equal(computeWhiteBalanceGains([0.9, 0.5, 0.1]), null);
+});
+
+test("burnt-out areas stay white instead of taking the opposite tint", async () => {
+  const swatch = async (value) => pixelAt(await applyChannelGains(await sharp({ create: { width: 2, height: 2, channels: 3, background: { r: value, g: value, b: value } } }).png().toBuffer(), [1.1, 1, 0.75]), 0, 0);
+  assert.deepEqual(await swatch(255), [255, 255, 255]);
+  assert.ok(spread(await swatch(240)) > 20, "below the highlights the correction is complete");
 });
 
 test("gains leave transparency alone", async () => {

@@ -10,24 +10,32 @@ import { balanceWithWhiteReference } from "./white-balance.mjs";
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".avif", ".bmp", ".heic", ".heif"]);
 const PREVIEW_HEIGHT = 1100;
 const GAP = 16;
+const PREVIEW_SUFFIX = ".wb.jpg";
+const SIDES = ["right", "left", "any"];
 
 const HELP = `Usage: node scripts/white-balance-preview.mjs --input <folder|photo> --out <folder> [options]
 
-  --side right|left|any   half of the photo the sheet is held in (default: right)
+  --side right|left|any   half of the photo the sheet is held in (default: any)
   --exposure              also bring the sheet to the brightness of white paper
 
-Writes <name>.wb.jpg (before | after) for every photo and report.json to --out.
+Writes <file name>.wb.jpg (before | after) for every photo and report.json to --out.
 Nothing is imported and the source photos are not modified.`;
 
 function parseArgs(argv) {
-  const options = { side: "right", exposure: false };
+  const options = { side: "any", exposure: false };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === "--help" || flag === "-h") options.help = true;
     else if (flag === "--exposure") options.exposure = true;
-    else if (["--input", "--out", "--side"].includes(flag)) { options[flag.slice(2)] = argv[index + 1]; index += 1; }
+    else if (["--input", "--out", "--side"].includes(flag)) {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("--")) throw new Error(`Missing value for ${flag}`);
+      options[flag.slice(2)] = value;
+      index += 1;
+    }
     else throw new Error(`Unknown option: ${flag}`);
   }
+  if (!SIDES.includes(options.side)) throw new Error(`--side must be one of ${SIDES.join(", ")}`);
   return options;
 }
 
@@ -35,7 +43,7 @@ async function listPhotos(input) {
   if ((await stat(input)).isFile()) return [input];
   const entries = await readdir(input, { withFileTypes: true });
   return entries
-    .filter((entry) => entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
+    .filter((entry) => entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()) && !entry.name.endsWith(PREVIEW_SUFFIX))
     .map((entry) => path.join(input, entry.name))
     .sort();
 }
@@ -72,7 +80,7 @@ async function main() {
       // Same normalisation as the import, so the result here is the one the import would get.
       const normalized = await sharp(photo).rotate().toColorspace("srgb").png().toBuffer();
       const result = await balanceWithWhiteReference(normalized, { side: options.side, exposure: options.exposure });
-      const output = path.join(options.out, `${path.basename(photo, path.extname(photo))}.wb.jpg`);
+      const output = path.join(options.out, `${name}${PREVIEW_SUFFIX}`);
       await writeFile(output, await comparison(normalized, result.image, result.detection.quad));
       report.push({ file: name, applied: result.applied, reason: result.reason, confidence: result.detection.confidence ?? null, sheet: result.detection.reference?.srgb ?? null, gains: result.gains ?? null, areaShare: result.detection.areaShare ?? null, preview: output });
       const detail = result.applied

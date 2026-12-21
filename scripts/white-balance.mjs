@@ -11,6 +11,8 @@ import sharp from "sharp";
  */
 
 const ANALYSIS_SIZE = 512;
+// Sensor noise breaks a flat sheet into specks; this smooths it out before the search.
+const ANALYSIS_BLUR = 1.5;
 const BRIGHTNESS_LEVELS = [0.2, 0.32, 0.45, 0.6, 0.75, 0.88];
 const LUMA = [0.2126, 0.7152, 0.0722];
 const SIDES = new Set(["right", "left", "any"]);
@@ -21,12 +23,18 @@ const MIN_SIDE_SHARE = 0.85;
 const MIN_RECT_FIT = 0.86;
 const MIN_SOLIDITY = 0.75;
 const MAX_ASPECT = 3.2;
-const MAX_CHROMA_SPREAD = 0.025;
+const MAX_CHROMA_SPREAD = 0.035;
+// Window light on one side and a lamp on the other tint a real sheet unevenly,
+// so an uneven tint only counts a little against an otherwise good rectangle.
+const CHROMA_SPREAD_WEIGHT = 0.3;
+const CUT_BY_FRAME_WEIGHT = 0.85;
+const MIN_PAPERNESS = 0.35;
 const MIN_SCORE = 0.5;
 const WHOLE_SHEET_SCORE = 0.85;
 const EDGE_LUMA_STEP = 0.08;
 const EDGE_CHROMA_STEP = 0.02;
 const CLIPPED_LEVEL = 250;
+const HIGHLIGHT_START = 245;
 const MAX_CLIPPED_SHARE = 0.25;
 const MIN_REFERENCE_LUMA = 0.03;
 const MAX_GAIN_RATIO = 3;
@@ -133,25 +141,27 @@ async function analysisPixels(bytes) {
     .toColourspace("srgb")
     .removeAlpha()
     .resize({ width: ANALYSIS_SIZE, height: ANALYSIS_SIZE, fit: "inside", withoutEnlargement: true })
+    .blur(ANALYSIS_BLUR)
     .raw()
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height, channels: info.channels };
 }
 
-function describeComponent({ pixels, labels, id, width, height, luma, chromaR, chromaB, brightest, side }) {
+function describeComponent({ pixels, labels, id, width, height, linear, chromaR, chromaB, brightestChannels, side }) {
   const total = width * height;
   const area = pixels.length;
   if (area < total * MIN_AREA_SHARE || area > total * MAX_AREA_SHARE) return null;
 
   let onSide = 0;
-  let sumY = 0; let sumR = 0; let sumB = 0; let sumRR = 0; let sumBB = 0;
+  const light = [0, 0, 0];
+  let sumR = 0; let sumB = 0; let sumRR = 0; let sumBB = 0;
   const touched = new Set();
   const outline = [];
   for (const index of pixels) {
     const x = index % width;
     const y = (index - x) / width;
     if (side === "any" || (side === "right" ? x >= width / 2 : x < width / 2)) onSide += 1;
-    sumY += luma[index];
+    for (let channel = 0; channel < 3; channel += 1) light[channel] += linear[channel][index];
     sumR += chromaR[index]; sumRR += chromaR[index] ** 2;
     sumB += chromaB[index]; sumBB += chromaB[index] ** 2;
     if (x === 0) touched.add("left");
@@ -180,11 +190,15 @@ function describeComponent({ pixels, labels, id, width, height, luma, chromaR, c
   const solidity = Math.min(1, area / (hullArea + (polygonPerimeter(hull) / 2) + 1));
   if (rectFit < MIN_RECT_FIT || solidity < MIN_SOLIDITY) return null;
 
+  // Paper reflects every channel well, whatever the light; a coloured garment
+  // is dark in at least one of them next to the brightest things in the photo.
+  const paperness = Math.min(1, ...light.map((sum, channel) => (sum / area) / brightestChannels[channel]));
+  if (paperness < MIN_PAPERNESS) return null;
   const score = rectFit
     * Math.sqrt(solidity)
-    * (1 - (0.5 * chromaSpread / MAX_CHROMA_SPREAD))
-    * Math.sqrt(Math.min(1, (sumY / area) / brightest))
-    * (touched.size ? 0.7 : 1);
+    * (1 - (CHROMA_SPREAD_WEIGHT * chromaSpread / MAX_CHROMA_SPREAD))
+    * Math.sqrt(paperness)
+    * (touched.size ? CUT_BY_FRAME_WEIGHT : 1);
   return { score, area, rect, rectFit, solidity, pixels: Int32Array.from(pixels) };
 }
 
@@ -216,19 +230,23 @@ function measureReference({ component, data, channels, width, height }) {
 
 /**
  * Locates the sheet. `side` is the half of the *image* it is expected in
- * ("right" by default, "left", or "any").
+ * ("left", "right", or "any" by default: which half the hand ends up in depends
+ * on who holds the camera and on mirroring). The bytes are read as stored, so
+ * apply the EXIF rotation first or left and right will not mean what they say.
  *
  * Returns `{ found: false, reason: "not_found" }`, or the sheet with its colour.
  * A sheet that is found but cannot be trusted as a reference keeps `found: true`
  * and says why in `reason` ("overexposed", "too_dark").
  */
 export async function detectWhiteReference(bytes, options = {}) {
-  const side = SIDES.has(options.side) ? options.side : "right";
+  const side = options.side ?? "any";
+  if (!SIDES.has(side)) throw new RangeError(`Unknown side: ${side}`);
   const { data, width, height, channels } = await analysisPixels(bytes);
   const total = width * height;
   if (channels < 3 || total < 64) return { found: false, reason: "not_found" };
 
   const luma = new Float32Array(total);
+  const linear = [new Float32Array(total), new Float32Array(total), new Float32Array(total)];
   const chromaR = new Float32Array(total);
   const chromaB = new Float32Array(total);
   for (let index = 0; index < total; index += 1) {
@@ -236,12 +254,14 @@ export async function detectWhiteReference(bytes, options = {}) {
     const r = SRGB_TO_LINEAR[data[offset]];
     const g = SRGB_TO_LINEAR[data[offset + 1]];
     const b = SRGB_TO_LINEAR[data[offset + 2]];
+    linear[0][index] = r; linear[1][index] = g; linear[2][index] = b;
     const sum = r + g + b + 1e-4;
     luma[index] = (LUMA[0] * r) + (LUMA[1] * g) + (LUMA[2] * b);
     chromaR[index] = r / sum;
     chromaB[index] = b / sum;
   }
   const brightest = Math.max(percentile(luma, 0.995), 0.02);
+  const brightestChannels = linear.map((values) => Math.max(percentile(values, 0.995), 0.01));
 
   // Paper is flat: a step in brightness or in tint is where it ends, even when
   // what lies behind it is just as bright.
@@ -289,7 +309,7 @@ export async function detectWhiteReference(bytes, options = {}) {
         if (index >= width) visit(index - width);
         if (index < total - width) visit(index + width);
       }
-      const component = describeComponent({ pixels: queue.subarray(0, tail), labels, id, width, height, luma, chromaR, chromaB, brightest, side });
+      const component = describeComponent({ pixels: queue.subarray(0, tail), labels, id, width, height, linear, chromaR, chromaB, brightestChannels, side });
       if (component && component.score >= MIN_SCORE) candidates.push(component);
     }
   }
@@ -314,9 +334,9 @@ export async function detectWhiteReference(bytes, options = {}) {
   const measured = measureReference({ component: best, data, channels, width, height });
   sheet.clippedShare = Number(measured.clippedShare.toFixed(3));
   if (!measured.srgb) return { ...sheet, reason: "overexposed" };
-  const linear = measured.srgb.map((value) => SRGB_TO_LINEAR[value]);
-  sheet.reference = { srgb: measured.srgb, linear };
-  if (luminance(linear) < MIN_REFERENCE_LUMA || Math.min(...linear) <= 0) return { ...sheet, reason: "too_dark" };
+  const reference = measured.srgb.map((value) => SRGB_TO_LINEAR[value]);
+  sheet.reference = { srgb: measured.srgb, linear: reference };
+  if (luminance(reference) < MIN_REFERENCE_LUMA || Math.min(...reference) <= 0) return { ...sheet, reason: "too_dark" };
   return sheet;
 }
 
@@ -337,14 +357,22 @@ export function computeWhiteBalanceGains(reference, options = {}) {
   return gains.map((gain) => gain * lift);
 }
 
-/** Applies linear-light channel gains to a whole image and returns a PNG. */
+/**
+ * Applies linear-light channel gains to a whole image and returns a PNG.
+ * Burnt-out areas carry no colour to correct: scaling them would tint a blown
+ * window or a reflection, so the correction fades out as a pixel nears white.
+ */
 export async function applyChannelGains(bytes, gains) {
   const { data, info } = await sharp(bytes).toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const tables = gains.map((gain) => Uint8Array.from({ length: 256 }, (_, value) => linearToSrgb8(SRGB_TO_LINEAR[value] * gain)));
   for (let offset = 0; offset < data.length; offset += info.channels) {
-    data[offset] = tables[0][data[offset]];
-    data[offset + 1] = tables[1][data[offset + 1]];
-    data[offset + 2] = tables[2][data[offset + 2]];
+    const darkest = Math.min(data[offset], data[offset + 1], data[offset + 2]);
+    const keep = darkest > HIGHLIGHT_START ? (darkest - HIGHLIGHT_START) / (255 - HIGHLIGHT_START) : 0;
+    for (let channel = 0; channel < 3; channel += 1) {
+      const value = data[offset + channel];
+      const corrected = tables[channel][value];
+      data[offset + channel] = keep ? Math.round(corrected + ((value - corrected) * keep)) : corrected;
+    }
   }
   return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).png().toBuffer();
 }
