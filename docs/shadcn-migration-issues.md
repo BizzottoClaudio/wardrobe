@@ -250,3 +250,39 @@ Se la voce richiede una scelta dell'utente, il COORDINATOR la riporta anche in "
 - **Compromesso:** valori di partenza, nessun effetto sul legacy (nessun nome in comune).
 - **Proposta (S10):** il fuoco dei componenti Maia è `focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50` (bordo `--brand-warm` pieno più anello al 50%), quello dell'app è un anello di 3px al 12% senza bordo: allinearlo nei componenti o con un token; in Maia l'hover dei pulsanti ghost e outline usa `bg-muted`/`bg-input/30`, mentre `--accent` colora le voci attive dei menu: decidere se tenere `--muted` su `--wash-1` e `--accent` su `--wash-2`; i pulsanti sono già a pillola (`rounded-4xl`); se `--input` deve essere più scuro di `--line` per i campi, i raggi (14–20px del piano: `--radius` su `--r-md` darebbe `rounded-lg` 14px e `rounded-xl` ~20px) e se la sidebar resta `--paper-warm` o diventa una superficie glass. Le varianti `dark:` dei componenti non si attivano mai (N13).
 - **Step:** S08 · **Stato:** aperto (S10)
+
+### N16. Sonner senza `next-themes`: toast sempre chiari
+
+- **Cosa:** `shadcn add sonner` scrive `src/components/ui/sonner.jsx` con `useTheme()` di `next-themes` e aggiunge `next-themes` alle dipendenze. Senza un `ThemeProvider` il tema vale `"system"`: su un sistema in modalità scura i toast diventano neri.
+- **Dove:** `src/components/ui/sonner.jsx`, `package.json`.
+- **Perché:** l'app non ha tema scuro (piano, "Fuori ambito"; N13) e non ha motivo di montare un provider di temi.
+- **Compromesso:** dopo l'`add` l'import di `next-themes` è stato tolto e il `Toaster` riceve `theme="light"` fisso (commento nel file); `next-themes` disinstallato, `sonner` fissato a `2.0.8`. Inoltre Sonner inietta al primo import un `<style>` **fuori da ogni layer** (selettori `[data-sonner-toaster]`, `[data-sonner-toast]`, più variabili `--toast-*` su `html[dir]`): batte le utility passate con `toastOptions.classNames` sulle proprietà che dichiara, e fissa `font-family: ui-sans-serif, system-ui…` sul contenitore, quindi i toast oggi non usano Instrument Sans. Nessun effetto sull'app: oggi nessun file dell'app importa `sonner`.
+- **Proposta:** in S25 dare il font al `Toaster` (`style`/`className` con `font-sans`, o `--font-sans` nelle variabili `--normal-*`) e stilare i toast con le variabili `--normal-bg/text/border` e `--border-radius` già passate dal componente, non con utility in competizione con il CSS iniettato. Se un giorno si rilancia `shadcn add sonner --overwrite`, rifare questa modifica.
+- **Step:** S09 · **Stato:** accettato
+
+### N17. Sidebar di shadcn: punto di rottura, cookie, scorciatoia e tooltip
+
+- **Cosa:** `src/components/ui/sidebar.jsx` e `src/hooks/use-mobile.js` come scritti dalla CLI: (a) `useIsMobile()` passa a Sheet sotto **768px**, non 860 (R9); (b) lo stato aperta/ridotta va in un cookie `sidebar_state` (7 giorni), non in `localStorage`; (c) **Ctrl/Cmd+B** globale apre e chiude la sidebar (nessun conflitto nell'app oggi); (d) `SidebarMenuButton` con `tooltip` monta sempre un Tooltip, anche a sidebar estesa o in Sheet, dove il contenuto è solo `hidden`: il tooltip si apre comunque al fuoco, e nella Sheet su telefono il **primo Escape chiude il tooltip invisibile** e lascia la Sheet aperta (serve un secondo Escape). Verificato nella vetrina a 390px.
+- **Dove:** `src/components/ui/sidebar.jsx` (`SidebarProvider`, `Sidebar`, `SidebarMenuButton`), `src/hooks/use-mobile.js`.
+- **Perché:** sono i default del registro shadcn; S09 aggiunge i componenti senza adattarli.
+- **Compromesso:** file lasciati come li ha scritti la CLI. La vetrina usa la Sheet sotto 768px solo per mostrarla.
+- **Proposta (S11):** per D1 la sidebar esiste solo da 861px: rendere il passaggio a 860 con `useIsPhone` (o non montare la sidebar sotto 861 e lasciare `BottomNav`), così la Sheet mobile non si usa; per D4 decidere se tenere il cookie o passare a `localStorage` con `open`/`onOpenChange` controllati (va comunque fuori dal `key={archiveGeneration}`, R7); passare `tooltip` solo a sidebar ridotta, o correggere `SidebarMenuButton`, perché Escape non venga assorbito da un tooltip invisibile; valutare se tenere Ctrl/Cmd+B.
+- **Step:** S09 · **Stato:** aperto (S11)
+
+### N18. Il Drawer della CLI è su Base UI, non su vaul
+
+- **Cosa:** con `style: base-maia` il Drawer (`src/components/ui/drawer.jsx`) usa `@base-ui/react/drawer`: swipe in quattro direzioni (`swipeDirection`), maniglia (`showSwipeHandle`), snap point, drawer annidati con effetto pila. Nessuna dipendenza da `vaul`.
+- **Dove:** `src/components/ui/drawer.jsx`; vetrina, sezione "Dialogs and sheets".
+- **Perché:** risponde alla domanda aperta di S20 ("verificare se la CLI offre un Drawer su Base UI o solo quello basato su vaul").
+- **Compromesso:** nessuno. Le curve e le durate sono quelle del registro (`duration-450`, `cubic-bezier(0.22,1,0.36,1)`, backdrop `bg-black/80`), non le curve dell'app (`--ease-drawer`).
+- **Proposta:** in S20 provare la strada (a) con questo Drawer (inerzia, rilascio veloce, resistenza) contro `useSheetGesture`; in S10 o S20 portare curve e velo sulle variabili dell'app.
+- **Step:** S09 · **Stato:** aperto (S20)
+
+### N19. Utility dei componenti `ui/` nel bundle dell'app e altri effetti di S09
+
+- **Cosa:** (a) `@source "./**/*.{js,jsx}"` legge anche `src/components/ui/` e `src/showcase-entry.jsx`: il CSS dell'app passa da 229,6 a 327,4 kB (gzip 38,4 → 52,7 kB), circa 94 kB dai componenti e 4 kB dalla vetrina, anche se l'app non li usa ancora. Tra le aggiunte, `@keyframes spin` e `pulse` di Tailwind (Spinner, Skeleton): `spin` è identica a quella di `src/styles.css` (N4). (b) Dieci file scritti dalla CLI iniziano con `"use client"` (con `rsc: false` non dovrebbe; la CLI lo toglie in modo incostante): in Vite è un'espressione senza effetto, al più un avviso di Rollup quando entrano nel bundle. (c) `Spinner` ha `role="status"` e `aria-label="Loading"` fissi. (d) Con i colori di partenza (N15) lo `Skeleton` (`bg-muted` = `--wash-1`) si vede appena sulla carta.
+- **Dove:** `src/index.css` (`@source`), `src/components/ui/*.jsx`, bundle CSS.
+- **Perché:** effetti collaterali dell'aggiunta del set, nessuno tocca il markup legacy.
+- **Compromesso / verifica:** nel bundle i due blocchi `@layer legacy` e il `@layer base` sono identici byte per byte a prima di S09 (confronto dei blocchi di primo livello della build minificata); nessuna delle 875 classi nuove compare come selettore in un file CSS legacy, né nel DOM dell'app servita (Chromium, 1280 e 390). Il JS dell'app è invariato (865,66 kB): nessun file dell'app importa `ui/`.
+- **Proposta:** (a) accettato: le utility servono appena le schermate migrano; se il peso pesa prima, escludere la vetrina con `@source not "./showcase-entry.jsx"` (perdendo le sue classi di impaginazione in dev). (b) togliere `"use client"` quando si tocca il file. (c) S13 decide se lo Spinner dentro un pulsante o una riga con testo deve restare `role="status"` (annunci doppi). (d) S10 (tema).
+- **Step:** S09 · **Stato:** accettato
