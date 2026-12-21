@@ -37,7 +37,9 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/80 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        // S10: the app's scrim (--scrim, 3px blur like --glass-blur-scrim),
+        // opaque and unblurred with prefers-reduced-transparency.
+        "fixed inset-0 isolate z-50 bg-(--scrim) duration-(--dur-panel) ease-out supports-backdrop-filter:backdrop-blur-[3px] reduce-transparency:bg-[rgba(38,32,26,.55)] reduce-transparency:backdrop-blur-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-(--dur-pop)",
         className
       )}
       {...props}
@@ -57,7 +59,10 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-sm text-popover-foreground ring-1 ring-foreground/5 duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // S10: raised paper, 20px corners, warm shadow-xl, no ring; enters
+          // from 95% on --ease-out (--dur-panel), leaves faster (--dur-pop),
+          // fades only with reduced motion. Stays centred (no trigger origin).
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-7 text-sm text-popover-foreground shadow-xl duration-(--dur-panel) ease-out outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 motion-safe:data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95 data-closed:duration-(--dur-pop)",
           className
         )}
         {...props}
@@ -69,7 +74,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-4 right-4"
+                className="absolute top-5 right-5"
                 size="icon-sm"
               />
             }
@@ -107,7 +112,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-3 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -130,7 +135,7 @@ function DialogTitle({
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-none font-medium",
+        "font-heading text-lg leading-snug font-semibold text-foreground",
         className
       )}
       {...props}

@@ -1,6 +1,7 @@
 "use client"
 
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
+import { cn } from "cn"
 
 function Collapsible({
   ...props
@@ -17,10 +18,20 @@ function CollapsibleTrigger({
 }
 
 function CollapsibleContent({
+  className,
   ...props
 }) {
   return (
-    <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />
+    // S10: opens and closes by height on --ease-out (Base UI measures it in
+    // --collapsible-panel-height); instant with reduced motion.
+    <CollapsiblePrimitive.Panel
+      data-slot="collapsible-content"
+      className={cn(
+        "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-(--dur-panel) ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
+        className
+      )}
+      {...props}
+    />
   )
 }
 

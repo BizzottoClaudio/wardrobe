@@ -28,17 +28,29 @@ const Toaster = ({
           <SpinnerIcon className="size-4 animate-spin" />
         ),
       }}
+      // Cozy theme (S10). Sonner injects its own unlayered stylesheet, which
+      // beats utility classes (N16), so the theme goes through its variables
+      // and inline styles: raised paper, no edge line (border = background),
+      // 14px corners, the app's warm shadow and Instrument Sans (Sonner
+      // otherwise sets a system font on the toaster).
       style={
         {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)"
+          "--normal-border": "var(--popover)",
+          "--border-radius": "var(--radius)",
+          fontFamily: "inherit",
         }
       }
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+        },
+        style: {
+          boxShadow: "var(--shadow-lg)",
+          padding: "16px 18px",
+          fontSize: "var(--text-sm)",
+          gap: "10px",
         },
       }}
       {...props}

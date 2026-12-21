@@ -1,5 +1,5 @@
 // Dev-only showcase of the shadcn/ui components in src/components/ui/
-// (docs/shadcn-migration-plan.md, S09). Served by `npm run dev` at
+// (docs/shadcn-migration-plan.md, S09; cozy theme in S10). Served by `npm run dev` at
 // /showcase.html, like the prototype*.html pages; it is not a build input.
 //
 // Same stylesheet order as main.jsx: the Tailwind entry first, so the layer
@@ -182,9 +182,13 @@ import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-// The classes `focus-visible:` adds in Maia (input, button, select trigger),
-// applied statically so the focus ring can be compared without tabbing.
-const FOCUS = "border-ring ring-[3px] ring-ring/50";
+// The classes `focus-visible:` adds in the cozy theme (S10), applied
+// statically so the two focus rings of the app can be compared without
+// tabbing: pressables get a 2px --brand-warm outline offset by 2px
+// (.primary-button), fields rise to --card with a 1px --brand-warm edge and
+// the 3px --ring-focus halo (.field input:focus).
+const FOCUS = "outline-solid outline-2 outline-offset-2 outline-ring";
+const FIELD_FOCUS = "bg-card inset-ring-1 inset-ring-ring ring-3 ring-ring/12";
 
 const SECTIONS = [
   { id: "buttons", title: "Buttons and badges" },
@@ -210,19 +214,19 @@ const CATEGORIES = ["Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Bags", 
 
 function Section({ id, title, description, children }) {
   return (
-    <section id={id} className="flex scroll-mt-20 flex-col gap-5">
+    <section id={id} className="flex scroll-mt-24 flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-xl font-semibold text-foreground">{title}</h2>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="flex flex-col gap-8">{children}</div>
     </section>
   );
 }
 
 function Row({ label, children, className = "" }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
       <div className={`flex flex-wrap items-center gap-3 ${className}`}>{children}</div>
     </div>
@@ -230,7 +234,7 @@ function Row({ label, children, className = "" }) {
 }
 
 function Grid({ children }) {
-  return <div className="grid gap-6 *:min-w-0 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
+  return <div className="grid gap-x-6 gap-y-7 *:min-w-0 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
@@ -254,7 +258,7 @@ function ShowcaseSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip="Wardrobe">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <TShirtIcon weight="bold" />
               </span>
               <span className="flex flex-col leading-tight">
@@ -288,7 +292,8 @@ function ShowcaseSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarSeparator />
-        <SidebarGroup>
+        {/* Text-only links: hidden in the icon rail, where they have no icon. */}
+        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
           <SidebarGroupLabel>Sections</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -405,7 +410,7 @@ function InputsSection() {
         </Field>
         <Field>
           <FieldLabel htmlFor="sc-focus">Focused (simulated)</FieldLabel>
-          <Input id="sc-focus" defaultValue="Wool coat" className={FOCUS} />
+          <Input id="sc-focus" defaultValue="Wool coat" className={FIELD_FOCUS} />
         </Field>
         <Field data-disabled="true">
           <FieldLabel htmlFor="sc-disabled">Disabled</FieldLabel>
@@ -473,7 +478,7 @@ function ChoicesSection() {
         <SeasonSelect />
         <SeasonSelect defaultValue="autumn" />
         <SeasonSelect size="sm" defaultValue="summer" />
-        <SeasonSelect defaultValue="winter" className={FOCUS} />
+        <SeasonSelect defaultValue="winter" className={FIELD_FOCUS} />
         <SeasonSelect disabled defaultValue="spring" />
         <SeasonSelect invalid />
       </Row>
@@ -682,14 +687,14 @@ function SurfacesSection() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="border-b">
+          <CardHeader>
             <CardTitle>Local backup</CardTitle>
             <CardDescription>Download the whole archive as a .zip.</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">412 pieces, 38 outfits, 1.2 GB.</p>
           </CardContent>
-          <CardFooter className="border-t">
+          <CardFooter>
             <Button className="w-full"><DownloadSimpleIcon data-icon="inline-start" />Download backup</Button>
           </CardFooter>
         </Card>
@@ -754,11 +759,11 @@ function FeedbackSection() {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Skeleton className="aspect-[3/4] w-28 rounded-2xl" />
+          <Skeleton className="aspect-[3/4] w-28 rounded-xl" />
           <Skeleton className="h-3 w-20" />
         </div>
         <div className="flex flex-col gap-2">
-          <Skeleton className="aspect-[3/4] w-28 rounded-2xl" />
+          <Skeleton className="aspect-[3/4] w-28 rounded-xl" />
           <Skeleton className="h-3 w-16" />
         </div>
       </Row>
@@ -817,13 +822,16 @@ function LayoutSection() {
             Advanced settings
             <CaretDownIcon data-icon="inline-end" />
           </CollapsibleTrigger>
-          <CollapsibleContent className="rounded-2xl bg-muted p-4 text-sm text-muted-foreground">
-            Image route, input fidelity and the modeled-photo tiers live here.
+          <CollapsibleContent>
+            {/* Padding on an inner box: the panel animates its height to 0. */}
+            <div className="rounded-lg bg-muted p-5 text-sm text-muted-foreground">
+              Image route, input fidelity and the modeled-photo tiers live here.
+            </div>
           </CollapsibleContent>
         </Collapsible>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <ScrollArea className="h-48 min-w-0 rounded-2xl ring-1 ring-foreground/10">
+        <ScrollArea className="h-48 min-w-0 rounded-xl bg-card shadow-sm">
           <div className="flex flex-col p-4">
             <span className="mb-2 text-sm font-medium">Categories</span>
             {CATEGORIES.map((name, index) => (
@@ -834,10 +842,10 @@ function LayoutSection() {
             ))}
           </div>
         </ScrollArea>
-        <ScrollArea className="w-full min-w-0 rounded-2xl ring-1 ring-foreground/10">
+        <ScrollArea className="w-full min-w-0 rounded-xl bg-card shadow-sm">
           <div className="flex w-max gap-3 p-4">
             {CATEGORIES.map((name) => (
-              <div key={name} className="flex aspect-[3/4] w-28 shrink-0 items-end rounded-2xl bg-secondary p-3 text-sm font-medium">{name}</div>
+              <div key={name} className="flex aspect-[3/4] w-28 shrink-0 items-end rounded-xl bg-secondary p-3 text-sm font-medium">{name}</div>
             ))}
           </div>
           <ScrollBar orientation="horizontal" />
@@ -925,7 +933,7 @@ function OverlaysSection() {
                 <SheetTitle>Filters</SheetTitle>
                 <SheetDescription>A sheet from the {side} edge.</SheetDescription>
               </SheetHeader>
-              <div className="flex flex-col gap-4 px-4">
+              <div className="flex flex-col gap-4 px-7">
                 <Field orientation="horizontal">
                   <Checkbox id={`sc-sheet-${side}`} defaultChecked />
                   <FieldLabel htmlFor={`sc-sheet-${side}`}>Only pieces worn this year</FieldLabel>
@@ -946,7 +954,7 @@ function OverlaysSection() {
               <DrawerTitle>Add a way to wear it</DrawerTitle>
               <DrawerDescription>Swipe down or press Escape to close.</DrawerDescription>
             </DrawerHeader>
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-4 px-6 py-4">
               <Field>
                 <FieldLabel htmlFor="sc-drawer-name">Occasion</FieldLabel>
                 <Input id="sc-drawer-name" placeholder="Weekend brunch" />
@@ -1070,14 +1078,14 @@ function Showcase() {
       <SidebarProvider>
         <ShowcaseSidebar />
         <SidebarInset>
-          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur-sm">
+          <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background/85 px-4 backdrop-blur-md sm:px-6">
             <SidebarTrigger />
             <Separator orientation="vertical" className="mx-1 data-vertical:h-4 data-vertical:self-center" />
-            <h1 className="truncate text-base font-semibold text-foreground">Component showcase</h1>
+            <h1 className="truncate text-lg font-semibold text-foreground">Component showcase</h1>
             <Badge variant="secondary" className="ml-auto">Dev only</Badge>
           </header>
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-4 py-8 sm:px-8">
-            <p className="text-sm text-muted-foreground">shadcn/ui components from <code>src/components/ui/</code> (Base UI, Maia), on the app tokens. Theme work happens in S10.</p>
+          <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-5 py-10 sm:px-10">
+            <p className="text-sm text-muted-foreground">shadcn/ui components from <code>src/components/ui/</code> (Base UI, Maia) in the cozy theme (S10): pills, 14–20px corners, surfaces separated by tone and warm shadows, the app's focus rings and curves.</p>
             <ButtonsSection />
             <InputsSection />
             <ChoicesSection />

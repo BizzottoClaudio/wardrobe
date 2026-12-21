@@ -58,7 +58,7 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
   const main = await readFile(path.join(src, "main.jsx"), "utf8");
   assert.match(main, /^import "\.\/index\.css";/, "main.jsx imports the Tailwind entry before anything else");
   const styles = await readFile(path.join(src, "styles.css"), "utf8");
-  for (const name of ["--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg", "--ease-out", "--ease-in-out"]) {
+  for (const name of ["--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg", "--ease-out", "--ease-in-out", "--ease-drawer", "--ease-spring"]) {
     assert.ok(themeValue(styles, name), `${name} is defined in styles.css`);
     assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
   }
