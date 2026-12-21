@@ -163,7 +163,9 @@ test("drape portrait resolves the canonical reference from a copied custom archi
   const subject = await prepareSubject(root, publicDrapesDir, { dataDir, setting });
   assert.equal(subject.isFaceReference, false);
   assert.equal(subject.url, "/drapes/subject.webp");
-  assert.equal((await sharp(path.join(publicDrapesDir, "subject.webp")).metadata()).format, "webp");
+  // From a buffer: sharp keeps a file it opened by path in its cache, and on
+  // Windows that open handle makes the fixture cleanup fail with EBUSY.
+  assert.equal((await sharp(await readFile(path.join(publicDrapesDir, "subject.webp"))).metadata()).format, "webp");
 });
 
 test("agent source capture walks nested folders and distinguishes repeated basenames", async (t) => {

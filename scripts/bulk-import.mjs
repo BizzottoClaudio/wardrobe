@@ -23,6 +23,7 @@ import {
 import { migrateLibrary, normalizeItemV2, normalizeReference, variantIdFor } from "../shared/wardrobe-model.mjs";
 import { mutateLibrary } from "../shared/wardrobe-library.mjs";
 import { withArchiveWriteLease } from "./archive-coordinator.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 import { preserveOriginal, prepareArchiveDirectory, readReferenceBytes } from "./archive-store.mjs";
 import { resolveCacheDir } from "./runtime-config.mjs";
 
@@ -581,7 +582,7 @@ async function main() {
   console.log("Restart the dev server if it's already running, then check the gallery.");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   const dataDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", process.env.WARDROBE_DATA_DIR || "data");
   withArchiveWriteLease(dataDir, () => main()).catch((error) => {
     console.error(error.stack || error.message);

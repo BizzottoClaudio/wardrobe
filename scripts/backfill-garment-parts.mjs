@@ -21,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GARMENT_PART_ID_SET } from "../shared/garments.mjs";
 import { withArchiveWriteLease } from "./archive-coordinator.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DATA_DIR = path.resolve(ROOT, process.env.WARDROBE_DATA_DIR || "data");
@@ -222,7 +223,7 @@ async function apply() {
   console.log(`\n${changed} item${changed === 1 ? "" : "s"} refiled.`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const run = process.argv.includes("--apply") ? apply : report;
   withArchiveWriteLease(DATA_DIR, () => run()).catch((error) => {
     console.error(error.message);

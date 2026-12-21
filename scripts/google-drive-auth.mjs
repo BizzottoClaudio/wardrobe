@@ -1,6 +1,7 @@
 import { createHash, randomBytes as nodeRandomBytes, randomUUID } from "node:crypto";
-import { chmod, lstat, mkdir, open, readFile, realpath, rename, unlink } from "node:fs/promises";
+import { chmod, lstat, mkdir, open, readFile, realpath, unlink } from "node:fs/promises";
 import path from "node:path";
+import { renameWithRetry } from "./fs-durability.mjs";
 import { createBoundedDriveClient } from "./google-drive-client.mjs";
 import { hasPrivateControlPathComponent as hasGoogleDrivePrivatePathComponent } from "./google-drive-private-path.mjs";
 
@@ -332,7 +333,9 @@ export function createGoogleDriveService({ root = process.cwd(), env = process.e
         await handle.sync();
         await handle.chmod(0o600);
       } finally { await handle.close(); }
-      try { await rename(temporary, config.connectionFile); }
+      // On Windows a reader holding connection.json open fails the rename
+      // with EPERM for a moment; ride that out instead of losing the save.
+      try { await renameWithRetry(temporary, config.connectionFile); }
       catch (error) { await unlink(temporary).catch(() => {}); throw error; }
       // Rename preserves the already-restricted temporary file mode.
       return dirReady;

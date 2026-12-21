@@ -229,8 +229,11 @@ describe("Google Drive OAuth and private state", () => {
     const linked = await authorize(service);
     const privateDir = path.join(root, "data", ".google-drive");
     const statePath = path.join(privateDir, "connection.json");
-    assert.equal((await stat(privateDir)).mode & 0o777, 0o700);
-    assert.equal((await stat(statePath)).mode & 0o777, 0o600);
+    // Windows has no POSIX modes to check (stat reports 0o666/0o777).
+    if (process.platform !== "win32") {
+      assert.equal((await stat(privateDir)).mode & 0o777, 0o700);
+      assert.equal((await stat(statePath)).mode & 0o777, 0o600);
+    }
     const persisted = JSON.parse(await readFile(statePath, "utf8"));
     assert.equal(persisted.refreshToken, "refresh-token-12345");
     assert.equal(persisted.folder.id, FOLDER_ID);
@@ -896,7 +899,10 @@ describe("Vite private-file guard", () => {
       root,
       appType: "custom",
       plugins: [googleDriveApi({ env: { WARDROBE_DATA_DIR: "data" } })],
-      server: { host: "127.0.0.1", port, strictPort: true },
+      // No file watcher: these tests never edit files, and on Windows a watcher
+      // closed while still starting leaves fs.watch handles that keep the
+      // test process from exiting.
+      server: { host: "127.0.0.1", port, strictPort: true, watch: null },
     });
     try {
       const base = await start(server);
@@ -936,7 +942,10 @@ describe("Vite private-file guard", () => {
       root,
       appType: "custom",
       plugins: [googleDriveApi({ env: env({ GOOGLE_DRIVE_REDIRECT_URI: `${origin}/api/google-drive/oauth/callback` }), fetchImpl: mock.fetchImpl })],
-      server: { host: "127.0.0.1", port, strictPort: true },
+      // No file watcher: these tests never edit files, and on Windows a watcher
+      // closed while still starting leaves fs.watch handles that keep the
+      // test process from exiting.
+      server: { host: "127.0.0.1", port, strictPort: true, watch: null },
     });
     try {
       const base = await start(server);
@@ -989,7 +998,10 @@ describe("Vite private-file guard", () => {
       publicDir,
       appType: "custom",
       plugins: [googleDriveApi({ env })],
-      server: { host: "127.0.0.1", port, strictPort: true },
+      // No file watcher: these tests never edit files, and on Windows a watcher
+      // closed while still starting leaves fs.watch handles that keep the
+      // test process from exiting.
+      server: { host: "127.0.0.1", port, strictPort: true, watch: null },
     });
     try {
       const base = await start(server);

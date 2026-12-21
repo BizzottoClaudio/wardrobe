@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareArchiveDirectory, preserveOriginal } from "./archive-store.mjs";
 import { withArchiveWriteLease } from "./archive-coordinator.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".gif", ".avif", ".bmp", ".heic", ".heif"]);
 const IGNORED_DIRECTORIES = new Set([".git", "node_modules", "data", "dist"]);
@@ -119,7 +120,7 @@ export async function captureImportSources(options) {
   return withArchiveWriteLease(dataDir, () => captureImportSourcesInsideLease({ ...options, root, env }));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   try {
     const args = parseArgs(process.argv.slice(2));
     const result = await captureImportSources({ inputDir: args.input, outputFile: args.output, root: args.repo || process.cwd() });

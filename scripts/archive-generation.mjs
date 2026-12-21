@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareArchiveDirectory } from "./archive-store.mjs";
 import { withArchiveWriteLease } from "./archive-coordinator.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 
 async function readSettings(root) {
   const settings = { WARDROBE_DATA_DIR: process.env.WARDROBE_DATA_DIR || "" };
@@ -43,7 +44,7 @@ export async function captureArchiveGeneration({ root = path.resolve(path.dirnam
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   try {
     console.log(JSON.stringify(await captureArchiveGeneration({ root: process.cwd() })));
   } catch (error) {

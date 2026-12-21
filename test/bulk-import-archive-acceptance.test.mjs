@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
 import test from "node:test";
@@ -45,7 +46,8 @@ globalThis.fetch = async (input) => {
 }
 
 async function runBulk({ script, preload, env }, args) {
-  return execFile(process.execPath, ["--import", preload, script, ...args], { env, maxBuffer: 1024 * 1024 });
+  // `--import` takes a URL; a bare Windows path reads as the scheme `c:`.
+  return execFile(process.execPath, ["--import", pathToFileURL(preload).href, script, ...args], { env, maxBuffer: 1024 * 1024 });
 }
 
 async function snapshotFiles(root) {
