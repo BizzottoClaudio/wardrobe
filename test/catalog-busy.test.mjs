@@ -7,7 +7,9 @@ import test from "node:test";
 import { apiPlugins } from "../scripts/api-plugins.mjs";
 import { drainArchiveWriters } from "../scripts/archive-coordinator.mjs";
 import { inspectArchiveCatalogs } from "../scripts/archive-store.mjs";
-import { CatalogBusyError, readFileWithRetry, renameWithRetry } from "../scripts/fs-durability.mjs";
+import {
+  BUSY_RETRY_DELAYS_MS, CatalogBusyError, LONG_RETRY_DELAYS_MS, readFileWithRetry, renameRetryingRaw, renameWithRetry, ROLLBACK_RETRY_DELAYS_MS,
+} from "../scripts/fs-durability.mjs";
 import { startServer } from "../scripts/server.mjs";
 import { mutateLibrary } from "../shared/wardrobe-library.mjs";
 
@@ -59,6 +61,40 @@ test("renameWithRetry never retries off Windows or on other errors", async () =>
     assert.equal(error, original, `${platform}/${code} is rethrown unchanged`);
     assert.equal(calls, 1);
   }
+});
+
+test("renameRetryingRaw retries the same way but rethrows the original error", async () => {
+  let calls = 0;
+  await renameRetryingRaw("a", "b", { platform: "win32", renameImpl: async () => { calls += 1; if (calls === 1) throw failure("EACCES"); }, ...NO_WAIT });
+  assert.equal(calls, 2);
+
+  for (const code of ["EPERM", "EACCES", "EBUSY"]) {
+    calls = 0;
+    const original = failure(code);
+    const error = await renameRetryingRaw("staging", "data", {
+      platform: "win32",
+      renameImpl: async () => { calls += 1; throw calls === NO_WAIT.delays.length + 1 ? original : failure(code); },
+      ...NO_WAIT,
+    }).then(() => null, (caught) => caught);
+    assert.equal(error, original, `${code}: the last raw error, never catalog_busy`);
+    assert.equal(calls, NO_WAIT.delays.length + 1);
+  }
+
+  for (const [platform, code] of [["linux", "EPERM"], ["win32", "ENOENT"], ["win32", "EIO"]]) {
+    calls = 0;
+    const original = failure(code);
+    const error = await renameRetryingRaw("a", "b", { platform, renameImpl: async () => { calls += 1; throw original; }, ...NO_WAIT })
+      .then(() => null, (caught) => caught);
+    assert.equal(error, original);
+    assert.equal(calls, 1, `${platform}/${code} is not retried`);
+  }
+});
+
+test("the longer retry budgets extend the default one", () => {
+  const total = (delays) => delays.reduce((sum, delay) => sum + delay, 0);
+  assert.deepEqual(LONG_RETRY_DELAYS_MS.slice(0, BUSY_RETRY_DELAYS_MS.length), [...BUSY_RETRY_DELAYS_MS]);
+  assert.ok(total(LONG_RETRY_DELAYS_MS) >= 4_500 && total(LONG_RETRY_DELAYS_MS) <= 6_000);
+  assert.ok(total(ROLLBACK_RETRY_DELAYS_MS) >= 9_000 && total(ROLLBACK_RETRY_DELAYS_MS) <= 12_000);
 });
 
 test("readFileWithRetry shares the retry and the busy error", async () => {

@@ -32,6 +32,7 @@ import { drainArchiveWriters } from "./archive-coordinator.mjs";
 import { ALLOWED_HOSTS_ENV, createHostAllowlist, parseAllowedHosts } from "./host-allowlist.mjs";
 import { runImportDataCli } from "./data-import.mjs";
 import { CACHE_DIR_ENV, isManagedConfigValue, MANAGED_CONFIG_ENV } from "./runtime-config.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 import { isCatalogBusy } from "./fs-durability.mjs";
 import { parseEnvContent } from "./setup-api.mjs";
 
@@ -477,11 +478,9 @@ export async function main(argv = process.argv.slice(2)) {
 
 function invokedDirectly() {
   if (!moduleFile) return true; // bundled entry point
-  const entry = process.argv[1];
-  if (!entry) return false;
-  const same = (a, b) => process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
-  try { return same(path.resolve(entry), moduleFile); }
-  catch { return false; }
+  // Through realpath too: started from a symlinked or junctioned checkout the
+  // loader reports the real path, and a plain comparison would exit 0 silently.
+  return isEntryPoint(import.meta.url);
 }
 
 if (invokedDirectly()) {

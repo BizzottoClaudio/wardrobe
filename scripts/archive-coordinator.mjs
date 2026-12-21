@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { chmod, lstat, link, mkdir, open, readFile, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { chmod, lstat, link, mkdir, open, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fsyncDirectory, isSharingViolation } from "./fs-durability.mjs";
+import { fsyncDirectory, isSharingViolation, renameRetryingRaw } from "./fs-durability.mjs";
 
 const CONTROLS = "archive-coordination";
+// writeExclusiveJson's temporary: `<owner>.json.<uuid>.tmp`.
+const LEASE_TEMPORARY = /^[a-f0-9-]{36}\.json\.[a-f0-9-]{36}\.tmp$/i;
 const leasesContext = new AsyncLocalStorage();
 const recoveryByRoot = new Map();
 const recoveryPending = new Map();
@@ -98,6 +100,7 @@ async function acquireGate(paths, timeoutMs = 10_000) {
   while (Date.now() - started < timeoutMs) {
     const lock = { pid: process.pid, owner: randomUUID(), createdAt: Date.now() };
     const candidate = `${paths.gate}.${lock.owner}.tmp`;
+    let linked = false;
     try {
       const handle = await open(candidate, "wx", 0o600);
       try { await handle.writeFile(JSON.stringify(lock)); await handle.sync(); }
@@ -107,6 +110,7 @@ async function acquireGate(paths, timeoutMs = 10_000) {
       // a transient empty/partial JSON document and mistake normal contention
       // for corrupted private control state.
       await link(candidate, paths.gate);
+      linked = true;
       await unlink(candidate).catch(() => {});
       await syncDirectory(paths.directory);
       return async () => {
@@ -119,6 +123,11 @@ async function acquireGate(paths, timeoutMs = 10_000) {
       };
     } catch (error) {
       await unlink(candidate).catch(() => {});
+      // On Windows a gate.lock that its holder just deleted stays "delete
+      // pending" for a moment, and linking onto that name fails with EPERM
+      // instead of EEXIST: ordinary contention, as for the readFile below.
+      // Only before the link: after it the gate is ours and must not be left.
+      if (!linked && isSharingViolation(error)) { await new Promise((resolve) => setTimeout(resolve, 10)); continue; }
       if (error.code !== "EEXIST") throw error;
       // A gate is only held while one tiny control record is changed. If its
       // owner died, remove it after verifying the on-disk owner and PID.
@@ -155,9 +164,17 @@ async function acquireGate(paths, timeoutMs = 10_000) {
 async function writeExclusiveJson(file, value) {
   const tmp = `${file}.${randomUUID()}.tmp`;
   const handle = await open(tmp, "wx", 0o600);
-  try { await handle.writeFile(`${JSON.stringify(value)}\n`); await handle.sync(); }
-  finally { await handle.close(); }
-  await rename(tmp, file);
+  try {
+    try { await handle.writeFile(`${JSON.stringify(value)}\n`); await handle.sync(); }
+    finally { await handle.close(); }
+    // The destination is always a fresh name; on Windows an antivirus or
+    // indexer can still hold the just-written temporary for a moment.
+    await renameRetryingRaw(tmp, file);
+  } catch (error) {
+    // A temporary left in leases/ would read as foreign control state.
+    await unlink(tmp).catch(() => {});
+    throw error;
+  }
   await syncDirectory(path.dirname(file));
 }
 
@@ -402,6 +419,9 @@ export async function withArchiveMaintenance(dataDir, task, { recovery = false, 
       const names = await readdir(paths.leases);
       let waiting = 0;
       for (const name of names) {
+        // A lease temporary that a killed writer left before its rename is
+        // not a lease; anything else unexpected still means invalid state.
+        if (LEASE_TEMPORARY.test(name)) continue;
         if (!/^[a-f0-9-]{36}\.json$/i.test(name)) throw new ArchiveMaintenanceError("archive_control_invalid");
         const file = path.join(paths.leases, name);
         const lease = await readRecord(file, "writer");

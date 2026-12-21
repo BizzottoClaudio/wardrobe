@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { copyFile, lstat, mkdir, open, readFile, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, open, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { renameRetryingRaw } from "./fs-durability.mjs";
 import { Transform } from "node:stream";
 import { archiveMaintenanceStatus, ensureArchiveRecovered, onArchiveWritten } from "./archive-coordinator.mjs";
 import { ARCHIVE_CATALOGS, buildArchiveInventory, createFileHashCache, hashArchiveFile, resolveArchiveFile, validateArchiveSnapshot } from "./archive-store.mjs";
@@ -144,14 +145,8 @@ async function writeJsonAtomic(file, value) {
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-    for (let attempt = 0; ; attempt += 1) {
-      try { await rename(temporary, file); break; }
-      catch (error) {
-        // Windows: a reader holding the file makes the rename fail briefly.
-        if (process.platform !== "win32" || !["EPERM", "EACCES", "EBUSY"].includes(error.code) || attempt >= 10) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
-      }
-    }
+    // Windows: a reader holding the file makes the rename fail briefly.
+    await renameRetryingRaw(temporary, file);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
     throw error;

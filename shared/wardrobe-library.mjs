@@ -3,10 +3,14 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { catalogForDisk } from "./portable-assets.mjs";
 import { withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
-import { readFileWithRetry, renameWithRetry } from "../scripts/fs-durability.mjs";
+import { isSharingViolation, readFileWithRetry, renameWithRetry } from "../scripts/fs-durability.mjs";
 
 const queues = new Map();
 const LOCK_STALE_AFTER_MS = 3 * 60_000;
+// On Windows an rm of the lock folder fails while a contender is reading its
+// owner.json; a lock left behind by a live pid would stall every later write
+// for the whole acquire timeout, so removal retries like archive-transaction's.
+const RM_LOCK = { recursive: true, force: true, maxRetries: 5, retryDelay: 20 };
 
 async function readLibrary(file) {
   try {
@@ -35,26 +39,33 @@ async function acquireFileLock(lockDir, timeoutMs = 60_000) {
   let delay = 12;
   while (true) {
     if (Date.now() - startedAt > timeoutMs) throw new Error("Timed out waiting to update the wardrobe library");
+    let created = false;
     try {
       await mkdir(lockDir);
+      created = true;
       await atomicWrite(path.join(lockDir, "owner.json"), { pid: process.pid, createdAt: Date.now() });
-      return async () => rm(lockDir, { recursive: true, force: true });
+      return async () => rm(lockDir, RM_LOCK);
     } catch (error) {
-      if (error.code !== "EEXIST") {
-        await rm(lockDir, { recursive: true, force: true }).catch(() => {});
+      // Only a lock this call created is removed: on Windows mkdir over a
+      // lock its owner is still deleting fails with EPERM, not EEXIST, and
+      // that name may belong to the next contender a moment later.
+      if (created) {
+        await rm(lockDir, RM_LOCK).catch(() => {});
         throw error;
       }
+      if (error.code !== "EEXIST" && !isSharingViolation(error)) throw error;
     }
 
     try {
       const observedStat = await stat(lockDir);
-      if (await isStaleLock(lockDir, observedStat)) {
-        await recoverStaleLock(lockDir, observedStat);
-        continue;
-      }
+      // A recovery that did not happen (another contender holds the claim,
+      // or the folder is busy) falls through to the backoff instead of
+      // spinning on the same check.
+      if (await isStaleLock(lockDir, observedStat) && await recoverStaleLock(lockDir, observedStat)) continue;
     } catch (error) {
-      if (error.code === "ENOENT") {
-        // The lock or its owner marker can disappear during acquisition.
+      if (error.code === "ENOENT" || isSharingViolation(error)) {
+        // The lock or its owner marker can disappear during acquisition; on
+        // Windows a lock being removed is unreadable (delete pending) first.
       } else {
         throw error;
       }
@@ -131,16 +142,18 @@ async function recoverAbandonedRecovery(recoveryDir) {
   try {
     await rename(recoveryDir, quarantineDir);
   } catch (error) {
-    if (error.code === "ENOENT") return false;
+    // Busy on Windows (someone reads its owner.json): not ours to take now.
+    // No blind retry here: the outer acquire loop re-validates and retries.
+    if (error.code === "ENOENT" || isSharingViolation(error)) return false;
     throw error;
   }
   try {
     const movedStat = await stat(quarantineDir);
     if (movedStat.dev !== observedStat.dev || movedStat.ino !== observedStat.ino) {
-      await rename(quarantineDir, recoveryDir).catch(() => {});
+      await renameWithRetry(quarantineDir, recoveryDir).catch(() => {});
       return false;
     }
-    await rm(quarantineDir, { recursive: true, force: true });
+    await rm(quarantineDir, RM_LOCK);
     return true;
   } catch (error) {
     if (error.code === "ENOENT") return false;
@@ -153,7 +166,7 @@ async function releaseRecoveryClaim(recoveryDir, claimStat, token) {
     const currentStat = await stat(recoveryDir);
     if (currentStat.dev !== claimStat.dev || currentStat.ino !== claimStat.ino) return;
     const owner = JSON.parse(await readFile(path.join(recoveryDir, "owner.json"), "utf8"));
-    if (owner.token === token) await rm(recoveryDir, { recursive: true, force: true });
+    if (owner.token === token) await rm(recoveryDir, RM_LOCK);
   } catch (error) {
     if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
   }
@@ -177,11 +190,13 @@ async function recoverStaleLock(lockDir, observedStat) {
     // stale lock; verify ownership once more immediately before the rename.
     const finalClaimStat = await stat(claim.recoveryDir);
     if (finalClaimStat.dev !== claim.claimStat.dev || finalClaimStat.ino !== claim.claimStat.ino) return false;
+    // Verified just above: never retried blindly, which would rename a lock
+    // that changed in between. A busy folder is retried by the acquire loop.
     await rename(lockDir, quarantineDir);
-    await rm(quarantineDir, { recursive: true, force: true });
+    await rm(quarantineDir, RM_LOCK);
     return true;
   } catch (error) {
-    if (error.code === "ENOENT") return false;
+    if (error.code === "ENOENT" || isSharingViolation(error)) return false;
     throw error;
   } finally {
     await releaseRecoveryClaim(claim.recoveryDir, claim.claimStat, claim.token).catch(() => {});

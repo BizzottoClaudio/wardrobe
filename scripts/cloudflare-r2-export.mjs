@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { lstat, readdir, readFile, rename, rm } from "node:fs/promises";
+import { lstat, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { LONG_RETRY_DELAYS_MS, renameRetryingRaw } from "./fs-durability.mjs";
 import { parseArgs } from "node:util";
 import { readCloudflareR2Config } from "../shared/cloudflare-r2-config.mjs";
 import { buildArchiveInventory, validateArchive } from "./archive-store.mjs";
@@ -58,7 +59,9 @@ export async function exportR2Snapshot({ to, root = process.cwd(), env = process
       throw new ExportError("archive_invalid", R2_EXPORT_EXIT.failed, "The downloaded snapshot is not a valid archive");
     }
     if (info) await rm(target, { recursive: true, force: true });
-    await rename(staging, target);
+    // The snapshot was just downloaded and verified, so an antivirus may still
+    // be scanning it (and a target removed just above may be delete pending).
+    await renameRetryingRaw(staging, target, { delays: LONG_RETRY_DELAYS_MS });
     return { ok: true, to: target, snapshotId: head.snapshotId, publishedAt: head.publishedAt, files: manifest.files.length, bytes: head.totalBytes };
   } catch (error) {
     await rm(staging, { recursive: true, force: true }).catch(() => {});

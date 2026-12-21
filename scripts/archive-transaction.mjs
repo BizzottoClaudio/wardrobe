@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { chmod, lstat, mkdir, open, readFile, readdir, rename, rm, unlink } from "node:fs/promises";
+import { chmod, lstat, mkdir, open, readFile, readdir, rm, unlink } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { ARCHIVE_SCHEMA_VERSION, buildArchiveInventory, createRawArchiveSnapshot, hashArchiveFile, isAllowedArchivePath, resolveArchiveFile, validateArchive } from "./archive-store.mjs";
 import { safeArchivePath } from "../shared/portable-assets.mjs";
 import { ArchiveMaintenanceError } from "./archive-coordinator.mjs";
-import { fsyncDirectory } from "./fs-durability.mjs";
+import { fsyncDirectory, renameRetryingRaw } from "./fs-durability.mjs";
 
 /**
  * The archive swap transaction shared by the Google Drive restore
@@ -76,7 +76,10 @@ export async function saveJson(file, value, onDurability) {
   const tmp = file + "." + randomUUID() + ".tmp", handle = await open(tmp, "wx", 0o600);
   try { await handle.writeFile(JSON.stringify(value, null, 2) + "\n"); await handle.sync(); } finally { await handle.close(); }
   await onDurability?.("file", tmp);
-  await rename(tmp, file);
+  // A reader (recovery, a status probe) holding the journal open makes the
+  // rename fail on Windows for a moment; never leave the temporary behind.
+  try { await renameRetryingRaw(tmp, file); }
+  catch (error) { await unlink(tmp).catch(() => {}); throw error; }
   await syncDirectory(path.dirname(file), onDurability);
 }
 
@@ -139,7 +142,8 @@ export async function entryAt(root, relative) {
 
 export async function renameWithHook(from, to, hook, label, onDurability, destinationRoot) {
   await hook?.(label + ":before", { from, to });
-  await rename(from, to);
+  // Only the rename is retried: the hooks run once, as crash-injection tests expect.
+  await renameRetryingRaw(from, to);
   await syncDirectory(path.dirname(from), onDurability);
   if (path.dirname(to) !== path.dirname(from)) {
     if (destinationRoot) await syncDirectoryChain(path.dirname(to), destinationRoot, onDurability);

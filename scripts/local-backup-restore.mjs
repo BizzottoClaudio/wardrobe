@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { lstat, mkdir, open, readFile, readdir, rename, rm, statfs as fsStatfs } from "node:fs/promises";
+import { lstat, mkdir, open, readFile, readdir, rm, statfs as fsStatfs } from "node:fs/promises";
 import path from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -12,7 +12,7 @@ import { buildArchiveInventory, validateArchive } from "./archive-store.mjs";
 import { inventoryFingerprint, runArchiveSwap, syncDirectory } from "./archive-transaction.mjs";
 import { contentFingerprint } from "./cloudflare-r2-layout.mjs";
 import { readRestoreIntent } from "./cloudflare-r2-recovery.mjs";
-import { renameWithRetry } from "./fs-durability.mjs";
+import { renameRetryingRaw, renameWithRetry } from "./fs-durability.mjs";
 import { isSemanticallyEmpty, readGoogleDriveSyncMode } from "./google-drive-sync.mjs";
 import { toLocalBackupError } from "./local-backup-export.mjs";
 import { LocalBackupError, MANIFEST_ENTRY, MAX_BACKUP_BYTES, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
@@ -625,7 +625,9 @@ export function createLocalBackupImportManager({
       });
       await pipeline(req, counter, createWriteStream(part, { flags: "wx", mode: 0o600 }), { signal: entry.controller.signal });
       if (received !== contentLength) throw new LocalBackupError("invalid_request", { reason: "upload_incomplete" });
-      await rename(part, path.join(directory, "upload.zip"));
+      // Defender scans a just-written zip; the raw error keeps an upload
+      // failure from reading as a changed archive.
+      await renameRetryingRaw(part, path.join(directory, "upload.zip"));
       if (entry.controller.signal.aborted) throw new LocalBackupError("cancelled");
     } catch (error) {
       await discard(entry);

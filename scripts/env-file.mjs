@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { renameRetryingRaw } from "./fs-durability.mjs";
 import { parseEnv } from "node:util";
 
 /**
@@ -99,7 +100,9 @@ export function updateEnvFile(root, { set = {}, remove = [] } = {}) {
     const temporary = path.join(root, `.env.${process.pid}.${randomUUID()}.tmp`);
     try {
       await writeFile(temporary, content, { mode });
-      await rename(temporary, envPath);
+      // The server, or the Vite dev server watching it, may be reading .env:
+      // on Windows that blocks the rename for a moment.
+      await renameRetryingRaw(temporary, envPath);
     } catch (error) {
       await rm(temporary, { force: true }).catch(() => {});
       throw error;

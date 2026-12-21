@@ -53,15 +53,27 @@ export function isSharingViolation(error, platform = process.platform) {
   return platform === "win32" && BUSY_CODES.has(error?.code);
 }
 
-async function withBusyRetry(file, operation, { platform = process.platform, delays = BUSY_RETRY_DELAYS_MS, sleep = defaultSleep } = {}) {
+// Longer budgets for renames whose failure throws away a lot of verified work
+// (a staged archive, a downloaded snapshot: about 5 s) or leaves the data
+// folder at a backup path (a rollback: about 10 s). The holder there is
+// usually an antivirus scanning freshly written files, which takes longer
+// than a reader closing a catalog.
+export const LONG_RETRY_DELAYS_MS = Object.freeze([...BUSY_RETRY_DELAYS_MS, 500, 500, 500, 500, 500, 500]);
+export const ROLLBACK_RETRY_DELAYS_MS = Object.freeze([...LONG_RETRY_DELAYS_MS, 1000, 1000, 1000, 1000, 1000]);
+
+async function retrySharingViolation(operation, onExhausted, { platform = process.platform, delays = BUSY_RETRY_DELAYS_MS, sleep = defaultSleep } = {}) {
   for (let attempt = 0; ; attempt += 1) {
     try { return await operation(); }
     catch (error) {
       if (!isSharingViolation(error, platform)) throw error;
-      if (attempt >= delays.length) throw new CatalogBusyError(file, { cause: error });
+      if (attempt >= delays.length) throw onExhausted(error);
       await sleep(delays[attempt]);
     }
   }
+}
+
+function withBusyRetry(file, operation, options) {
+  return retrySharingViolation(operation, (error) => new CatalogBusyError(file, { cause: error }), options);
 }
 
 function defaultSleep(ms) {
@@ -75,6 +87,16 @@ function defaultSleep(ms) {
  */
 export function renameWithRetry(from, to, { platform = process.platform, renameImpl = rename, delays, sleep } = {}) {
   return withBusyRetry(to, () => renameImpl(from, to), { platform, delays, sleep });
+}
+
+/**
+ * renameWithRetry for a rename that is not a catalog write (an archive swap
+ * step, an import folder, a journal): the same Windows retry, but once it is
+ * exhausted the last original error (EPERM, EACCES, EBUSY) is rethrown, so a
+ * caller that maps errors does not report a busy folder as a changed catalog.
+ */
+export function renameRetryingRaw(from, to, { platform = process.platform, renameImpl = rename, delays, sleep } = {}) {
+  return retrySharingViolation(() => renameImpl(from, to), (error) => error, { platform, delays, sleep });
 }
 
 /** readFile with the same Windows sharing-violation retry and `catalog_busy` error. */

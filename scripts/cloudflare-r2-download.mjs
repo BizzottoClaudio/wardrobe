@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { copyFile, lstat, mkdir, rename, rm, stat } from "node:fs/promises";
+import { copyFile, lstat, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { renameRetryingRaw } from "./fs-durability.mjs";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { R2RequestError } from "./cloudflare-r2-client.mjs";
@@ -102,5 +103,6 @@ async function downloadOne({ client, prefix, entry, file, signal, onBytes }) {
     await rm(part, { force: true });
     throw Object.assign(new Error("R2 object does not match the manifest"), { code: "r2_layout_invalid" });
   }
-  await rename(part, file);
+  // A fresh name: only an antivirus scanning the new file can hold it on Windows.
+  await renameRetryingRaw(part, file);
 }

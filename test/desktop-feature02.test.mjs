@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -454,6 +454,48 @@ test("import-data refuses a populated target without --replace and moves it asid
   assert.equal(await readFile(path.join(summary.backup, "keep.txt"), "utf8"), "old");
   assert.equal(JSON.parse(await readFile(path.join(to, "library.json"), "utf8"))[0].id, "import-fixture-1");
   assert.ok(!(await exists(path.join(to, "keep.txt"))));
+});
+
+// The final rename fails (EIO is never retried, so no platform waits): the
+// previous data must come back, or the error must say where it is.
+async function populatedReplaceFixture(t, prefix) {
+  const base = await tempDir(t, prefix);
+  const from = path.join(base, "clone-data");
+  const to = path.join(base, "data");
+  await makeArchiveFixture(from);
+  await mkdir(to, { recursive: true });
+  await writeFile(path.join(to, "library.json"), "[{\"id\":\"existing\"}]\n");
+  return { base, from, to };
+}
+
+test("import-data puts the previous data back when the imported copy cannot be placed", async (t) => {
+  const { base, from, to } = await populatedReplaceFixture(t, "wardrobe-f02-rollback-");
+  const renameImpl = async (source, destination) => {
+    // Only placing the staged copy fails; moving the target aside and back works.
+    if (destination === to && !source.startsWith(`${to}.before-import-`)) throw Object.assign(new Error("EIO: simulated"), { code: "EIO" });
+    return rename(source, destination);
+  };
+  await assert.rejects(importDataFolder({ from, to, replace: true, renameImpl }), { code: "EIO" });
+  assert.equal(await readFile(path.join(to, "library.json"), "utf8"), "[{\"id\":\"existing\"}]\n", "the previous data is back");
+  assert.deepEqual((await readdir(base)).sort(), ["clone-data", "data"], "no backup or staging is left behind");
+});
+
+test("import-data names the backup when the previous data cannot be put back either", async (t) => {
+  const { from, to } = await populatedReplaceFixture(t, "wardrobe-f02-rollback-fails-");
+  let calls = 0;
+  const renameImpl = async (source, destination) => {
+    calls += 1;
+    if (calls === 1) return rename(source, destination); // the target moved aside
+    throw Object.assign(new Error("EIO: simulated"), { code: "EIO" });
+  };
+  const error = await importDataFolder({ from, to, replace: true, now: () => new Date("2026-11-26T15:30:12.345Z"), renameImpl })
+    .then(() => null, (caught) => caught);
+  const backup = `${to}.before-import-20261126T153012Z`;
+  assert.equal(error?.code, "target_busy");
+  assert.equal(error.details.backup, backup);
+  assert.ok(error.message.includes(backup), "the message tells the user where the data is");
+  assert.equal(calls, 3, "placement and rollback were each attempted once");
+  assert.equal(await readFile(path.join(backup, "library.json"), "utf8"), "[{\"id\":\"existing\"}]\n", "the previous data is intact");
 });
 
 test("import-data moves a target without a wardrobe aside with a warning, and fills a missing or empty one directly", async (t) => {

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { renameRetryingRaw } from "./fs-durability.mjs";
 import { R2_PROBE_DIRECTORY } from "../shared/cloudflare-r2-config.mjs";
 import { createR2Client, R2RequestError } from "./cloudflare-r2-client.mjs";
 
@@ -97,7 +98,8 @@ async function writeRecord(dataDir, record) {
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
-    await rename(temporary, file);
+    // The status endpoint may be reading the previous result (Windows sharing violation).
+    await renameRetryingRaw(temporary, file);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
     throw error;

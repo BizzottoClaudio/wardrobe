@@ -10,7 +10,19 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows runs the test suite too: renames over open files, path and
+        # URL handling and process semantics differ there. The web build is
+        # platform-independent and stays on Ubuntu (desktop.yml also builds it
+        # on Windows).
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # A test that leaks a handle keeps node --test alive with every test
+    # passed; fail the run instead of waiting for the 6-hour default.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,4 +30,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - if: runner.os != 'Windows'
+        run: npm run check
+      - if: runner.os == 'Windows'
+        run: npm test
+        timeout-minutes: 20
+        env:
+          # The default TEMP on hosted runners is an 8.3 short path
+          # (C:\Users\RUNNER~1\...), which fs.realpath expands: tests that
+          # compare a temp path with a resolved one would fail only on CI.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}

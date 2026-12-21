@@ -25,13 +25,14 @@
  * 3 the target already holds a wardrobe and --replace was not given.
  */
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readdir, readFile, realpath, rename, rm, rmdir } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, readFile, realpath, rm, rmdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { groupOfKey } from "../shared/portable-settings.mjs";
 import { archiveActivity, processAlive } from "./archive-coordinator.mjs";
 import { buildArchiveInventory, createArchiveSnapshot, hashArchiveFile, validateArchive } from "./archive-store.mjs";
 import { catalogGeneration, transformRestoredArchive } from "./archive-transaction.mjs";
+import { LONG_RETRY_DELAYS_MS, ROLLBACK_RETRY_DELAYS_MS, renameRetryingRaw } from "./fs-durability.mjs";
 import { LocalBackupError, localBackupErrorPayload } from "./local-backup-format.mjs";
 import { importTimestamp } from "./local-backup-recovery.mjs";
 import { isManagedConfigValue, MANAGED_CONFIG_ENV } from "./runtime-config.mjs";
@@ -322,7 +323,7 @@ const summed = (inventory) => inventory.files.reduce((total, entry) => total + e
  * rename fails. The staging folder is removed at the end; if this process is
  * killed first, its owner record lets `cleanStaleImportStagings` remove it.
  */
-async function stageAndPlace({ target, state, now, warnings, prepare, onProgress, signal }) {
+async function stageAndPlace({ target, state, now, warnings, prepare, onProgress, signal, renameImpl }) {
   const stamp = importTimestamp(now());
   const parent = path.dirname(target);
   await mkdir(parent, { recursive: true });
@@ -346,7 +347,9 @@ async function stageAndPlace({ target, state, now, warnings, prepare, onProgress
     if (signal?.aborted) throw new LocalBackupError("cancelled");
     if (state.targetEntries.length) {
       backup = await freeSibling(`${target}.before-import-${stamp}`);
-      try { await rename(target, backup); }
+      // Default budget: whoever holds a file in the live folder (a server, an
+      // editor) rarely lets go in seconds, and the user has to act anyway.
+      try { await renameRetryingRaw(target, backup, { renameImpl }); }
       catch (error) {
         // The caller may have stopped its server already (the desktop app
         // does): on Windows any open file in the folder blocks the rename.
@@ -356,9 +359,19 @@ async function stageAndPlace({ target, state, now, warnings, prepare, onProgress
     } else if (state.targetInfo) {
       await rmdir(target);
     }
-    try { await rename(staged.directory, target); }
+    // The staged copy was just written and verified, so an antivirus may still
+    // be scanning it: wait longer before throwing the whole copy away.
+    try { await renameRetryingRaw(staged.directory, target, { renameImpl, delays: LONG_RETRY_DELAYS_MS }); }
     catch (error) {
-      if (backup) await rename(backup, target).catch(() => {});
+      if (backup) {
+        try { await renameRetryingRaw(backup, target, { renameImpl, delays: ROLLBACK_RETRY_DELAYS_MS }); }
+        catch (rollbackError) {
+          // Nothing is lost: the previous data is whole at `backup`, where a
+          // successful import would have left it too. But the target is gone,
+          // and a server started on it now would begin an empty wardrobe.
+          throw new DataImportError("target_busy", `Could not put the imported data in ${target} (${error.code || error.message}), nor move the previous data back (${rollbackError.code || rollbackError.message}). The previous data is intact in ${backup}: close the program holding a file in it, then rename ${backup} back to ${target} or run the import again.`, { details: { backup } });
+        }
+      }
       throw error;
     }
     onProgress?.({ phase: "placing", files, doneFiles: files, bytes, doneBytes: bytes });
@@ -407,6 +420,7 @@ export async function importDataFolder({
   from, to, replace = false, now = () => new Date(),
   settings = "skip", settingsGroups = null, passphrase = null, root = process.cwd(), env = process.env,
   onProgress, signal, statfs,
+  renameImpl, // test seam: the rename that puts the import in place (default fs.promises.rename)
 } = {}) {
   if (!from || !to) throw new DataImportError("usage", "Both --from and --to are required", { exitCode: IMPORT_DATA_EXIT.invalid });
   const source = path.resolve(from);
@@ -425,7 +439,7 @@ export async function importDataFolder({
 
   const sourceInfo = await lstatOrNull(source);
   if (isBackupZip(source, sourceInfo)) {
-    return importBackupZip({ source, target, replace, now, settings, settingsGroups, passphrase, root, env, onProgress, signal, statfs });
+    return importBackupZip({ source, target, replace, now, settings, settingsGroups, passphrase, root, env, onProgress, signal, statfs, renameImpl });
   }
   if (settings === "apply") throw new LocalBackupError("invalid_request", { reason: "settings_need_backup" });
   if (sourceInfo?.isDirectory()) await refuseUnpackedBackup(source);
@@ -441,6 +455,7 @@ export async function importDataFolder({
     warnings: historicalWarnings(validation.historicalMissing),
     onProgress,
     signal,
+    renameImpl,
     prepare: async (stagingRoot) => {
       const snapshot = await createArchiveSnapshot({ sourceDir: source, stagingRoot });
       return { directory: snapshot.directory, inventory: snapshot.inventory };
@@ -449,7 +464,7 @@ export async function importDataFolder({
   return { ...placed, source: { kind: "folder", backupId: null, createdAt: null, appVersion: null }, settings: null };
 }
 
-async function importBackupZip({ source, target, replace, now, settings, settingsGroups, passphrase, root, env, onProgress, signal, statfs }) {
+async function importBackupZip({ source, target, replace, now, settings, settingsGroups, passphrase, root, env, onProgress, signal, statfs, renameImpl }) {
   const backupImport = await import("./local-backup-import.mjs");
   try {
     const apply = settings === "apply";
@@ -484,6 +499,7 @@ async function importBackupZip({ source, target, replace, now, settings, setting
       warnings,
       onProgress,
       signal,
+      renameImpl,
       prepare: async (stagingRoot) => {
         const directory = path.join(stagingRoot, "data");
         const extracted = await backupImport.extractBackup({ from: source, targetDir: directory, signal, onProgress });

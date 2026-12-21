@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { atomicJson } from "./import-job-api.mjs";
-import { isCatalogBusy, readFileWithRetry } from "./fs-durability.mjs";
+import { isCatalogBusy, readFileWithRetry, renameRetryingRaw } from "./fs-durability.mjs";
 import { normalizeItemV2, variantApprovedImage } from "../shared/wardrobe-model.mjs";
 import { catalogForHttp } from "../shared/portable-assets.mjs";
 import { buildCheatSheetLayout, CHEAT_SHEET_LAYOUT_VERSION, CHEAT_SHEET_MAX_HEIGHT, CHEAT_SHEET_EXPORT_WIDTH, CHEAT_SHEET_MIN_LOGICAL_HEIGHT, normalizeCheatSheetScale } from "../shared/cheat-sheet-layout.mjs";
@@ -228,7 +228,9 @@ export function cheatSheetsApi(options = {}) {
     const target = path.join(assetDir, filename);
     const temp = `${target}.tmp`;
     await writeFile(temp, bytes, { flag: "wx" });
-    await rename(temp, target);
+    // A fresh name: only an antivirus scanning the new file can hold it on Windows.
+    try { await renameRetryingRaw(temp, target); }
+    catch (error) { await rm(temp, { force: true }).catch(() => {}); throw error; }
     return `${ASSET_ROOT}/${filename}`;
   }
 

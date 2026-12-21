@@ -1,0 +1,5 @@
+# One set of bytes on every platform: the repository is LF, and a Windows
+# checkout (core.autocrlf=true by default there and on CI runners) must not
+# turn sources and fixtures that tests read or hash into CRLF. Binary files
+# are detected and left alone.
+* text=auto eol=lf

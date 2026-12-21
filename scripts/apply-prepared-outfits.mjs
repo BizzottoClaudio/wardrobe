@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash, randomUUID } from "node:crypto";
-import { copyFile, mkdir, open, readFile, rename, stat } from "node:fs/promises";
+import { copyFile, mkdir, open, readFile, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { migrateOutfit, normalizeItemV2 } from "../shared/wardrobe-model.mjs";
@@ -9,7 +9,7 @@ import { OUTFIT_MAX_PIECES } from "../shared/outfit-rules.mjs";
 import { catalogForDisk, safeArchivePath } from "../shared/portable-assets.mjs";
 import { buildArchiveInventory, prepareArchiveDirectory, validateArchive } from "./archive-store.mjs";
 import { withArchiveWriteLease } from "./archive-coordinator.mjs";
-import { fsyncDirectory } from "./fs-durability.mjs";
+import { fsyncDirectory, renameWithRetry } from "./fs-durability.mjs";
 
 function args(argv) {
   const result = { repo: process.cwd() };
@@ -55,7 +55,9 @@ async function atomicCatalog(file, value) {
   const handle = await open(temporary, "wx", 0o600);
   try { await handle.writeFile(`${JSON.stringify(catalogForDisk(value), null, 2)}\n`); await handle.sync(); }
   finally { await handle.close(); }
-  await rename(temporary, file);
+  // The web server may be reading outfits.json: on Windows that blocks the rename for a moment.
+  try { await renameWithRetry(temporary, file); }
+  catch (error) { await unlink(temporary).catch(() => {}); throw error; }
   await fsyncDirectory(path.dirname(file));
 }
 
@@ -109,7 +111,9 @@ async function run() {
       const temporary = `${target}.${randomUUID()}.tmp`;
       await copyFile(source, temporary);
       const bytes = await readFile(temporary);
-      await rename(temporary, target);
+      // The web server may be serving the previous image (Windows sharing violation).
+      try { await renameWithRetry(temporary, target); }
+      catch (error) { await unlink(temporary).catch(() => {}); throw error; }
       if (createHash("sha256").update(bytes).digest("hex") !== createHash("sha256").update(await readFile(target)).digest("hex")) throw new Error(`${outfit.id}: copied image failed verification`);
     }
     await atomicCatalog(path.join(dataDir, "outfits.json"), outputs);

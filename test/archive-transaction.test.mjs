@@ -147,3 +147,17 @@ test("syncFile opens a writable handle on Windows so fsync does not fail with EP
   assert.deepEqual(events, ["file", "file"]);
   assert.equal(await readFile(file, "utf8"), "just written");
 });
+
+test("a lease temporary left by a killed writer does not block maintenance; anything else in leases/ still does", async (t) => {
+  const base = await tempDir(t, "wardrobe-lease-tmp-");
+  const root = path.join(base, "data");
+  await seedPopulated(root, { count: 1, tag: "local" });
+  const leases = path.join(root, ".google-drive", "archive-coordination", "leases");
+  await mkdir(leases, { recursive: true });
+  // writeExclusiveJson's temporary: `<owner>.json.<uuid>.tmp`, never renamed.
+  await writeFile(path.join(leases, `${randomUUID()}.json.${randomUUID()}.tmp`), "{\"kind\":\"wri");
+  assert.equal(await withArchiveMaintenance(root, async () => "entered"), "entered");
+
+  await writeFile(path.join(leases, "stray.txt"), "?");
+  await assert.rejects(withArchiveMaintenance(root, async () => "entered"), { code: "archive_control_invalid" });
+});
