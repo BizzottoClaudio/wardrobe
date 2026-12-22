@@ -32,7 +32,9 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # The suite runs on a platform the app ships for. The draft and finalize
+    # jobs build nothing (release metadata only), so they stay on Ubuntu.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,11 +44,16 @@ jobs:
       # Before npm ci, so a wrong tag fails within seconds.
       # The tag reaches the shell through env, never as ${{ }} text in the script.
       - name: Tag matches package.json and the Tauri config is release-ready
+        shell: bash
         run: node desktop/scripts/release.mjs check --tag "$TAG"
         env:
           TAG: ${{ github.ref_name }}
       - run: npm ci
       - run: npm run check
+        env:
+          # Not the 8.3 short path of the default TEMP: see ci.yml.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   draft:
     needs: verify
