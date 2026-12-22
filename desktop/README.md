@@ -386,7 +386,7 @@ git push --follow-tags
 
 Then, in the Actions tab, wait for the **Release** run to be green:
 
-1. `verify` (Ubuntu): `node desktop/scripts/release.mjs check --tag <tag>`
+1. `verify` (Windows): `node desktop/scripts/release.mjs check --tag <tag>`
    (tag equals `v<package.json version>`, bundle targets `app`/`dmg`/`nsis`,
    ad-hoc signing, updater public key present, release overlay present), then
    `npm ci` and `npm run check`.
