@@ -11,6 +11,7 @@ import "./legacy-compat.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import "./skins/neumorphic/index.css";
 import { toast } from "sonner";
 import {
   BellIcon,

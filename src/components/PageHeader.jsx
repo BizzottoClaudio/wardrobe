@@ -19,6 +19,7 @@
 export function PageHeader({ title, children }) {
   return (
     <div
+      data-skin-part="page-header"
       className={[
         "phone:contents",
         // min-h-16: the height with the actions, kept when maintenance hides

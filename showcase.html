@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Skin before the first paint (src/skin.js, docs/neumorphic-restyle-plan.md D2). -->
+    <script>
+      (function () {
+        var skins = { neumorphic: "#f2ebdf" }, pick = null;
+        try { pick = new URLSearchParams(location.search).get("skin"); } catch (e) {}
+        try { pick = pick || localStorage.getItem("wardrobe:skin"); } catch (e) {}
+        if (!Object.prototype.hasOwnProperty.call(skins, pick)) return;
+        document.documentElement.dataset.skin = pick;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", skins[pick]);
+      })();
+    </script>
     <title>UI Showcase — Wardrobe</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧵</text></svg>" />
     <!-- Dev only (docs/shadcn-migration-plan.md, S09): not a build input.

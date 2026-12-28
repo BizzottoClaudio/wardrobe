@@ -10,6 +10,18 @@
     <meta name="description" content="A local-first AI wardrobe gallery." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!-- Skin before the first paint (src/skin.js, docs/neumorphic-restyle-plan.md D2). -->
+    <script>
+      (function () {
+        var skins = { neumorphic: "#f2ebdf" }, pick = null;
+        try { pick = new URLSearchParams(location.search).get("skin"); } catch (e) {}
+        try { pick = pick || localStorage.getItem("wardrobe:skin"); } catch (e) {}
+        if (!Object.prototype.hasOwnProperty.call(skins, pick)) return;
+        document.documentElement.dataset.skin = pick;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", skins[pick]);
+      })();
+    </script>
     <title>Open Wardrobe</title>
   </head>
   <body>

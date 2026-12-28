@@ -29,10 +29,6 @@
 
 /* Devono restare uguali a :root in styles.css (test/css-layers.test.mjs). */
 @theme {
-  --shadow-xs: 0 1px 2px rgba(60, 47, 33, .05);
-  --shadow-sm: 0 1px 2px rgba(60, 47, 33, .05), 0 6px 16px rgba(60, 47, 33, .06);
-  --shadow-md: 0 2px 4px rgba(60, 47, 33, .06), 0 14px 32px rgba(60, 47, 33, .1);
-  --shadow-lg: 0 4px 8px rgba(60, 47, 33, .07), 0 28px 60px rgba(60, 47, 33, .16);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
@@ -56,8 +52,6 @@
 @theme {
   --shadow: 0 1px 2px rgba(60, 47, 33, .05), 0 6px 16px rgba(60, 47, 33, .06);
   --shadow-2xs: 0 1px rgba(60, 47, 33, .05);
-  --shadow-xl: 0 6px 12px rgba(60, 47, 33, .08), 0 36px 80px rgba(60, 47, 33, .18);
-  --shadow-2xl: 0 10px 20px rgba(60, 47, 33, .1), 0 48px 110px rgba(60, 47, 33, .24);
   --ease-in: initial;
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
@@ -72,6 +66,12 @@
 }
 
 @theme inline {
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
   --font-heading: var(--font-sans);
   --font-sans: "Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -129,6 +129,8 @@
    Nessun blocco `.dark`. Grafici: nessun token nell'app, restano i valori
    della preset (taupe). */
 :root {
+  --shadow-xl: 0 6px 12px rgba(60, 47, 33, .08), 0 36px 80px rgba(60, 47, 33, .18);
+  --shadow-2xl: 0 10px 20px rgba(60, 47, 33, .1), 0 48px 110px rgba(60, 47, 33, .24);
   --background: var(--paper);
   --foreground: var(--ink-soft);
   --card: var(--paper-raised);
