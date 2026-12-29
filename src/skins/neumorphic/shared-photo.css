@@ -25,9 +25,11 @@
   }
   [data-skin="neumorphic"] :where(.stage-chip):disabled {
     color: var(--neu-ink-disabled);
-    box-shadow: var(--neu-disabled), var(--neu-float-1);
+    box-shadow: var(--neu-disabled);   /* flat: only what can be pressed floats */
     cursor: not-allowed;
   }
+  /* The legacy fade would let the photo through the text. Concealed keeps its opacity 0. */
+  [data-skin="neumorphic"] :where(.stage-chip:not(.is-concealed)):disabled { opacity: 1; }
   [data-skin="neumorphic"] :where(.stage-chip):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
@@ -70,7 +72,7 @@
   }
   [data-skin="neumorphic"] :where(.stage-action .generate-button__pill:has(.generate-button__main:disabled)):not(:has(.modeled-photo-spinner)) {
     background: var(--neu-panel);
-    box-shadow: var(--neu-disabled), var(--neu-float-1);
+    box-shadow: var(--neu-disabled);
   }
   [data-skin="neumorphic"] :where(.generate-button__main):disabled,
   [data-skin="neumorphic"] :where(.generate-button__tier):disabled {
@@ -198,6 +200,12 @@
     [data-skin="neumorphic"] :where(.sheet-menu__item):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.tier-menu__option)[aria-checked="true"] { box-shadow: var(--neu-selected); }
     [data-skin="neumorphic"] :where(.refine-composer__surface) { box-shadow: 0 0 0 2px var(--ink-soft); }
+    /* Disabled: a dashed edge, like the shared buttons. */
+    [data-skin="neumorphic"] :where(.stage-chip):disabled,
+    [data-skin="neumorphic"] :where(.generate-button__pill:has(.generate-button__main:disabled)):not(:has(.modeled-photo-spinner)) {
+      border: 1px dashed var(--neu-edge);
+      box-shadow: 0 0 transparent;
+    }
   }
   /* Forced colours: no shadow survives; real borders and system colours. */
   @media (forced-colors: active) {

@@ -202,7 +202,8 @@
     [data-skin="neumorphic"] :where(.top-action):disabled,
     [data-skin="neumorphic"] :where(.top-action--secondary):disabled,
     [data-skin="neumorphic"] :where(.top-action--primary):disabled {
-      box-shadow: var(--neu-disabled);
+      border: 1px dashed var(--neu-edge);   /* enabled ones have a solid edge */
+      box-shadow: 0 0 transparent;
     }
   }
 
