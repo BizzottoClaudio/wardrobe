@@ -1,5 +1,299 @@
+/* N09 · Settings window, provider choice, first-run wizard, photo guide.
+   The providers show no radio, so the choice is the large-surface recipe: a sunk card
+   with a full inner ring AND a tick. Dashes stay on the dropzones only. */
 @layer skin.areas {
+  /* ─── Window ─────────────────────────────────────────────────────────────── */
+  /* Today the desktop dialog sits on --paper, the page's own colour: a floating sheet
+     takes the panel colour, as it already does on a phone. No hero here, so nothing
+     fades into it. */
+  [data-skin="neumorphic"] :where(.viewer.onboarding) {
+    background: var(--neu-panel);
+  }
+
+  /* ─── Settings tabs: a visible track, so the choice rises (D7) ───────────── */
+  [data-skin="neumorphic"] :where(.settings-tabs) {
+    width: max-content;
+    max-width: 100%;
+    padding: 4px;
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+  [data-skin="neumorphic"] :where(.settings-tab) {
+    margin-bottom: 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 0 transparent;
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.settings-tab.is-active) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--neu-raised-1);
+  }
+  [data-skin="neumorphic"] :where(.settings-tab.is-active)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 14px;
+    height: 2px;
+    margin-left: -7px;
+    border-radius: 2px;
+    background: var(--neu-mark);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.settings-tab:not(.is-active)):hover { color: var(--ink); }
+  }
+  [data-skin="neumorphic"] :where(.settings-tab):active { transform: scale(.97); }
+  [data-skin="neumorphic"] :where(.settings-tab):focus-visible {
+    border-radius: var(--r-full);
+    outline: var(--neu-focus-outline);
+    outline-offset: 1px;
+  }
+  /* A phone is narrower than the row once a tab carries its badge: it scrolls. */
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.settings-tabs) {
+      flex: none;   /* the sheet is a flex column: a scroller would shrink to nothing */
+      gap: 2px;
+      width: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    [data-skin="neumorphic"] :where(.settings-tab) {
+      flex: 1 0 auto;
+      justify-content: center;
+      padding-inline: 7px;
+      font-size: 12.5px;
+    }
+  }
+
+  /* ─── Provider choice (Settings) and provider cards (wizard) ─────────────── */
+  /* The track already separates the tabs from the first section. */
+  [data-skin="neumorphic"] :where(.settings-ai .provider-switch) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top-width: 0;
+  }
+  [data-skin="neumorphic"] :where(.provider-switch__list) { gap: 10px; }
+
+  /* Rest: rows 10px apart, so raised-1 (reach 6px). */
+  [data-skin="neumorphic"] :where(.provider-switch__option, .onboarding-provider) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink);
+    box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  /* Hover is one step more relief and never a border: today it looks like the choice. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, .is-busy, :disabled), .onboarding-provider:not(.is-selected)):hover {
+      border-color: transparent;
+      box-shadow: var(--neu-raised-2);
+    }
+  }
+  [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, :disabled), .onboarding-provider:not(.is-selected)):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.985);
+  }
+  [data-skin="neumorphic"] :where(.provider-switch__option.is-active, .onboarding-provider.is-selected) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected-card);
+  }
+  [data-skin="neumorphic"] :where(.is-active .provider-switch__name, .is-selected .onboarding-provider__label) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.provider-switch__option, .onboarding-provider):focus-visible {
+    border-color: transparent;
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* The tick. In Settings the row already says "In use" with one. */
+  [data-skin="neumorphic"] :where(.onboarding-provider) { position: relative; }
+  [data-skin="neumorphic"] :where(.onboarding-provider__head) { padding-inline-end: 30px; }
+  [data-skin="neumorphic"] :where(.onboarding-provider.is-selected)::after {
+    content: "\2713";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: var(--r-full);
+    background: var(--brand);
+    color: var(--neu-panel);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  /* Unavailable while another provider is being switched on, or read-only in the desktop
+     app. The one being switched on keeps its relief, its spinner and "Switching…". */
+  [data-skin="neumorphic"] :where(.provider-switch__option):disabled {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+  }
+  [data-skin="neumorphic"] :where(.provider-switch__option:disabled:not(.is-active) .provider-switch__tagline, .provider-switch__option:disabled:not(.is-active) .provider-switch__state) {
+    color: var(--neu-ink-disabled);
+  }
+  /* Read-only, not unavailable: the texts of the list stay readable. */
+  [data-skin="neumorphic"] :where(.provider-switch.is-managed .provider-switch__option):disabled,
+  [data-skin="neumorphic"] :where(.provider-switch.is-managed .provider-switch__option:disabled:not(.is-active) .provider-switch__tagline),
+  [data-skin="neumorphic"] :where(.provider-switch.is-managed .provider-switch__option:disabled:not(.is-active) .provider-switch__state) {
+    color: var(--ink-muted);
+  }
+  [data-skin="neumorphic"] :where(.provider-switch__option.is-active):disabled {
+    background: var(--neu-well);
+    color: var(--ink);
+    box-shadow: var(--neu-selected-card);
+  }
+
+  /* What the desktop app detected: text to read, so flat. */
+  [data-skin="neumorphic"] :where(.onboarding-managed-provider) {
+    border-color: var(--line);
+    background: transparent;
+  }
+
+  /* ─── Wizard: steps, archive shortcut ────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.onboarding-dots li.is-active) { background: var(--neu-mark); }
+  /* The round close button is raised now: stop beside it instead of sliding under it. */
+  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut) {
+    margin-inline-end: 48px;
+    border-color: var(--line);
+    background: transparent;
+  }
+  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button) {
+    border-radius: var(--r-xs);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):active { transform: scale(.97); }
+  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button, .onboarding-lede a):focus-visible {
+    border-radius: var(--r-xs);
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+
+  /* ─── API key fields: recessed, with a real edge (D13) ───────────────────── */
+  [data-skin="neumorphic"] :where(.onboarding-field input) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    color: var(--ink);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.onboarding-field input)::placeholder { color: var(--ink-muted); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.onboarding-field input):hover:not(:focus) { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.onboarding-field input):focus {
+    border-color: var(--neu-mark);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Reference photo dropzones: a dashed recess ─────────────────────────── */
+  [data-skin="neumorphic"] :where(.onboarding-dropzone) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.onboarding-dropzone):hover { border-color: var(--ink-soft); }
+  }
+  [data-skin="neumorphic"] :where(.onboarding-dropzone):active { box-shadow: var(--neu-pressed); }
+  [data-skin="neumorphic"] :where(.onboarding-dropzone):focus-visible {
+    border-color: var(--neu-edge);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over) {
+    border-style: solid;
+    border-color: var(--neu-mark);
+    background: var(--neu-panel);
+    box-shadow: inset 0 0 0 1px var(--neu-mark);
+  }
+  [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over svg) { color: var(--neu-mark); }
+
+  /* ─── Photo guide: a flat disclosure under each dropzone ─────────────────── */
+  [data-skin="neumorphic"] :where(.photo-guide-card, .photo-guide-card.is-open) {
+    border-color: var(--line);
+    background: transparent;
+  }
+  [data-skin="neumorphic"] :where(.photo-guide-toggle) { border-radius: var(--r-xs); }
+  [data-skin="neumorphic"] :where(.photo-guide-toggle)[aria-expanded="true"] { color: var(--ink); }
+  [data-skin="neumorphic"] :where(.photo-guide-toggle):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 4px;
+  }
+  /* Examples to look at, not to press: no relief. */
+  [data-skin="neumorphic"] :where(.photo-guide-thumb-wrap) {
+    background: var(--neu-well);
+    box-shadow: 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where(.photo-guide-badge) {
+    color: var(--neu-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where(.photo-guide-badge.do) { background: var(--success); }
+  [data-skin="neumorphic"] :where(.photo-guide-badge.dont) { background: var(--error); }
 }
 
 @layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.settings-tab, .provider-switch__option, .onboarding-provider, .onboarding-storage-shortcut button, .photo-guide-toggle):active { transform: none; }
+  }
+
+  /* The tokens drop the shade: what was only a recess gets an edge. */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.settings-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.settings-tab.is-active) { box-shadow: var(--neu-selected); }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.settings-tabs, .provider-switch__option, .onboarding-provider, .onboarding-field input, .onboarding-dropzone) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.settings-tab.is-active) { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.settings-tab.is-active)::after { forced-color-adjust: none; background: Highlight; }
+    /* The chosen card: a double-width ring, drawn as an inner outline so focus can still
+       replace it, plus the tick (or "In use"). */
+    [data-skin="neumorphic"] :where(.provider-switch__option.is-active, .onboarding-provider.is-selected) {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    [data-skin="neumorphic"] :where(.onboarding-provider.is-selected)::after {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active)):disabled { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over, .onboarding-field input:focus) { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.settings-tab, .provider-switch__option, .onboarding-provider, .onboarding-storage-shortcut button, .onboarding-lede a, .onboarding-field input, .onboarding-dropzone, .photo-guide-toggle):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    /* Icons keep their own colour in forced colours. */
+    [data-skin="neumorphic"] :where(.onboarding-dropzone svg) { color: ButtonText; }
+    /* Bars 3px high made of background alone would vanish. */
+    [data-skin="neumorphic"] :where(.onboarding-dots li) { forced-color-adjust: none; background: GrayText; }
+    [data-skin="neumorphic"] :where(.onboarding-dots li.is-done) { background: CanvasText; }
+    [data-skin="neumorphic"] :where(.onboarding-dots li.is-active) { background: Highlight; }
+  }
 }

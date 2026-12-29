@@ -1,5 +1,222 @@
+/* N15 · Cheat sheet editor: fields, pieces, Beautify, preview pane, footer, picker tray.
+   .cheat-confirm* is in shared-panel.css, the collection and .cheat-preview-* in
+   cheat-collection.css. The preview sheet is the exported image: it stays white, and its
+   loading skeleton with it. */
 @layer skin.areas {
+  /* ─── Fields: recessed, with a real edge (D13) ───────────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select) {
+    border-color: var(--neu-edge);
+    background-color: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea)::placeholder { color: var(--ink-muted); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select):hover:not(:disabled):not(:focus) { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select):focus { border-color: var(--neu-mark); }
+  [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select):disabled {
+    border-color: var(--line);
+    background-color: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: 0 0 transparent;
+    opacity: 1;
+  }
+
+  /* ─── Text buttons: flat ─────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-editor__footer .cheat-editor__delete) {
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__delete) { color: var(--error); }
+
+  /* ─── Secondary in the dialog: flat with a hairline ──────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__download, .cheat-selected-piece__issue button, .cheat-render-error button) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-flat);
+    transition: var(--neu-move);
+  }
+
+  /* ─── Raised: size steps, full screen; primary: Save ─────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-selected-piece__scale button, .cheat-preview__fullscreen) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__fullscreen) { box-shadow: var(--neu-raised-2); }
+  [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__save) {
+    border-color: transparent;
+    background: var(--neu-brand-face) border-box;
+    color: var(--paper);
+    box-shadow: var(--neu-brand-raised);
+    transition: var(--neu-move);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-editor__footer .cheat-editor__delete):hover:not(:disabled) { background: var(--neu-well); }
+    [data-skin="neumorphic"] :where(.cheat-selected-piece__remove):hover:not(:disabled) { color: var(--ink); }
+    [data-skin="neumorphic"] :where(.cheat-beautify__reset):hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+    [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__download, .cheat-selected-piece__issue button, .cheat-render-error button):hover:not(:disabled) { color: var(--brand); }
+    [data-skin="neumorphic"] :where(.cheat-selected-piece__scale button, .cheat-preview__fullscreen):hover:not(:disabled) {
+      background: var(--neu-face) border-box;
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__save):hover:not(:disabled) { background: var(--brand-warm); }
+  }
+
+  [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-editor__footer button):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__save):active:not(:disabled) {
+    background: var(--brand);
+    box-shadow: var(--neu-brand-pressed);
+  }
+
+  [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-editor__footer button):disabled {
+    border-color: transparent;
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+    cursor: not-allowed;
+    transform: none;
+  }
+  /* Plain text at rest: disabled it only greys. */
+  [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-editor__footer .cheat-editor__delete):disabled { box-shadow: 0 0 transparent; }
+  [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__save):disabled { background: var(--neu-well); }
+
+  [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-beautify__prompt summary, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-preview__versions button, .cheat-editor__footer button, .cheat-editor__mobile-tabs button, .cheat-editor__mini-preview):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.cheat-beautify__prompt summary, .cheat-beautify__reset) { border-radius: var(--r-xs); }
+
+  /* ─── Beautify and the pieces ────────────────────────────────────────────── */
+  /* A group of controls, not something to press: a hairline, no relief. */
+  [data-skin="neumorphic"] :where(.cheat-beautify) {
+    border-color: var(--line);
+    background: transparent;
+  }
+  [data-skin="neumorphic"] :where(.cheat-selected-piece__image, .cheat-tray__art) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  /* A white garment on a small light stage needs its own edge. */
+  [data-skin="neumorphic"] :where(.cheat-selected-piece__image img, .cheat-tray__art img) { filter: drop-shadow(0 1px 2px var(--neu-shade-deep)); }
+
+  /* ─── Preview pane: the recess the sheet lies in ─────────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-editor__preview-pane) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__bands, .cheat-preview__saved-image, .cheat-preview__placeholder) {
+    box-shadow: 0 1px 3px var(--neu-shade), 0 6px 16px var(--neu-shade);
+  }
+  /* Chrome puts scrollers in the tab order: inside, the pane clips. */
+  [data-skin="neumorphic"] :where(.cheat-editor__preview-scroll, .cheat-editor__left-pane):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -3px;
+  }
+  /* On the sheet: solid, flat, no white half. */
+  [data-skin="neumorphic"] :where(.cheat-preview__stale > span) {
+    background: var(--neu-panel);
+    box-shadow: 0 0 0 1px var(--line), 0 2px 6px var(--neu-shade);
+  }
+
+  /* Original / AI finish, and Pieces / Preview on a phone: a track with a raised choice. */
+  [data-skin="neumorphic"] :where(.cheat-preview__versions:not(.is-empty)) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__versions button, .cheat-editor__mobile-tabs button) {
+    position: relative;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    box-shadow: 0 0 transparent;
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__versions button[aria-pressed="true"], .cheat-editor__mobile-tabs button.is-active) {
+    background: var(--neu-face) border-box;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--neu-raised-1);
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__versions button[aria-pressed="true"], .cheat-editor__mobile-tabs button.is-active)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 14px;
+    height: 2px;
+    margin-left: -7px;
+    border-radius: 2px;
+    background: var(--neu-mark);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.cheat-preview__versions button, .cheat-editor__mobile-tabs button):hover { color: var(--ink); }
+  }
+  [data-skin="neumorphic"] :where(.cheat-preview__versions button, .cheat-editor__mobile-tabs button):active { transform: scale(.97); }
+
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.cheat-editor__mobile-tabs) {
+      margin: 2px 16px 12px;
+      padding: 4px;
+      border: 1px solid transparent;
+      border-radius: var(--r-full);
+      background: var(--neu-well);
+      box-shadow: var(--neu-inset-2);
+    }
+    /* The small sheet opens the big one: a raised card. */
+    [data-skin="neumorphic"] :where(.cheat-editor__mini-preview) {
+      border: 1px solid transparent;
+      background: var(--neu-face) border-box;
+      box-shadow: var(--neu-raised-2);
+      transition: var(--neu-move);
+    }
+    [data-skin="neumorphic"] :where(.cheat-editor__mini-preview):active {
+      background: var(--neu-well);
+      box-shadow: var(--neu-pressed);
+      transform: scale(.98);
+    }
+  }
 }
 
 @layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-preview__versions button, .cheat-editor__footer button, .cheat-editor__mobile-tabs button, .cheat-editor__mini-preview):active:not(:disabled) { transform: none; }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.cheat-preview__versions:not(.is-empty), .cheat-editor__mobile-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.cheat-preview__versions button[aria-pressed="true"], .cheat-editor__mobile-tabs button.is-active) { box-shadow: var(--neu-selected); }
+    [data-skin="neumorphic"] :where(.cheat-editor__preview-pane) { box-shadow: 0 0 transparent; }
+    [data-skin="neumorphic"] :where(.cheat-preview__bands, .cheat-preview__saved-image, .cheat-preview__placeholder) { box-shadow: 0 0 0 1px var(--line); }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-preview__versions:not(.is-empty), .cheat-editor__footer .cheat-editor__download, .cheat-editor__footer .cheat-editor__save, .cheat-editor__mobile-tabs, .cheat-editor__mini-preview) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.cheat-preview__versions button[aria-pressed="true"], .cheat-editor__mobile-tabs button.is-active) { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.cheat-preview__versions button[aria-pressed="true"], .cheat-editor__mobile-tabs button.is-active)::after { forced-color-adjust: none; background: Highlight; }
+    [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select, .cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-editor__footer button):disabled { border-color: GrayText; color: GrayText; }
+    /* The thumbnails keep their ground: a black garment must not land on black Canvas. */
+    [data-skin="neumorphic"] :where(.cheat-selected-piece__image, .cheat-tray__art) { forced-color-adjust: none; box-shadow: 0 0 transparent; }
+    [data-skin="neumorphic"] :where(.cheat-selected-piece.is-error) { outline: 1px solid CanvasText; outline-offset: -1px; }
+    [data-skin="neumorphic"] :where(.cheat-preview__stale > span, .cheat-preview__placeholder) { outline: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.cheat-title-field input, .cheat-title-field textarea, .cheat-selected-piece__details select, .cheat-piece-count button, .cheat-selected-piece__remove, .cheat-beautify__reset, .cheat-beautify__prompt summary, .cheat-selected-piece__scale button, .cheat-selected-piece__issue button, .cheat-render-error button, .cheat-preview__fullscreen, .cheat-preview__versions button, .cheat-editor__footer button, .cheat-editor__mobile-tabs button, .cheat-editor__mini-preview, .cheat-editor__preview-scroll, .cheat-editor__left-pane):focus-visible { outline-color: Highlight; }
+  }
 }
