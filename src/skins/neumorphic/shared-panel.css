@@ -24,8 +24,18 @@
 
   /* ── Close button ──────────────────────────────────────────────────────── */
   /* .viewer-icon-close is painted by .icon-button in shared-controls.css (N03): raised
-     on the panel, floating over photos. Only its position and size would be written here,
-     and they need no change. */
+     on the panel, floating over photos. Only its position is written here. */
+  /* An outfit without a photo: the disc stands inside the stage, 12px from its edges, as it stands on a photo. */
+  [data-skin="neumorphic"] :where(.viewer:has(.outfit-viewer-stage) .viewer-icon-close) {
+    top: 55px;
+    right: 46px;
+  }
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.viewer:has(.outfit-viewer-stage) .viewer-icon-close) {
+      top: 36px;
+      right: 34px;
+    }
+  }
 
   /* ── Editable title ────────────────────────────────────────────────────── */
   /* The title button stays flat text; today it has no focus mark of its own. */

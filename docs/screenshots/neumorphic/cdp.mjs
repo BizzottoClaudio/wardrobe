@@ -9,7 +9,7 @@
 //   await page.click(page.button("Overview"));
 //   writeFileSync("x.png", await page.screenshot());
 //   await page.close(); await browser.close();
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -35,6 +35,35 @@ export const MODES = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Every Chrome still open, by profile folder. Whatever ends the process (an error, a
+// signal, process.exit) stops them and removes the folders; only a hard kill cannot.
+const open = new Map();
+let watching = false;
+function watchExit() {
+  if (watching) return;
+  watching = true;
+  process.on("exit", () => {
+    for (const [profile, proc] of open) {
+      if (process.platform === "win32" && proc.exitCode === null) spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+      else proc.kill("SIGKILL");
+      if (!removeProfile(profile)) removeLater(profile);
+    }
+  });
+  for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.once(signal, () => process.exit(code));
+}
+
+function removeProfile(profile) {
+  try { rmSync(profile, { recursive: true, force: true }); open.delete(profile); return true; } catch { return false; }
+}
+
+// Windows keeps the files of a killed Chrome locked for some seconds, and an exit handler
+// cannot wait: a detached process tries again for up to a minute.
+function removeLater(profile) {
+  const script = `const { rmSync } = require("node:fs"); let left = 120;
+    (function again() { try { rmSync(process.argv[1], { recursive: true, force: true }); } catch { if (left--) setTimeout(again, 500); } })();`;
+  spawn(process.execPath, ["-e", script, profile], { detached: true, stdio: "ignore", windowsHide: true, cwd: tmpdir() }).unref();
+}
+
 export async function launch({ chromePath = process.env.CHROME_PATH || DEFAULT_CHROME, headless = true, args = [] } = {}) {
   if (!chromePath || !existsSync(chromePath)) throw new Error(`Chrome not found at ${chromePath}; set CHROME_PATH`);
   const profile = mkdtempSync(path.join(tmpdir(), "wardrobe-cdp-"));
@@ -47,6 +76,8 @@ export async function launch({ chromePath = process.env.CHROME_PATH || DEFAULT_C
     "--disable-features=Translate,MediaRouter,OptimizationHints",
     ...args, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
+  open.set(profile, proc);
+  watchExit();
   const wsUrl = await new Promise((resolve, reject) => {
     let buffer = "";
     const timer = setTimeout(() => reject(new Error("Chrome did not open its DevTools port in 20s")), 20_000);
@@ -71,6 +102,12 @@ class Browser {
   async connect(url) {
     this.ws = new WebSocket(url);
     await new Promise((resolve, reject) => { this.ws.onopen = resolve; this.ws.onerror = () => reject(new Error("CDP WebSocket failed")); });
+    // Without this a call sent to a Chrome that has gone would wait for ever, close() included.
+    this.ws.onclose = () => {
+      this.gone = true;
+      for (const { reject, method } of this.pending.values()) reject(new Error(`${method}: Chrome closed the connection`));
+      this.pending.clear();
+    };
     this.ws.onmessage = (event) => {
       const msg = JSON.parse(event.data);
       if (msg.id) {
@@ -88,6 +125,7 @@ class Browser {
   send(method, params = {}, sessionId) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
+      if (this.gone) { reject(new Error(`${method}: Chrome closed the connection`)); return; }
       this.pending.set(id, { resolve, reject, method });
       this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
@@ -106,11 +144,10 @@ class Browser {
 
   async close() {
     try { await this.send("Browser.close"); } catch { /* already gone */ }
-    await Promise.race([new Promise((resolve) => this.proc.once("exit", resolve)), sleep(3000)]);
+    if (this.proc.exitCode === null) await Promise.race([new Promise((resolve) => this.proc.once("exit", resolve)), sleep(3000)]);
     if (this.proc.exitCode === null) this.proc.kill();
-    for (let i = 0; i < 10; i++) {
-      try { rmSync(this.profile, { recursive: true, force: true }); break; } catch { await sleep(300); }
-    }
+    for (let i = 0; i < 10 && !removeProfile(this.profile); i++) await sleep(300);
+    // Still locked (a busy machine): the exit handler above takes over.
   }
 }
 
@@ -212,10 +249,12 @@ class Page {
 
   // --- navigation and waiting -----------------------------------------------
   async goto(url, { idle = 500, timeout = 30_000 } = {}) {
-    const loaded = this.once("Page.loadEventFired", () => true, timeout);
-    const { errorText } = await this.send("Page.navigate", { url });
-    if (errorText) throw new Error(`navigate ${url}: ${errorText}`);
-    await loaded;
+    // Awaited together: a load that times out while the navigation hangs, or after it failed,
+    // is an error of this page for the caller to catch, not an unhandled one that ends the run.
+    await Promise.all([
+      this.once("Page.loadEventFired", () => true, timeout).catch(() => { throw new Error(`${url} did not load in ${Math.round(timeout / 1000)}s`); }),
+      this.send("Page.navigate", { url }).then(({ errorText }) => { if (errorText) throw new Error(`navigate ${url}: ${errorText}`); }),
+    ]);
     await this.networkIdle({ idle, timeout });
   }
 
