@@ -15,3 +15,7 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N06 | N17 | `.piece-picker__art` copia cornice e pedana di N06 (`raised-2` + `::before` incavato con `--neu-stage`) | aperta |
 | N06 | N20 (`tokens.css`) | Facoltativa: `--neu-stage-inset: 7px`, margine di pedana e cornice comune a N06, N14, N17 | aperta |
 | N06 | N20 (test) | `--hot-card-accent` (definito in `hot-cards.css`) non è tra i token noti al test: la skin non lo può nominare | aperta |
+| N05 | passo libero `ui-extra.css` | In `forced-colors` la Checkbox perde il bordo (è un anello inset): serve un bordo vero come il radio | aperta |
+| N05 | N20 (JSX) | Facoltativa: `aria-busy="true"` sui pulsanti in attesa, per tenerli rialzati invece che disabilitati; il CSS ha già il gancio | aperta |
+| N05 | N20 (`tokens.css`) | Facoltativa: `--neu-knob` per pomello dell'interruttore e radio scelto, oggi composti da `--neu-shade-deep` e `--neu-shade` | aperta |
+| N05 | Checkpoint A (utente) | In `forced-colors` ogni pulsante non-link ha un bordo `ButtonText`, anche i fantasma (es. apertura della sidebar). Toglierlo sui fantasma è una riga | aperta |
