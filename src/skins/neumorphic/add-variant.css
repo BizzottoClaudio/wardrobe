@@ -1,5 +1,201 @@
+/* N18 · "Add a way to wear it": a sheet with its own scrim, outside .viewer.
+   Inventory: wardrobe §6. The Generate pill at its foot belongs to shared-photo.css. */
 @layer skin.areas {
+  /* ─── Sheet: a new panel over a scrim, floating and opaque (R12) ─────────── */
+  [data-skin="neumorphic"] :where(.add-variant-sheet) {
+    border: 1px solid transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-2);
+  }
+
+  /* ─── Close: the isolated close of a panel, like .viewer-icon-close ──────── */
+  [data-skin="neumorphic"] :where(.add-variant-sheet__close) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close):hover:not(:disabled) { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.add-variant-sheet__close):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.94);
+  }
+  [data-skin="neumorphic"] :where(.add-variant-sheet__close):disabled {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    cursor: not-allowed;
+  }
+
+  /* ─── Method: two cards, one choice, no visible radio ────────────────────── */
+  /* The gap grows from 8px: two raised cards need air between their shadows. */
+  [data-skin="neumorphic"] :where(.variant-method-picker) { gap: 14px; }
+  [data-skin="neumorphic"] :where(.variant-method-picker button) {
+    position: relative;
+    align-content: start;
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.variant-method-picker button:not(.active)):hover:not(:disabled) {
+      border-color: transparent;
+      color: var(--brand);
+      box-shadow: var(--neu-raised-2);
+    }
+  }
+  /* Chosen: sunk, a ring and a tick, brand label. */
+  [data-skin="neumorphic"] :where(.variant-method-picker button.active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    color: var(--brand);
+    box-shadow: var(--neu-selected-card);
+  }
+  [data-skin="neumorphic"] :where(.variant-method-picker button.active span) { font-weight: 600; }
+  [data-skin="neumorphic"] :where(.variant-method-picker button.active)::after {
+    content: "\2713";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: var(--r-full);
+    background: var(--brand);
+    color: var(--paper-warm);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+  [data-skin="neumorphic"] :where(.variant-method-picker button):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.98);
+  }
+  /* Both go disabled while the request runs: the choice must still be readable. */
+  [data-skin="neumorphic"] :where(.variant-method-picker button):disabled {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    cursor: not-allowed;
+  }
+  [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(small, svg) { color: var(--neu-ink-disabled); }
+  [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled { background: var(--neu-well); }
+  [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled::after { background: var(--neu-ink-disabled); }
+
+  /* ─── Photo of the garment: a button when empty, a held value once chosen ── */
+  [data-skin="neumorphic"] :where(.variant-photo-upload) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  /* The badge's border fakes a cut-out: the colour of the face behind it. */
+  [data-skin="neumorphic"] :where(.variant-photo-upload__plus) {
+    border-color: var(--neu-well);
+    color: var(--paper);
+  }
+  [data-skin="neumorphic"] :where(.variant-photo-upload.has-photo) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.variant-photo-upload):hover:not(:disabled) :where(.variant-photo-upload__text) { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.variant-photo-upload):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.98);
+  }
+  [data-skin="neumorphic"] :where(.variant-photo-upload):disabled {
+    border-color: transparent;
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+  }
+  [data-skin="neumorphic"] :where(.variant-photo-upload):disabled :where(.variant-photo-upload__text) { color: var(--neu-ink-disabled); }
+  [data-skin="neumorphic"] :where(.variant-photo-upload):disabled :where(.variant-photo-upload__plus) {
+    border-color: var(--neu-panel);
+    background: var(--neu-ink-disabled);
+  }
+
+  /* ─── Name and detail: fields ────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.sheet-field input) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.sheet-field input)::placeholder { color: var(--ink-muted); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.sheet-field input):hover:not(:disabled):not(:focus) { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.sheet-field input):focus {
+    border-color: var(--neu-mark);
+    box-shadow: var(--neu-inset-1);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.sheet-field input):disabled {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where(.sheet-field input):disabled::placeholder { color: var(--neu-ink-disabled); }
+
+  [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
 }
 
 @layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):active:not(:disabled) { transform: none; }
+  }
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.variant-method-picker button small, .sheet-field > span, .sheet-field > small, .add-variant-sheet__cost) { color: var(--ink-soft); }
+  }
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.add-variant-sheet) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__grabber) { background: CanvasText; }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload, .sheet-field input) { border-color: ButtonText; }
+    /* Forced colours skip SVG: the icons need a system colour of their own. */
+    [data-skin="neumorphic"] :where(.variant-method-picker button svg) { color: ButtonText; }
+    [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(svg) { color: GrayText; }
+    [data-skin="neumorphic"] :where(.variant-method-picker button.active) {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    [data-skin="neumorphic"] :where(.variant-method-picker button.active)::after {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload, .sheet-field input):disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+    [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled { outline-color: GrayText; }
+    [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled::after {
+      background: GrayText;
+      color: Canvas;
+    }
+    [data-skin="neumorphic"] :where(.sheet-field input):focus { border-color: Highlight; outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 3px;
+    }
+  }
 }
