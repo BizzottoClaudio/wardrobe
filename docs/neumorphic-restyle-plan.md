@@ -1,6 +1,6 @@
 # Variante neumorfica dell'app web
 
-Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **non avviato**.
+Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 1).
 
 ## Obiettivo
 
@@ -354,8 +354,8 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 
 | Passo | Dipende da | Stato | Commit | Note |
 | --- | --- | --- | --- | --- |
-| N01 Fondazione | – | da fare | | |
-| N02 Banco di prova | – | da fare | | Playwright: serve `npm` |
+| N01 Fondazione | – | fatto | 3487859 | Stili calcolati invariati senza attributo (`compare-default`, 90+1 superfici) |
+| N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro ramo: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
 | N03 Comandi e foto | N01, N02 | da fare | | |
 | N04 Pannelli | N01, N02 | da fare | | |
 | N05 Componenti `ui/` | N01, N02 | da fare | | |
