@@ -20,6 +20,9 @@ import { VIEWS } from "./BottomNav.jsx";
 import { aiModeBadge } from "./AiModeBadge.jsx";
 import { SETTINGS_TABS } from "../settings-modal.jsx";
 
+/** Appearance is chosen in the Settings window only (`sidebar: false`). */
+const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
+
 /**
  * The desktop navigation (D1: from 861px; BottomNav below). The three
  * destinations, and Settings at the bottom with its tabs as sub-entries (D2).
@@ -32,7 +35,7 @@ import { SETTINGS_TABS } from "../settings-modal.jsx";
  * @param {"wardrobe"|"overview"|"inspo"} props.view
  * @param {(view: string) => void} props.onSelectView
  * @param {object|null} props.aiSetup              For the Gemini T/P badge.
- * @param {"ai"|"archive"|"local"|null} props.settingsTab  The open tab, null when closed.
+ * @param {"ai"|"archive"|"local"|"appearance"|null} props.settingsTab  The open tab, null when closed.
  * @param {(tab: "ai"|"archive"|"local") => void} props.onOpenSettings
  */
 export function AppSidebar({ view, onSelectView, aiSetup, settingsTab, onOpenSettings }) {
@@ -94,7 +97,7 @@ export function AppSidebar({ view, onSelectView, aiSetup, settingsTab, onOpenSet
               <span>Settings</span>
             </SidebarMenuButton>
             <SidebarMenuSub>
-              {SETTINGS_TABS.map((tab) => (
+              {SIDEBAR_TABS.map((tab) => (
                 <SidebarMenuSubItem key={tab.id}>
                   <SidebarMenuSubButton
                     render={<button type="button" />}
