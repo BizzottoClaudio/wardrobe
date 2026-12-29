@@ -50,14 +50,14 @@
   }
   [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__delete) { color: var(--error); }
 
-  /* ─── Secondary in the dialog: flat with a hairline ──────────────────────── */
+  /* ─── Secondary in the panel: raised, like .secondary-button (D19) ───────── */
   [data-skin="neumorphic"] :where(.cheat-editor__footer .cheat-editor__download),
   [data-skin="neumorphic"] :where(.cheat-selected-piece__issue button),
   [data-skin="neumorphic"] :where(.cheat-render-error button) {
     border-color: transparent;
-    background: transparent;
+    background: var(--neu-face) border-box;
     color: var(--ink-soft);
-    box-shadow: var(--neu-flat);
+    box-shadow: var(--neu-raised-2);
     transition: var(--neu-move);
   }
 

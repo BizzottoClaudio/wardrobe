@@ -8,6 +8,8 @@
      fades into it. */
   [data-skin="neumorphic"] :where(.viewer.onboarding) {
     background: var(--neu-panel);
+    /* Tab scrolls a control just into view: leave room for its ring too, or the panel cuts it. */
+    scroll-padding-block: 16px;
   }
 
   /* ─── Settings tabs: a visible track, so the choice rises (D7) ───────────── */
@@ -59,14 +61,17 @@
     outline: var(--neu-focus-outline);
     outline-offset: 1px;
   }
-  /* A phone is narrower than the row once a tab carries its badge: it scrolls. */
+  /* Phone: one line down to 360px. Narrower (or zoomed to 400%), or with the badge, the
+     tabs wrap: every section stays in sight. The radius is the pill's plus the padding, so
+     one row still looks like a pill and no row spills out of the corners. */
   @media (max-width: 860px) {
     [data-skin="neumorphic"] :where(.settings-tabs) {
-      flex: none;   /* the sheet is a flex column: a scroller would shrink to nothing */
+      flex: none;   /* the sheet is a flex column */
+      flex-wrap: wrap;
       gap: 2px;
       width: auto;
-      overflow-x: auto;
-      scrollbar-width: none;
+      margin-top: 12px;   /* the raised close disc ends where the heading does */
+      border-radius: 23px;
     }
     [data-skin="neumorphic"] :where(.settings-tab) {
       flex: 1 0 auto;
@@ -74,6 +79,14 @@
       padding-inline: 7px;
       font-size: 12.5px;
     }
+  }
+  @media (max-width: 380px) {
+    [data-skin="neumorphic"] :where(.settings-tabs) { column-gap: 0; }
+    [data-skin="neumorphic"] :where(.settings-tab) { padding-inline: 5px; }
+  }
+  /* Two rows of two. */
+  @media (max-width: 345px) {
+    [data-skin="neumorphic"] :where(.settings-tab) { flex-basis: 40%; }
   }
 
   /* ─── Provider choice (Settings) and provider cards (wizard) ─────────────── */
