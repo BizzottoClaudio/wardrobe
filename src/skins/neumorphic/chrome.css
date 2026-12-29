@@ -1,5 +1,245 @@
+/* Neumorphic skin: phone chrome and the global top actions (N08).
+   .top-action*, .ai-action*, BottomNav, the compact bar, the gear, the T/P badge.
+
+   .bottom-nav* and .top-action* are moved by JS and gestures (R8, R9): no transition,
+   transform, filter, clip-path, opacity or z-index on them here. Pressed states keep the
+   legacy scale; only the relief changes, at once. */
+
 @layer skin.areas {
+  /* ─── Top actions: raised pills (desktop page header, Overview panel head) ─── */
+  [data-skin="neumorphic"] :where(.top-action) {
+    border-color: transparent;
+  }
+  [data-skin="neumorphic"] :where(.top-action):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* Secondary, and the two AI actions that wear it */
+  [data-skin="neumorphic"] :where(.top-action--secondary) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-raised-2);
+  }
+  [data-skin="neumorphic"] :where(.top-action--secondary):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+
+  /* Primary: the one brand-filled action every view shares */
+  [data-skin="neumorphic"] :where(.top-action--primary) {
+    border-color: transparent;
+    background: var(--neu-brand-face) border-box;
+    color: var(--paper);
+    box-shadow: var(--neu-brand-raised);
+  }
+  [data-skin="neumorphic"] :where(.top-action--primary):active {
+    background: var(--brand);
+    box-shadow: var(--neu-brand-pressed);
+  }
+  [data-skin="neumorphic"] :where(.top-action--primary.is-error) {
+    background: var(--error);
+  }
+
+  /* Disabled: flat, a hairline only. The legacy opacity stays (R9, see the report). */
+  [data-skin="neumorphic"] :where(.top-action):disabled,
+  [data-skin="neumorphic"] :where(.top-action--secondary):disabled,
+  [data-skin="neumorphic"] :where(.top-action--primary):disabled {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    box-shadow: var(--neu-disabled);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.top-action--secondary):hover:not(:disabled) {
+      color: var(--brand);
+    }
+    /* The AI hover of today is a warm glow: here it is the brand text alone, the relief
+       stays (a full ring would read as focus, D7). */
+    [data-skin="neumorphic"] :where(.top-action.ai-action):hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      color: var(--brand);
+      box-shadow: var(--neu-raised-2);
+    }
+    [data-skin="neumorphic"] :where(.top-action.ai-action):hover:active {
+      background: var(--neu-well);
+      box-shadow: var(--neu-pressed);
+    }
+    [data-skin="neumorphic"] :where(.top-action--primary):hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--brand-warm);
+      box-shadow: var(--neu-brand-raised);
+    }
+    [data-skin="neumorphic"] :where(.top-action--primary):hover:active {
+      background: var(--brand);
+      box-shadow: var(--neu-brand-pressed);
+    }
+    [data-skin="neumorphic"] :where(.top-action--primary.is-error):hover:not(:disabled) {
+      background: var(--error);
+    }
+  }
+
+  /* ─── Phone: the actions float over the grid, so float, opaque (R12) ─── */
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.top-actions .top-action--secondary) {
+      border-color: transparent;
+      background: var(--neu-ground);
+      color: var(--ink);
+      box-shadow: var(--neu-float-1);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    [data-skin="neumorphic"] :where(.top-actions .top-action--secondary):active {
+      background: var(--neu-well);
+      box-shadow: var(--neu-pressed);
+    }
+    [data-skin="neumorphic"] :where(.top-actions .top-action--primary) {
+      box-shadow: var(--neu-float-1);
+    }
+    [data-skin="neumorphic"] :where(.top-actions .top-action--primary):active {
+      box-shadow: var(--neu-brand-pressed);
+    }
+
+    /* ─── Gear: a raised round button on the page ─── */
+    [data-skin="neumorphic"] :where(.mobile-settings) {
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      color: var(--ink-soft);
+      box-shadow: var(--neu-raised-2);
+      transition: var(--neu-move);
+    }
+    [data-skin="neumorphic"] :where(.mobile-settings):active {
+      background: var(--neu-well);
+      box-shadow: var(--neu-pressed);
+    }
+    [data-skin="neumorphic"] :where(.mobile-settings):focus-visible {
+      outline: var(--neu-focus-outline);
+      outline-offset: 2px;
+    }
+
+    /* ─── Compact title bar: floats over the content ─── */
+    [data-skin="neumorphic"] :where(.mobile-compactbar)::before {
+      border-color: transparent;
+      background: var(--neu-ground);
+      box-shadow: var(--neu-float-1);
+    }
+
+    /* ─── Bottom nav: light and opaque; the pill is the recess that slides ─── */
+    [data-skin="neumorphic"] :where(.bottom-nav) {
+      border-color: transparent;
+      background: var(--neu-ground);
+      color: var(--ink);
+      box-shadow: var(--neu-float-1);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    /* width and transform are written inline by BottomNav: left alone. */
+    [data-skin="neumorphic"] :where(.bottom-nav__pill) {
+      background: var(--neu-well);
+      box-shadow: var(--neu-inset-1);
+    }
+    /* The lit lower bar of the chosen item, riding with the pill. */
+    [data-skin="neumorphic"] :where(.bottom-nav__pill)::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 18px;
+      height: 3px;
+      margin-left: -9px;
+      border-radius: 3px;
+      background: var(--neu-mark);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab) {
+      color: var(--ink-muted);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab)[aria-current="page"] {
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab):not([aria-current="page"]):active {
+      background: var(--neu-well);
+      box-shadow: var(--neu-pressed);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab):focus-visible {
+      outline: var(--neu-focus-outline);
+      outline-offset: -2px;
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__label) {
+      font-size: 10px;
+    }
+  }
+
+  @media (max-width: 860px) and (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.mobile-settings):hover {
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab):not([aria-current="page"]):hover {
+      color: var(--ink);
+    }
+  }
+
+  /* ─── T/P badge: its border fakes a cut-out, so it takes the ground's colour ─── */
+  [data-skin="neumorphic"] :where(.setup-trigger__badge) {
+    border-color: var(--neu-ground);
+    background: var(--ink-muted);
+    color: var(--neu-ground);
+  }
+  [data-skin="neumorphic"] :where(.setup-trigger__badge.is-warning) {
+    background: var(--error);
+  }
+  /* Inline in the Settings AI tab: nothing to cut out of. */
+  [data-skin="neumorphic"] :where(.settings-tab .setup-trigger__badge) {
+    border-color: transparent;
+  }
 }
 
 @layer skin.a11y {
+  @media (prefers-contrast: more) {
+    /* The recess is all shadow, and the shadows are gone: give the pill an edge. */
+    [data-skin="neumorphic"] :where(.bottom-nav__pill) {
+      box-shadow: var(--neu-pressed);
+    }
+    [data-skin="neumorphic"] :where(.top-action):disabled,
+    [data-skin="neumorphic"] :where(.top-action--secondary):disabled,
+    [data-skin="neumorphic"] :where(.top-action--primary):disabled {
+      box-shadow: var(--neu-disabled);
+    }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.top-action--secondary),
+    [data-skin="neumorphic"] :where(.top-action--primary),
+    [data-skin="neumorphic"] :where(.mobile-settings),
+    [data-skin="neumorphic"] :where(.bottom-nav) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where(.mobile-compactbar)::before {
+      border-color: CanvasText;
+    }
+    [data-skin="neumorphic"] :where(.top-action):disabled,
+    [data-skin="neumorphic"] :where(.top-action--secondary):disabled,
+    [data-skin="neumorphic"] :where(.top-action--primary):disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__pill) {
+      forced-color-adjust: none;
+      background: Highlight;
+      box-shadow: 0 0 transparent;   /* not repainted once the adjustment is off */
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__pill)::after {
+      forced-color-adjust: none;
+      background: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__tab)[aria-current="page"] {
+      forced-color-adjust: none;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.setup-trigger__badge) {
+      border-color: Canvas;
+    }
+  }
 }
