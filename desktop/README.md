@@ -358,8 +358,9 @@ cd src-tauri && cargo test       # config, secrets (keyring mock store), sidecar
 
 CI (`.github/workflows/desktop.yml`) runs `desktop-smoke` (prepare, then the
 packaged sidecar's `/api/health`) and `desktop-rust` (`cargo test`) on
-`macos-latest` and `windows-latest` for pull requests touching `desktop/`,
-`scripts/`, `shared/` or `package.json`.
+`macos-latest` and `windows-latest`. It only starts by hand
+(`gh workflow run desktop.yml --ref <branch>`); `npm run check:local` in the
+repo root runs the same steps on the current machine.
 
 ## Releases
 

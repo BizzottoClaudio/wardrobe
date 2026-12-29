@@ -3,15 +3,8 @@ name: Desktop
 # Builds the Node sidecar for both desktop targets, starts it headlessly and
 # checks /api/health (desktop-smoke), and runs the Rust tests of the Tauri
 # shell (desktop-rust). Release builds are Feature 05's release.yml.
+# Manual only, like ci.yml: `npm run check:local` runs the same steps locally.
 on:
-  pull_request:
-    paths:
-      - "desktop/**"
-      - "scripts/**"
-      - "shared/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/desktop.yml"
   workflow_dispatch:
 
 permissions:

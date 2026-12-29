@@ -6,6 +6,10 @@ This page covers everything an agent (Codex, Claude Code, or otherwise) needs to
 
 Everything must always be committed and pushed. Never end a task with uncommitted changes or unpushed commits: once the work is checked, commit it and push the branch without waiting to be asked. If you find leftover work from an earlier session, commit and push it too, or say explicitly why you did not. The repo is public, so never commit secrets, `.env` or anything under `data/`. This rule does not cover releases: a version tag still needs an explicit request.
 
+## Check locally before pushing
+
+GitHub Actions does not run on pushes or pull requests: `ci.yml` and `desktop.yml` start only by hand. Before pushing code to `main`, run `npm run check:local` (tests, web build, desktop tests, packaged sidecar smoke test, Rust tests; it needs `npm ci` in the root and in `desktop/`, plus a Rust toolchain). It runs four test files at a time because some archive tests have fixed time limits that a busy disk exceeds at the default parallelism. It covers only the current platform: for changes to file handling, paths, processes or the desktop app, also run it on the other one (macOS or Windows), or start the workflows with `gh workflow run ci.yml --ref <branch>` and `gh workflow run desktop.yml --ref <branch>`.
+
 ## Import with Codex
 
 This repo includes two Codex skills: one imports clothes and generates modeled item photos; the other styles complete outfits and generates a modeled lookbook.
