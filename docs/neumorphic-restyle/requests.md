@@ -109,3 +109,5 @@ Trovati durante l'onda 3, presenti anche nel Classic. Non si correggono in quest
 | N22 | `cheat-sheets.css` | Con zoom al 400% il piede dell'editor copre i comandi |
 | N22 | visore outfit | Il messaggio di errore tocca il titolo |
 | N23 | `styles.css:998` | L'animazione `item-in` dà a ogni card un proprio livello di composizione |
+| N25-A | `styles.css` | `.status` nei pannelli ha 70px di margine verticale: lascia grandi vuoti attorno al riquadro d'errore |
+| N25-A | visore delle ispirazioni (`styles.css` o `inspo.jsx`) | Il select della categoria tocca l'etichetta "Notes" |
