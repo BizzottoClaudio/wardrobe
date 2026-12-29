@@ -431,13 +431,13 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | ◆ Checkpoint A | N03–N08 | fatto | | approvato dall'utente il 2026-12-29 con i suoi capi: D6 rivista (card unica, `867e10e`), poi D14 (`a6d3bbb`). Le schermate in `docs/screenshots/neumorphic/checkpoint-a/` sono di prima di D6 (sinistra Classic, destra Soft). Allora: suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
 | Allineamento a `a1715c1` | A | fatto | | Unito `origin/feat/shadcn-migration` (My colours e Declutter come pulsanti accanto a "How do I look?", HotCards tolte, azioni del telefono nella riga del titolo, Tags più in alto nei dettagli, vetro scuro più opaco). Skin: regole `hot-card*` tolte da `wardrobe.css` e dalla mappa dei proprietari; su telefono le azioni ora poggiano sulla pagina come la rotella (`raised-2`, non più `float-1`); `surfaces.mjs` apre quiz e Declutter dai nuovi pulsanti. Le schermate del checkpoint A sono di prima |
 | Neumorfico predefinito (D14) | A | fatto | | `src/skin.js`, script in linea di `index.html` e `showcase.html`, `theme-color` e manifest a `#f2ebdf`. Il Classic con `?skin=default` o la scelta salvata `"default"`; il banco salva sempre la skin richiesta |
-| N09 Settings e procedura guidata | A | in corso | | figlio C, base `9ce1c96` |
+| N09 Settings e procedura guidata | A | fatto | b1c6898 | figlio C. Finestra Settings su `--neu-panel` anche su desktop (i pannelli di N10 ci poggiano); schede a pista incavata, provider con `selected-card` più "In use". Non visti: ultimo passo della procedura guidata, riavvio del server |
 | N10 Backup | A | in corso | | figlio A, base `9ce1c96` |
 | N11 Import e Mirror | A | in corso | | figlio D, base `9ce1c96` |
 | N12 Scheda del capo | A | in corso | | figlio B, base `9ce1c96` |
 | N13 Profilo colore | A | in corso | | figlio B, base `9ce1c96` |
 | N14 Overview e Pieces | A | in corso | | figlio A, base `9ce1c96` |
-| N15 Cheat sheet | A | in corso | | figlio C, base `9ce1c96` |
+| N15 Cheat sheet | A | fatto | 55642b4 | figlio C. Copertina: card rialzata con il foglio appoggiato, immagine esportata bianca. Simulati: righe di errore, barra di errore del render, editor disabilitato. Non visti: Beautify dal vivo, "Leave this cheat sheet?", raccolta in caricamento o in errore |
 | N16 Outfit e suggerimenti | A | in corso | | figlio D, base `9ce1c96` |
 | N17 Selettore capi e Inspo | A | in corso | | figlio E, base `9ce1c96` |
 | N18 "Add a way" e Declutter | A | in corso | | figlio E, base `9ce1c96` |

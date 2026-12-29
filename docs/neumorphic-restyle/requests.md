@@ -26,4 +26,8 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N04 | N03 / N20 | `.icon-button` ha `border: 0` (`styles.css:1202`): in `forced-colors` il `border-color: ButtonText` di N03 non si vede senza un `1px solid transparent` | aperta |
 | N08 | N20 / utente | `.top-action:disabled` ha `opacity: .45` nel CSS attuale e R9 vieta di toccarla: il disabilitato è più sbiadito del campionario. Permettere `opacity: 1` su `:disabled` di `.top-action*`, o togliere l'opacità da `styles.css` sotto la skin | aperta |
 | N08 | N20 (`styles.css`) | Le `transition` di `.top-action` e `.ai-action` includono `box-shadow` (contro R7); toglierlo cambierebbe anche l'aspetto attuale, da confermare con `compare-default` | aperta |
-| N08 | N09 | Badge T/P nella scheda AI di Settings da controllare contro il colore del pannello | aperta |
+| N08 | N09 | Badge T/P nella scheda AI di Settings da controllare contro il colore del pannello | chiusa da N09: leggibile in ogni modalità, nessuna modifica |
+| N15 | N17 (`piece-picker.css`) | Controllare la colonna di anteprima accanto a `.cheat-tray`: le miniature del vassoio ora sono piccoli incavi (`--neu-stage`) | aperta |
+| N15 | N20 (`tokens.css`) | Facoltativa: token per "foglio appoggiato su una superficie"; oggi composto da `--neu-shade`: `0 1px 3px`, `0 6px 16px` | aperta |
+| N15 | N20 (`cheat-sheets.css`), difetto attuale | Su telefono `.cheat-editor-panel` è più alto del suo riquadro (1112 px in 810 nel Classic), quindi `scrollIntoView` fa uscire la testata. Probabilmente le etichette `sr-only` assolute: provare `position: relative` su `.cheat-editor__left-pane` | aperta |
+| N09 | N20 (`onboarding.jsx`), difetto attuale | La procedura guidata non ha `focusTrap`: Tab esce verso la pagina dietro; Settings la trappola ce l'ha | aperta |
