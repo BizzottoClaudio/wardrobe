@@ -357,7 +357,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N01 Fondazione | – | fatto | 3487859 | `compare-default` 1498277 contro il ramo: 101 superfici su 101 identiche (stile, DOM, riquadri). Il ramo va servito da un worktree pulito: la cartella principale ha un `.env` che cambia Settings |
 | N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
 | N03 Comandi e foto | N01, N02 | fatto | 67a3b3d | Non visti dal vivo: selettore a due reale (serve Gemini o quiz finito), composer col ritaglio, `aria-invalid` reale. RICHIESTE in `neumorphic-restyle/requests.md` |
-| N04 Pannelli | N01, N02 | in corso | | |
+| N04 Pannelli | N01, N02 | fatto | de5b843 | Chiusura con lo stile di N03 da vedere a ramo unito. Finché N16 non azzera, un outfit senza capi mostra la pedana incavata |
 | N05 Componenti `ui/` | N01, N02 | fatto | c05ecba | Non visti nell'app: Alert di errore, barra di trasferimento, tooltip della sidebar compressa |
 | N06 Wardrobe | N01, N02 | fatto | 836ec21 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
 | N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |

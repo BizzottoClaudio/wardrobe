@@ -19,3 +19,8 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N05 | N20 (JSX) | Facoltativa: `aria-busy="true"` sui pulsanti in attesa, per tenerli rialzati invece che disabilitati; il CSS ha già il gancio | aperta |
 | N05 | N20 (`tokens.css`) | Facoltativa: `--neu-knob` per pomello dell'interruttore e radio scelto, oggi composti da `--neu-shade-deep` e `--neu-shade` | aperta |
 | N05 | Checkpoint A (utente) | In `forced-colors` ogni pulsante non-link ha un bordo `ButtonText`, anche i fantasma (es. apertura della sidebar). Toglierlo sui fantasma è una riga | aperta |
+| N04 | N16 (`outfits.css`) | Ridichiarare l'azzeramento di `.outfit-card-art .outfit-stack` e `.outfit-viewer-art .outfit-stack`: bordo trasparente, `background: none`, `box-shadow: 0 0 transparent`. Finché manca, un outfit senza capi mostra la pedana incavata dentro la card | aperta |
+| N04 | N16 (`suggestions.css`) | Verificare `.deck-card-stack` / `.deck-card-scroll .outfit-stack`: oggi pedana incavata, azzerare se la carta stessa fa da pedana | aperta |
+| N04 | N17 | Decidere se l'anteprima a pila del selettore tiene la pedana incavata | aperta |
+| N04 | N20 (`tokens.css`) | Se il pannello deve seguire `--neu-panel` invece di `--paper-warm`, rimappare `--paper-warm` nei token (la dissolvenza dell'hero segue); mai `background` su `.viewer` | aperta |
+| N04 | N03 / N20 | `.icon-button` ha `border: 0` (`styles.css:1202`): in `forced-colors` il `border-color: ButtonText` di N03 non si vede senza un `1px solid transparent` | aperta |
