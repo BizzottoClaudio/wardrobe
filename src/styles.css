@@ -81,7 +81,7 @@
      content use this radius and get their richness from refraction (see
      useGlassSurface) rather than from more blur. */
   --glass-blur-chrome: blur(10px);
-  --glass-dark: rgba(30, 26, 22, .32);
+  --glass-dark: rgba(30, 26, 22, .74);
   /* The opaque equivalent, for prefers-reduced-transparency. Each surface must
      fall back in its own register: a dark bar dropping to the light
      --paper-raised keeps its shape and loses its labels. */
@@ -89,7 +89,7 @@
   --glass-dark-border: rgba(255, 255, 255, .20);
   --glass-dark-edge: inset 0 1px 0 rgba(255, 255, 255, .22);
   --glass-dark-ink: #f7f2e9;
-  --glass-dark-muted: rgba(247, 242, 233, .56);
+  --glass-dark-muted: rgba(247, 242, 233, .78);
 
   /* ─── Elevation ──────────────────────────────────────────────────────────
      Warm-toned shadows; a cool grey shadow on cream reads as dirt. */
