@@ -16,7 +16,8 @@ const devices = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
 };
 const btn = (p, name, exact = true) => p.getByRole("button", { name, exact }).filter({ visible: true }).first();
-const tab = (p, name) => p.getByRole("tab", { name, exact: true }).filter({ visible: true }).first();
+// Overview's sections: sub-entries of the desktop sidebar, tabs on a phone (and in older commits).
+const tab = (p, name) => p.getByRole("tab", { name, exact: true }).or(p.locator("[data-slot=sidebar-menu-sub-button]", { hasText: name })).filter({ visible: true }).first();
 const settle = (p, ms = 1200) => p.waitForTimeout(ms);
 async function open(p, url, view) {
   await p.goto(url, { waitUntil: "networkidle" });
@@ -36,8 +37,8 @@ const surfaces = [
   ["item-viewer", async (p) => { await open(p, DEMO); await p.locator(".gallery-item").filter({ visible: true }).first().click(); await settle(p, 1800); }],
   ["item-viewer-more-actions", async (p) => { await open(p, DEMO); await p.locator(".gallery-item").filter({ visible: true }).first().click(); await settle(p, 1800); await p.locator("[role=dialog] button[aria-label='More actions']").filter({ visible: true }).first().click(); await settle(p, 800); }],
   ["item-viewer-add-variant", async (p) => { await open(p, DEMO); await p.locator(".gallery-item").filter({ visible: true }).first().click(); await settle(p, 1800); await btn(p, "Add a way to wear it").click(); await settle(p); }],
-  ["color-quiz", async (p) => { await open(p, DEMO); await p.locator(".hot-card", { hasText: "colours" }).filter({ visible: true }).first().click(); await settle(p, 1800); }],
-  ["declutter", async (p) => { await open(p, DEMO); await p.locator(".hot-card", { hasText: "Declutter" }).filter({ visible: true }).first().evaluate((el) => el.click()); await settle(p, 1800); }],
+  ["color-quiz", async (p) => { await open(p, DEMO); await p.locator('.top-action[title*="colours"], .top-action[title^="Your palette"]').filter({ visible: true }).first().click(); await settle(p, 1800); }],
+  ["declutter", async (p) => { await open(p, DEMO); await p.locator(".top-action", { hasText: "Declutter" }).filter({ visible: true }).first().evaluate((el) => el.click()); await settle(p, 1800); }],
   ["import-setup-required", async (p) => { await open(p, DEMO); await btn(p, "Open setup instructions").click(); await settle(p, 1500); }],
   ["mirror", async (p) => { await open(p, DEMO); await btn(p, "How do I look?").click(); await settle(p, 1500); }],
   ["overview-outfits", async (p) => open(p, DEMO, "Overview")],

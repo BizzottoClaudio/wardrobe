@@ -1,0 +1,322 @@
+/* N17 · Piece picker (outfits and cheat sheets): search, filter chips, garment cards,
+   variant thumbnails, side panel and phone tray. Inventory: overview §5.
+
+   .piece-picker__art is its own copy of the garment card, so it gets the card of
+   wardrobe.css: one raised face, no stage inside (D6). The columns are 14px apart (10 on a
+   phone), so as in overview.css the frame carries --neu-raised-1, --neu-raised-2 on hover;
+   the garment has one drop-shadow.
+
+   The stacked preview (.outfit-stack in __preview) keeps the recessed stage that
+   shared-panel.css gives it: it is not pressed, it holds the result, and beside a grid
+   of raised cards the recess tells the two apart. Nothing to write here.
+
+   The phone's square corners are an !important of piece-picker.css (R15): left alone. */
+@layer skin.areas {
+  /* ─── Search: a field ────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.piece-picker__search) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__search)::placeholder { color: var(--ink-muted); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__search):hover:not(:focus) { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__search):focus { border-color: var(--neu-mark); }
+  [data-skin="neumorphic"] :where(.piece-picker__search):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* The browser's clear button is blue. Overview draws its own X and hides it; here it is the
+     only one, so it stays and gets that same X in the muted ink. */
+  [data-skin="neumorphic"] :where(.piece-picker__search)::-webkit-search-cancel-button {
+    appearance: none;
+    width: 17px;
+    height: 17px;
+    margin-left: 8px;
+    background: var(--ink-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='currentColor' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l10 10M13.5 3.5l-10 10'/%3E%3C/svg%3E") center / contain no-repeat;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__search)::-webkit-search-cancel-button:hover { background: var(--brand); }
+  }
+
+  /* ─── Category and tag chips ─────────────────────────────────────────────── */
+  /* The rows scroll and had no padding: room for the focus outline and the lit lip,
+     given back by negative margins. Vertically the padding stops at the gap between
+     the rows (10px, 8px on a phone): more would lay one row's box over the other's
+     chips and take their clicks. */
+  [data-skin="neumorphic"] :where(.piece-picker__chips) {
+    margin: -10px -14px;
+    padding: 10px 14px;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__grid-pane) { scroll-padding: 14px; }
+
+  /* Rest: flat (D8), the grid stays the subject. */
+  [data-skin="neumorphic"] :where(.piece-picker__chip) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__chip:not(.is-active)):hover {
+      border-color: transparent;
+      background: var(--neu-well);
+      color: var(--ink-soft);
+    }
+  }
+  /* Selected: sunk, brand text, heavier, lit lower edge (D7). */
+  [data-skin="neumorphic"] :where(.piece-picker__chip.is-active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__chip.is-active .piece-picker__chip-count) { opacity: 1; }
+  [data-skin="neumorphic"] :where(.piece-picker__chip):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__chip):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Garment card ───────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.piece-picker__art) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__card:not(.is-blocked) .piece-picker__card-button):hover :where(.piece-picker__art) {
+      transform: translateY(-3px);
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      box-shadow: var(--neu-raised-2);
+    }
+  }
+  /* Selected: the filled tick below, and a brand rim on the card. A real border, its extra
+     pixel taken from the padding, keeps the card within the N06 shadow limit. */
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__art) {
+    border-width: 2px;
+    border-color: var(--neu-mark);
+    padding: calc(var(--item-pad) - 1px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__card-button):hover :where(.piece-picker__art) {
+      border-color: var(--neu-mark);
+    }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__card-button):focus-visible :where(.piece-picker__art) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+  /* Pressed: the card gives way, it does not become a hole. */
+  [data-skin="neumorphic"] :where(.piece-picker__card:not(.is-blocked) .piece-picker__card-button):active :where(.piece-picker__art) {
+    transform: scale(.97);
+    box-shadow: var(--neu-raised-1);
+  }
+
+  /* The tick is a round checkbox: an edge and the well, then brand. Flat, like Overview's:
+     an inset on every card would break the N06 limit. */
+  [data-skin="neumorphic"] :where(.piece-picker__check) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: 0 0 transparent;
+    color: transparent;
+    transition: var(--neu-move);
+  }
+  /* 9px less the extra pixel of the rim, or the tick would jump on selection. */
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__check) {
+    top: 8px;
+    left: 8px;
+    border-color: transparent;
+    background: var(--neu-brand-face) border-box;
+    box-shadow: 0 0 transparent;
+    color: var(--paper);
+  }
+
+  /* Blocked: flat with a hairline. Only the picture fades, so the name stays
+     readable and the focus outline keeps its full strength. */
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__art) {
+    background: transparent;
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+    filter: none;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__art img) {
+    opacity: .32;
+    filter: grayscale(1);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__check) {
+    border-color: var(--line);
+    background: transparent;
+    box-shadow: 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__label) {
+    opacity: 1;
+    filter: none;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name),
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) {
+    color: var(--neu-ink-disabled);
+  }
+
+  /* ─── Variant thumbnails ─────────────────────────────────────────────────── */
+  /* This row clips too. Nothing in it is raised, so 6px holds the outline, and the
+     neighbouring card is only 14px away (10 on a phone). */
+  [data-skin="neumorphic"] :where(.piece-picker__variants) {
+    margin: -6px;
+    padding: 6px;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__variants button) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__variants button:not(.is-active)):hover { background: var(--neu-well); }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__variants button.is-active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+    color: var(--brand);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__variants button.is-active .piece-picker__variant-pending) {
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__variants button):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.94);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__variants button):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Notices: information, flat. Same tint as .outfit-outdated (outfits.css), which
+     says the same thing on the outfit; today's soft brand edge stays. ─────── */
+  [data-skin="neumorphic"] :where(.piece-picker__notice) {
+    background: color-mix(in srgb, var(--brand-warm) 7%, var(--neu-panel));
+  }
+
+  /* ─── Phone tray: a flat sheet, its handle a flat row ────────────────────── */
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):active { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -2px;
+    border-radius: var(--r-sm);
+  }
+
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.piece-picker__chips) {
+      margin: -8px -16px;
+      padding: 8px 16px;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__variants) {
+      margin: -5px;
+      padding: 5px;
+    }
+  }
+}
+
+@layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.piece-picker__card-button):hover :where(.piece-picker__art),
+    [data-skin="neumorphic"] :where(.piece-picker__card-button):active :where(.piece-picker__art),
+    [data-skin="neumorphic"] :where(.piece-picker__chip):active,
+    [data-skin="neumorphic"] :where(.piece-picker__variants button):active {
+      transform: none;
+    }
+  }
+
+  /* More contrast: the tokens turn relief into edges; secondary text gets darker ink, and
+     the flat chips a boundary (the chosen one has the ring of --neu-selected). */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.piece-picker__type),
+    [data-skin="neumorphic"] :where(.piece-picker__count),
+    [data-skin="neumorphic"] :where(.piece-picker__chip:not(.is-active)) {
+      color: var(--ink-soft);
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__chip:not(.is-active)) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) { color: var(--neu-ink-disabled); }
+    [data-skin="neumorphic"] :where(.piece-picker__notice) { border-color: var(--neu-edge); }
+  }
+
+  /* Forced colours: no shadow survives, real borders carry the shapes. */
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.piece-picker__art) { border-color: CanvasText; }
+    /* The card keeps its ground: a white garment must not land on white Canvas. */
+    [data-skin="neumorphic"] :where(.piece-picker__art)::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      forced-color-adjust: none;
+      background: var(--neu-well);
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__check) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.piece-picker__search)::-webkit-search-cancel-button { forced-color-adjust: none; background: CanvasText; }
+    /* An empty tick hides by being transparent, which forced colours repaint. */
+    [data-skin="neumorphic"] :where(.piece-picker__card:not(.is-selected) .piece-picker__check svg) { visibility: hidden; }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__art) {
+      border-color: Highlight;
+      outline: 3px solid Highlight;
+      outline-offset: 1px;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__card-button):focus-visible :where(.piece-picker__art) {
+      outline: 3px solid CanvasText;
+      outline-offset: 4px;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-selected .piece-picker__check) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__art),
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__check) { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name),
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) { color: GrayText; }
+    [data-skin="neumorphic"] :where(.piece-picker__search),
+    [data-skin="neumorphic"] :where(.piece-picker__chip),
+    [data-skin="neumorphic"] :where(.piece-picker__variants button) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.piece-picker__search):focus { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.piece-picker__chip.is-active) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      box-shadow: 0 0 transparent;
+      color: HighlightText;
+    }
+    /* Thumbnails keep their ground too: a black coat must not land on black. */
+    [data-skin="neumorphic"] :where(.piece-picker__variants button:has(img)) {
+      forced-color-adjust: none;
+      background: var(--neu-well);
+      box-shadow: 0 0 transparent;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__variants button.is-active) {
+      border: 3px solid Highlight;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__search):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__chip):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__variants button):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):focus-visible { outline-color: Highlight; }
+  }
+}

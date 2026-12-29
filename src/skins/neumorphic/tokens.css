@@ -1,0 +1,157 @@
+/* Neumorphic skin: UNLAYERED on purpose. The shadcn :root in src/index.css is outside
+   every layer, so a layered token could not override it. */
+:root[data-skin="neumorphic"] {
+  /* Surfaces: colours the app already paints today, nothing new. */
+  --neu-ground: #f2ebdf;        /* today's --sidebar; also the face of raised objects */
+  --neu-panel: #f7f2e9;         /* today's --paper-warm: popover, dialog, sheet */
+  --neu-well: #eee7d9;          /* today's --surface-stage: bottom of every recess */
+  /* Light and shade (derived) */
+  --neu-light: rgba(255, 255, 255, .92);
+  --neu-shade: rgba(60, 47, 33, .19);
+  --neu-shade-deep: rgba(60, 47, 33, .24);
+  --neu-rim: #fdfaf5;           /* lit edge, always drawn OUTSIDE: inside a 1px border it doubles the line */
+  /* Faces. Raised things are never one flat colour: dark at the top left, light at the
+     bottom right. Always `background:`, never `background-color:`. Recesses stay flat. */
+  --neu-face: linear-gradient(145deg, var(--neu-well), var(--neu-panel));
+  --neu-brand-face: linear-gradient(145deg, var(--brand), var(--brand-warm));
+  --neu-brand-fill: linear-gradient(90deg, var(--brand-warm), var(--brand));   /* slider, progress */
+  /* Information carriers */
+  --neu-edge: #888178;          /* 25% --line + 75% --ink-muted: boundary >= 3:1 */
+  --neu-mark: var(--brand-warm);
+  --neu-ink-disabled: #989187;  /* 40% --line + 60% --ink-muted */
+  --neu-checker-tone: rgba(46, 42, 38, .045);   /* today's --wash-1: the skin lightens --wash-1, the checkerboard keeps it */
+  /* "Transparent here" checkerboard of the import cleanup: information, same tones as Classic (R16).
+     With background-position 0 0, 0 7px, 7px -7px, -7px 0 and background-size 14px 14px. */
+  --neu-checker: linear-gradient(45deg, var(--neu-checker-tone) 25%, transparent 25%), linear-gradient(-45deg, var(--neu-checker-tone) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--neu-checker-tone) 75%), linear-gradient(-45deg, transparent 75%, var(--neu-checker-tone) 75%);
+
+  /* Raised, lit from the top left. Reach = offset + blur: 6, 14, 28px (phone: 6, 10, 22px). */
+  --neu-raised-1: -1px -1px 1px var(--neu-rim), -1px -1px 3px var(--neu-light), 2px 2px 4px var(--neu-shade);
+  --neu-raised-2: -1px -1px 1px var(--neu-rim), -4px -4px 9px var(--neu-light), 4px 4px 10px var(--neu-shade);
+  --neu-raised-3: -1px -1px 1px var(--neu-rim), -7px -7px 16px var(--neu-light), 9px 9px 19px var(--neu-shade);
+  /* Inset, pressed, flat. The last layer is the lip: light caught by the lower right edge. */
+  --neu-inset-1: inset 1px 2px 4px var(--neu-shade), inset -1px -1px 3px var(--neu-light), 1px 1px 2px var(--neu-light);
+  --neu-inset-2: inset 3px 3px 7px var(--neu-shade), inset -2px -2px 6px var(--neu-light), 1px 1px 2px var(--neu-light);
+  --neu-pressed: inset 2px 2px 5px var(--neu-shade-deep), inset -2px -2px 4px var(--neu-light), 1px 1px 2px var(--neu-light);
+  --neu-flat: inset 0 0 0 1px var(--line);
+  /* States */
+  --neu-selected: inset 0 -2px 0 var(--neu-mark), inset 2px 2px 5px var(--neu-shade-deep), 1px 1px 2px var(--neu-light);   /* a lit lower edge: a full ring means focus */
+  --neu-selected-card: inset 0 0 0 2px var(--neu-mark), inset 2px 2px 6px var(--neu-shade);                             /* large surfaces, plus a tick */
+  --neu-disabled: inset 0 0 0 1px var(--line);
+  --neu-focus-outline: 2px solid var(--neu-mark);   /* with outline-offset: 2px */
+  --neu-focus-ring: 0 0 0 2px var(--neu-ground), 0 0 0 4px var(--neu-mark);
+  /* Brand-filled button */
+  --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -4px -4px 9px var(--neu-light), 4px 4px 10px rgba(70, 28, 24, .36);
+  --neu-brand-flat: inset 1px 1px 2px rgba(255, 226, 212, .34);   /* D20: brand inside a raised card, no outer relief */
+  --neu-brand-pressed: inset 2px 3px 7px rgba(38, 12, 10, .6), inset -1px -1px 3px rgba(255, 226, 212, .2);
+  --neu-brand-glow: inset 0 1px 1px rgba(255, 226, 212, .3), 0 0 5px rgba(140, 68, 54, .4);   /* the coloured part of a track */
+  /* Floating: the dark half only, plus the rim. A white glow on a scrim or a photo is a halo.
+     float-0 is the short one, within 16px: clipped composers, small pills on a card. */
+  --neu-float-0: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade);
+  --neu-float-1: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 6px rgba(60, 47, 33, .1), 0 14px 30px rgba(60, 47, 33, .2);
+  --neu-float-2: 0 0 0 2px var(--neu-rim), 0 8px 16px rgba(60, 47, 33, .12), 0 32px 72px rgba(60, 47, 33, .3);
+  /* Garment stage: one inset layer, repeated hundreds of times. */
+  --neu-stage: inset 2px 2px 6px var(--neu-shade);
+  /* Motion: never box-shadow. */
+  --neu-move: transform var(--dur-press) var(--ease-out), opacity var(--dur-pop) var(--ease-out), background-color var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out);
+
+  /* Existing app tokens, remapped */
+  --error: #b42318;             /* D15: a red of its own, colder than the brand (5.5:1 on the ground) */
+  --paper: var(--neu-ground);
+  --paper-raised: var(--neu-ground);
+  --wash-1: rgba(46, 42, 38, .025);
+  --wash-2: rgba(46, 42, 38, .06);
+  --shadow-xs: var(--neu-raised-1);
+  --shadow-sm: var(--neu-raised-2);
+  --shadow-md: var(--neu-raised-3);
+  --shadow-lg: var(--neu-float-1);
+  --shadow-xl: var(--neu-float-2);
+  --shadow-2xl: var(--neu-float-2);
+  --shadow-contact: drop-shadow(0 4px 6px rgba(60, 47, 33, .24));
+  --shadow-contact-lift: drop-shadow(0 12px 14px rgba(60, 47, 33, .22));
+  --ring-focus: var(--neu-focus-ring);
+  --glass-card: var(--neu-ground);
+  --glass-card-hover: var(--neu-ground);
+  --glass-chrome: var(--neu-ground);
+  --glass-blur: none;
+  --glass-blur-panel: none;
+  --glass-blur-sm: none;
+  --glass-blur-chrome: none;
+  --glass-edge: inset 0 0 0 0 transparent;
+  --glass-border: transparent;
+  --glass-border-hover: transparent;
+  --glass-dark: var(--neu-ground);
+  --glass-dark-solid: var(--neu-ground);
+  --glass-dark-border: var(--line);
+  --glass-dark-edge: inset 0 0 0 0 transparent;
+  --glass-dark-ink: var(--ink);
+  --glass-dark-muted: var(--ink-muted);
+  /* shadcn variables, remapped */
+  --popover: var(--neu-panel);
+  --muted: var(--neu-well);
+  --input: var(--neu-well);
+  --sidebar: var(--neu-ground);
+}
+
+/* Phone: cards sit 10-14px apart, longer shadows would touch. One layer less, too. */
+@media (max-width: 860px) {
+  :root[data-skin="neumorphic"] {
+    --neu-raised-2: -3px -3px 7px var(--neu-light), 3px 3px 7px var(--neu-shade);
+    --neu-raised-3: -6px -6px 14px var(--neu-light), 7px 7px 15px var(--neu-shade);
+    --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -3px -3px 7px var(--neu-light), 3px 3px 7px rgba(70, 28, 24, .36);
+  }
+}
+
+/* Fallbacks */
+@media (prefers-contrast: more) {
+  :root[data-skin="neumorphic"] {
+    --neu-light: transparent;
+    --neu-shade: transparent;
+    --neu-shade-deep: transparent;
+    --neu-rim: transparent;
+    --neu-face: var(--neu-ground);
+    --neu-brand-face: var(--brand);
+    --neu-brand-fill: var(--brand);
+    --neu-brand-glow: 0 0 transparent;
+    --neu-edge: var(--ink-soft);
+    --neu-mark: var(--brand);
+    --neu-ink-disabled: #6d675f;   /* today's --ink-muted: 4.7:1, clearly lighter than enabled ink (13:1) */
+    --ink-muted: #4d4741;
+    --line: #6d675f;
+    --neu-raised-1: 0 0 0 1px var(--neu-edge);
+    --neu-raised-2: 0 0 0 1px var(--neu-edge);
+    --neu-raised-3: 0 0 0 1px var(--neu-edge);
+    --neu-pressed: inset 0 0 0 2px var(--neu-edge);
+    --neu-selected: inset 0 0 0 3px var(--neu-mark);
+    --neu-selected-card: inset 0 0 0 3px var(--neu-mark);
+    --neu-brand-raised: 0 0 0 1px var(--ink);
+    --neu-brand-flat: 0 0 0 1px var(--ink);
+    --neu-brand-pressed: inset 0 0 0 3px var(--ink);
+    --neu-float-0: 0 0 0 2px var(--ink-soft);
+    --neu-float-1: 0 0 0 2px var(--ink-soft);
+    --neu-float-2: 0 0 0 2px var(--ink-soft);
+    --neu-stage: inset 0 0 0 1px var(--neu-edge);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-skin="neumorphic"] {
+    --neu-light: #fffdfa;
+    --neu-shade: #d0c9bc;
+    --neu-shade-deep: #c7bfb3;
+    --wash-1: #ede6da;
+    --wash-2: #e7e0d4;
+    --scrim: rgba(38, 32, 26, .62);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="neumorphic"] {
+    --neu-move: opacity var(--dur-pop) var(--ease-out);
+  }
+}
+/* Forced colours repaint background-color but keep gradients: drop them here. */
+@media (forced-colors: active) {
+  :root[data-skin="neumorphic"] {
+    --neu-face: transparent;
+    --neu-brand-face: transparent;
+    --neu-brand-fill: Highlight;
+  }
+}

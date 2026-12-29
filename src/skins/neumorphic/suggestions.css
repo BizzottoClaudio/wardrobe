@@ -1,0 +1,222 @@
+/* N16 · Suggestions: the memo, the occasions, the deck of cards and its two answers.
+
+   useDeckGesture writes transform, opacity and is-dragging on .deck-card and the opacity of
+   the stamps (R8, R9): only faces, edges and shadows change here. The cards lie on each
+   other, so every face below is opaque, in every mode. */
+@layer skin.areas {
+  /* ─── Panel ──────────────────────────────────────────────────────────────── */
+  /* The same colour at 99.9%. Chrome takes a panel it knows to be opaque for a full
+     rectangle: once the deck is in a sheet that scrolls (zoom, short windows) it skips the
+     page behind the rounded corners and leaves them unpainted. */
+  [data-skin="neumorphic"] :where(.suggestion-panel) {
+    background: color-mix(in srgb, var(--paper-warm) 99.9%, transparent);
+  }
+  /* The close disc is raised: what comes under the title starts clear of it. */
+  [data-skin="neumorphic"] :where(.suggestion-body) { padding-top: 24px; }
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.suggestion-body) { padding-top: 28px; }
+  }
+
+  /* What the board says: read, not pressed. A shallow recess. */
+  [data-skin="neumorphic"] :where(.style-memo) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+
+  /* ─── Occasions: pills, flat until chosen (D7, D8) ───────────────────────── */
+  /* The row scrolls, so it clips: room on every side for the focus outline and the recess,
+     given back by negative margins (R11). */
+  [data-skin="neumorphic"] :where(.occasion-picker) {
+    margin: -14px;
+    padding: 14px;
+  }
+  [data-skin="neumorphic"] :where(.occasion-picker button) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.occasion-picker button:not(.active)):hover {
+      background: var(--neu-well);
+      color: var(--ink-soft);
+    }
+  }
+  [data-skin="neumorphic"] :where(.occasion-picker button.active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where(.occasion-picker button):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.occasion-picker button):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Deck ───────────────────────────────────────────────────────────────── */
+  /* The cards underneath: opaque and barely raised, enough to show that a pile is there. */
+  [data-skin="neumorphic"] :where(.deck-card) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+  }
+  [data-skin="neumorphic"] :where(.deck-card[data-depth="0"]) { box-shadow: var(--neu-raised-2); }
+  /* In the hand or on its way out it is over the others, not on the sheet: it floats (R12). */
+  [data-skin="neumorphic"] :where(.deck-card.is-dragging),
+  [data-skin="neumorphic"] :where(.deck-card.is-leaving) { box-shadow: var(--neu-float-1); }
+
+  /* The card is the surface (D6): the look stands on it, no stage inside. */
+  [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) {
+    border-color: transparent;
+    background: none;
+    box-shadow: 0 0 transparent;
+  }
+
+  /* Text longer than the card scrolls, and takes the focus from the keyboard. The card clips:
+     the outline stays inside. */
+  [data-skin="neumorphic"] :where(.deck-card-scroll):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -3px;
+  }
+
+  /* The verdict under the thumb lies on the garments: solid. */
+  [data-skin="neumorphic"] :where(.deck-stamp--pass) {
+    background: var(--neu-well);
+    box-shadow: 0 0 0 1px var(--neu-edge);
+  }
+
+  /* ─── ✕ and ♥ ────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.deck-action) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-raised-2);
+    transition: transform 240ms var(--ease-spring), background-color var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out);
+  }
+  [data-skin="neumorphic"] :where(.deck-action--like) {
+    background: var(--neu-brand-face) border-box;
+    color: var(--paper);
+    box-shadow: var(--neu-brand-raised);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.deck-action--pass):hover:not(:disabled) {
+      border-color: transparent;
+      color: var(--brand);
+      box-shadow: var(--neu-raised-2);
+    }
+    [data-skin="neumorphic"] :where(.deck-action--like):hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--brand-warm);
+    }
+  }
+  [data-skin="neumorphic"] :where(.deck-action):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.94);
+  }
+  [data-skin="neumorphic"] :where(.deck-action--like):active:not(:disabled) {
+    background: var(--brand);
+    box-shadow: var(--neu-brand-pressed);
+  }
+  [data-skin="neumorphic"] :where(.deck-action):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+  [data-skin="neumorphic"] :where(.deck-action):disabled {
+    background: var(--neu-panel);
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+  }
+
+  /* ─── Undo: floats over the bottom of the deck. Its transform centres it ─── */
+  [data-skin="neumorphic"] :where(.deck-undo) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.deck-undo):hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.deck-undo):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.deck-undo):focus-visible {
+    border-radius: var(--r-full);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Empty, waiting, done: flat. The dashes are for drop areas and "Add" ─── */
+  [data-skin="neumorphic"] :where(.deck-placeholder) { border-color: transparent; }
+}
+
+@layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.occasion-picker button):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.deck-action):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.deck-action--like):hover:not(:disabled) {
+      transform: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.style-memo),
+    [data-skin="neumorphic"] :where(.deck-card) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.occasion-picker button:not(.active)) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.style-memo),
+    [data-skin="neumorphic"] :where(.deck-card-notes),
+    [data-skin="neumorphic"] :where(.occasion-picker button:not(.active)) { color: var(--ink-soft); }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.style-memo) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.occasion-picker button) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.occasion-picker button.active) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: 0 0 transparent;
+    }
+    [data-skin="neumorphic"] :where(.occasion-picker button):focus-visible { outline-color: Highlight; }
+    /* --neu-face turns transparent here, and a clear card shows the one below. */
+    [data-skin="neumorphic"] :where(.deck-card) {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) {
+      forced-color-adjust: none;
+      border-color: transparent;
+      background: var(--neu-well);
+    }
+    [data-skin="neumorphic"] :where(.deck-stamp) { border: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.deck-action),
+    [data-skin="neumorphic"] :where(.deck-undo) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.deck-action--like) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: 0 0 transparent;
+    }
+    [data-skin="neumorphic"] :where(.deck-action):disabled {
+      border-color: GrayText;
+      background: Canvas;
+      color: GrayText;
+    }
+    [data-skin="neumorphic"] :where(.deck-card-scroll):focus-visible,
+    [data-skin="neumorphic"] :where(.deck-action):focus-visible,
+    [data-skin="neumorphic"] :where(.deck-undo):focus-visible { outline-color: Highlight; }
+  }
+}

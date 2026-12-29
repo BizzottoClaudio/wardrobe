@@ -1,0 +1,208 @@
+/* N16 · Outfits: the outfit card, its sheet, "Wore it", the nudge banner.
+   (The bare .outfit-stack at rest and the .viewer shell are in shared-panel.css.)
+
+   The card is one raised card, like a garment's (D6): the flat-lay stands straight on its
+   face, a model photo sits flat inside a 7px paper frame. .outfit-card-solo-piece holds its
+   opacity and transform with !important in the legacy file (R15): never touched here. */
+@layer skin.areas {
+  /* ─── Card ───────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.outfit-card-art) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    /* Relief changes at once; only the lift and the press move. */
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.outfit-card-hero) {
+    box-sizing: border-box;
+    padding: 7px;
+  }
+  [data-skin="neumorphic"] :where(.outfit-card-hero img) { border-radius: var(--r-md); }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.outfit-card):hover :where(.outfit-card-art) {
+      transform: translateY(-3px);
+      box-shadow: var(--neu-raised-3);
+    }
+  }
+  [data-skin="neumorphic"] :where(.outfit-card):focus-visible :where(.outfit-card-art) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+    box-shadow: var(--neu-raised-3);
+  }
+  [data-skin="neumorphic"] :where(.outfit-card):active :where(.outfit-card-art) {
+    transform: scale(.97);
+    box-shadow: var(--neu-raised-2);
+  }
+
+  /* The card and the sheet's stage are the surface already: a stack inside is bare. */
+  [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+  [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) {
+    border-color: transparent;
+    background: none;
+    box-shadow: 0 0 transparent;
+  }
+
+  /* "Generating model photo…": a solid band, no glass (D9). */
+  [data-skin="neumorphic"] :where(.outfit-card-processing) {
+    border-top: 1px solid var(--line);
+    background: var(--neu-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* ─── "Wore it": over the art or a photo, so a solid face that floats (R12) ─── */
+  /* Its opacity and transform are the hover reveal: left alone, but for the press. */
+  [data-skin="neumorphic"] :where(.outfit-worn-btn) {
+    border: 1px solid transparent;
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    /* The short float: --neu-float-1 reaches 44px, half a phone card. */
+    box-shadow: var(--neu-float-0);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.outfit-worn-btn):hover:not(:disabled) {
+      background: var(--neu-panel);
+      color: var(--brand);
+    }
+  }
+  [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.outfit-worn-btn):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* Not ready yet (the wear log is still loading). */
+  [data-skin="neumorphic"] :where(.outfit-worn-btn):disabled {
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    cursor: default;
+  }
+  /* Worn today: sunk, brand, heavier, with its filled tick. Written after :disabled, which
+     it always carries as well. */
+  [data-skin="neumorphic"] :where(.outfit-worn-btn.is-worn),
+  [data-skin="neumorphic"] :where(.outfit-worn-btn.is-worn):disabled {
+    background: var(--neu-well);
+    color: var(--brand);
+    font-weight: 600;
+    box-shadow: var(--neu-selected);
+  }
+
+  /* ─── Sheet ──────────────────────────────────────────────────────────────── */
+  /* The flat-lay's stage: recessed in the panel, on the tone a white garment needs. */
+  [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+  /* The pieces are shown, not pressed: small recesses. */
+  [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  [data-skin="neumorphic"] :where(.outfit-style-tag) {
+    background: var(--neu-well);
+    color: var(--ink-soft);
+  }
+  [data-skin="neumorphic"] :where(.outfit-outdated) {
+    background: color-mix(in srgb, var(--brand-warm) 7%, var(--neu-panel));
+  }
+
+  /* ─── Nudge ──────────────────────────────────────────────────────────────── */
+  /* Information with one action in it: flat, so the raised button is the thing to press. */
+  [data-skin="neumorphic"] :where(.nudge-banner) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+  }
+  [data-skin="neumorphic"] :where(.nudge-banner__icon) {
+    border-radius: var(--r-sm);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):hover:not(:disabled) {
+      background: var(--neu-well);
+      color: var(--ink-soft);
+    }
+  }
+  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):disabled {
+    color: var(--neu-ink-disabled);
+    cursor: default;
+  }
+}
+
+@layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.outfit-card):hover :where(.outfit-card-art),
+    [data-skin="neumorphic"] :where(.outfit-card):active :where(.outfit-card-art),
+    [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
+      transform: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art),
+    [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile),
+    [data-skin="neumorphic"] :where(.nudge-banner),
+    [data-skin="neumorphic"] :where(.outfit-outdated) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.outfit-card-status) { color: var(--ink-soft); }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.outfit-card-art) {
+      border-color: CanvasText;
+      /* The card keeps its ground: a white garment must not land on white Canvas, and the
+         name stands on a fade of the paper colour. */
+      forced-color-adjust: none;
+      background: var(--neu-well);
+      box-shadow: 0 0 transparent;   /* not dropped once the adjustment is off */
+    }
+    [data-skin="neumorphic"] :where(.outfit-card):focus-visible :where(.outfit-card-art) { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.outfit-worn-btn) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.outfit-worn-btn):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.outfit-worn-btn):disabled { border-color: GrayText; color: GrayText; }
+    [data-skin="neumorphic"] :where(.outfit-worn-btn.is-worn),
+    [data-skin="neumorphic"] :where(.outfit-worn-btn.is-worn):disabled {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: 0 0 transparent;
+    }
+    /* The stage turns Canvas: the generate pill and the close button stand on it, clear and
+       with CanvasText on them. The light ground goes behind each garment instead. */
+    [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-card-hover-piece),
+    [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) {
+      forced-color-adjust: none;
+      background: var(--neu-well);
+      box-shadow: 0 0 transparent;
+    }
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-card-hover-piece) { border-radius: var(--r-md); }
+    [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.outfit-style-tag),
+    [data-skin="neumorphic"] :where(.outfit-outdated),
+    [data-skin="neumorphic"] :where(.nudge-banner) { border: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible { outline-color: Highlight; }
+  }
+}

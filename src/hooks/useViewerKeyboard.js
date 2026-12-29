@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isSelectListKey } from "./usePopover.js";
 import { useViewerOpenClass } from "./useViewerOpenClass.js";
 
 /**
@@ -27,7 +28,7 @@ export function useViewerKeyboard(onClose, closeRef, enabled = true) {
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const onKeyDown = (event) => { if (event.key === "Escape") onClose({ instant: true }); };
+    const onKeyDown = (event) => { if (event.key === "Escape" && !isSelectListKey(event)) onClose({ instant: true }); };
     document.addEventListener("keydown", onKeyDown);
     closeRef?.current?.focus({ preventScroll: true });
     return () => document.removeEventListener("keydown", onKeyDown);

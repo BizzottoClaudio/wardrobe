@@ -1,0 +1,751 @@
+diff --git a/src/index.css b/src/index.css
+index f578e27..ef892ed 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -29,10 +29,6 @@
+ 
+ /* Devono restare uguali a :root in styles.css (test/css-layers.test.mjs). */
+ @theme {
+-  --shadow-xs: 0 1px 2px rgba(60, 47, 33, .05);
+-  --shadow-sm: 0 1px 2px rgba(60, 47, 33, .05), 0 6px 16px rgba(60, 47, 33, .06);
+-  --shadow-md: 0 2px 4px rgba(60, 47, 33, .06), 0 14px 32px rgba(60, 47, 33, .1);
+-  --shadow-lg: 0 4px 8px rgba(60, 47, 33, .07), 0 28px 60px rgba(60, 47, 33, .16);
+   --ease-out: cubic-bezier(.23, 1, .32, 1);
+   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+@@ -56,8 +52,6 @@
+ @theme {
+   --shadow: 0 1px 2px rgba(60, 47, 33, .05), 0 6px 16px rgba(60, 47, 33, .06);
+   --shadow-2xs: 0 1px rgba(60, 47, 33, .05);
+-  --shadow-xl: 0 6px 12px rgba(60, 47, 33, .08), 0 36px 80px rgba(60, 47, 33, .18);
+-  --shadow-2xl: 0 10px 20px rgba(60, 47, 33, .1), 0 48px 110px rgba(60, 47, 33, .24);
+   --ease-in: initial;
+   --text-xs: 0.8125rem;
+   --text-xs--line-height: 1.45;
+@@ -72,6 +66,12 @@
+ }
+ 
+ @theme inline {
++  --shadow-xs: var(--shadow-xs);
++  --shadow-sm: var(--shadow-sm);
++  --shadow-md: var(--shadow-md);
++  --shadow-lg: var(--shadow-lg);
++  --shadow-xl: var(--shadow-xl);
++  --shadow-2xl: var(--shadow-2xl);
+   --font-heading: var(--font-sans);
+   --font-sans: "Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif;
+   --color-sidebar-ring: var(--sidebar-ring);
+@@ -129,6 +129,8 @@
+    Nessun blocco `.dark`. Grafici: nessun token nell'app, restano i valori
+    della preset (taupe). */
+ :root {
++  --shadow-xl: 0 6px 12px rgba(60, 47, 33, .08), 0 36px 80px rgba(60, 47, 33, .18);
++  --shadow-2xl: 0 10px 20px rgba(60, 47, 33, .1), 0 48px 110px rgba(60, 47, 33, .24);
+   --background: var(--paper);
+   --foreground: var(--ink-soft);
+   --card: var(--paper-raised);
+diff --git a/src/main.jsx b/src/main.jsx
+index 61d0c0c..feba274 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -4,6 +4,7 @@ import React from "react";
+ import { createRoot } from "react-dom/client";
+ import { App } from "./App.jsx";
+ import "./styles.css";
++import "./skins/neumorphic/index.css";
+ 
+ createRoot(document.getElementById("root")).render(
+   <React.StrictMode>
+diff --git a/src/skins/neumorphic/add-variant.css b/src/skins/neumorphic/add-variant.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/add-variant.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/backup.css b/src/skins/neumorphic/backup.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/backup.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/cheat-collection.css b/src/skins/neumorphic/cheat-collection.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/cheat-collection.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/cheat-editor.css b/src/skins/neumorphic/cheat-editor.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/cheat-editor.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/chrome.css b/src/skins/neumorphic/chrome.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/chrome.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/color-profile.css b/src/skins/neumorphic/color-profile.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/color-profile.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/declutter.css b/src/skins/neumorphic/declutter.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/declutter.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/import.css b/src/skins/neumorphic/import.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/import.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/index.css b/src/skins/neumorphic/index.css
+new file mode 100644
+index 0000000..fc1166b
+--- /dev/null
++++ b/src/skins/neumorphic/index.css
+@@ -0,0 +1,25 @@
++@layer theme, base, legacy, components, utilities, skin.shared, skin.areas, skin.a11y;
++@import "./tokens.css";
++@import "./shared-controls.css";
++@import "./shared-panel.css";
++@import "./shared-photo.css";
++@import "./ui.css";
++@import "./wardrobe.css";
++@import "./shell.css";
++@import "./chrome.css";
++@import "./settings.css";
++@import "./backup.css";
++@import "./import.css";
++@import "./item-sheet.css";
++@import "./add-variant.css";
++@import "./color-profile.css";
++@import "./declutter.css";
++@import "./mirror.css";
++@import "./overview.css";
++@import "./outfits.css";
++@import "./suggestions.css";
++@import "./piece-picker.css";
++@import "./cheat-editor.css";
++@import "./cheat-collection.css";
++@import "./inspo.css";
++@import "./ui-extra.css";
+diff --git a/src/skins/neumorphic/inspo.css b/src/skins/neumorphic/inspo.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/inspo.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/item-sheet.css b/src/skins/neumorphic/item-sheet.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/item-sheet.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/mirror.css b/src/skins/neumorphic/mirror.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/mirror.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/outfits.css b/src/skins/neumorphic/outfits.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/outfits.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/overview.css b/src/skins/neumorphic/overview.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/overview.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/piece-picker.css b/src/skins/neumorphic/piece-picker.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/piece-picker.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/settings.css b/src/skins/neumorphic/settings.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/settings.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/shared-controls.css b/src/skins/neumorphic/shared-controls.css
+new file mode 100644
+index 0000000..3088212
+--- /dev/null
++++ b/src/skins/neumorphic/shared-controls.css
+@@ -0,0 +1,5 @@
++@layer skin.shared {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/shared-panel.css b/src/skins/neumorphic/shared-panel.css
+new file mode 100644
+index 0000000..3088212
+--- /dev/null
++++ b/src/skins/neumorphic/shared-panel.css
+@@ -0,0 +1,5 @@
++@layer skin.shared {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/shared-photo.css b/src/skins/neumorphic/shared-photo.css
+new file mode 100644
+index 0000000..3088212
+--- /dev/null
++++ b/src/skins/neumorphic/shared-photo.css
+@@ -0,0 +1,5 @@
++@layer skin.shared {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/shell.css b/src/skins/neumorphic/shell.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/shell.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/suggestions.css b/src/skins/neumorphic/suggestions.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/suggestions.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/tokens.css b/src/skins/neumorphic/tokens.css
+new file mode 100644
+index 0000000..91c8c19
+--- /dev/null
++++ b/src/skins/neumorphic/tokens.css
+@@ -0,0 +1,147 @@
++/* Neumorphic skin: UNLAYERED on purpose. The shadcn :root in src/index.css is outside
++   every layer, so a layered token could not override it. */
++:root[data-skin="neumorphic"] {
++  /* Surfaces: colours the app already paints today, nothing new. */
++  --neu-ground: #f2ebdf;        /* today's --sidebar; also the face of raised objects */
++  --neu-panel: #f7f2e9;         /* today's --paper-warm: popover, dialog, sheet */
++  --neu-well: #eee7d9;          /* today's --surface-stage: bottom of every recess */
++  /* Light and shade (derived) */
++  --neu-light: rgba(255, 255, 255, .92);
++  --neu-shade: rgba(60, 47, 33, .19);
++  --neu-shade-deep: rgba(60, 47, 33, .24);
++  --neu-rim: #fdfaf5;           /* lit edge, always drawn OUTSIDE: inside a 1px border it doubles the line */
++  /* Faces. Raised things are never one flat colour: dark at the top left, light at the
++     bottom right. Always `background:`, never `background-color:`. Recesses stay flat. */
++  --neu-face: linear-gradient(145deg, var(--neu-well), var(--neu-panel));
++  --neu-brand-face: linear-gradient(145deg, var(--brand), var(--brand-warm));
++  --neu-brand-fill: linear-gradient(90deg, var(--brand-warm), var(--brand));   /* slider, progress */
++  /* Information carriers */
++  --neu-edge: #888178;          /* 25% --line + 75% --ink-muted: boundary >= 3:1 */
++  --neu-mark: var(--brand-warm);
++  --neu-ink-disabled: #989187;  /* 40% --line + 60% --ink-muted */
++
++  /* Raised, lit from the top left. Reach = offset + blur: 6, 14, 28px (phone: 6, 10, 22px). */
++  --neu-raised-1: -1px -1px 1px var(--neu-rim), -1px -1px 3px var(--neu-light), 2px 2px 4px var(--neu-shade);
++  --neu-raised-2: -1px -1px 1px var(--neu-rim), -4px -4px 9px var(--neu-light), 4px 4px 10px var(--neu-shade);
++  --neu-raised-3: -1px -1px 1px var(--neu-rim), -7px -7px 16px var(--neu-light), 9px 9px 19px var(--neu-shade);
++  /* Inset, pressed, flat. The last layer is the lip: light caught by the lower right edge. */
++  --neu-inset-1: inset 1px 2px 4px var(--neu-shade), inset -1px -1px 3px var(--neu-light), 1px 1px 2px var(--neu-light);
++  --neu-inset-2: inset 3px 3px 7px var(--neu-shade), inset -2px -2px 6px var(--neu-light), 1px 1px 2px var(--neu-light);
++  --neu-pressed: inset 2px 2px 5px var(--neu-shade-deep), inset -2px -2px 4px var(--neu-light), 1px 1px 2px var(--neu-light);
++  --neu-flat: inset 0 0 0 1px var(--line);
++  /* States */
++  --neu-selected: inset 0 -2px 0 var(--neu-mark), inset 2px 2px 5px var(--neu-shade-deep), 1px 1px 2px var(--neu-light);   /* a lit lower edge: a full ring means focus */
++  --neu-selected-card: inset 0 0 0 2px var(--neu-mark), inset 2px 2px 6px var(--neu-shade);                             /* large surfaces, plus a tick */
++  --neu-disabled: inset 0 0 0 1px var(--line);
++  --neu-focus-outline: 2px solid var(--neu-mark);   /* with outline-offset: 2px */
++  --neu-focus-ring: 0 0 0 2px var(--neu-ground), 0 0 0 4px var(--neu-mark);
++  /* Brand-filled button */
++  --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -4px -4px 9px var(--neu-light), 4px 4px 10px rgba(70, 28, 24, .36);
++  --neu-brand-pressed: inset 2px 3px 7px rgba(38, 12, 10, .6), inset -1px -1px 3px rgba(255, 226, 212, .2);
++  --neu-brand-glow: inset 0 1px 1px rgba(255, 226, 212, .3), 0 0 5px rgba(140, 68, 54, .4);   /* the coloured part of a track */
++  /* Floating: the dark half only, plus the rim. A white glow on a scrim or a photo is a halo. */
++  --neu-float-1: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 6px rgba(60, 47, 33, .1), 0 14px 30px rgba(60, 47, 33, .2);
++  --neu-float-2: 0 0 0 2px var(--neu-rim), 0 8px 16px rgba(60, 47, 33, .12), 0 32px 72px rgba(60, 47, 33, .3);
++  /* Garment stage: one inset layer, repeated hundreds of times. */
++  --neu-stage: inset 2px 2px 6px var(--neu-shade);
++  /* Motion: never box-shadow. */
++  --neu-move: transform var(--dur-press) var(--ease-out), opacity var(--dur-pop) var(--ease-out), background-color var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out);
++
++  /* Existing app tokens, remapped */
++  --paper: var(--neu-ground);
++  --paper-raised: var(--neu-ground);
++  --wash-1: rgba(46, 42, 38, .025);
++  --wash-2: rgba(46, 42, 38, .06);
++  --shadow-xs: var(--neu-raised-1);
++  --shadow-sm: var(--neu-raised-2);
++  --shadow-md: var(--neu-raised-3);
++  --shadow-lg: var(--neu-float-1);
++  --shadow-xl: var(--neu-float-2);
++  --shadow-2xl: var(--neu-float-2);
++  --shadow-contact: drop-shadow(0 4px 6px rgba(60, 47, 33, .24));
++  --shadow-contact-lift: drop-shadow(0 12px 14px rgba(60, 47, 33, .22));
++  --ring-focus: var(--neu-focus-ring);
++  --glass-card: var(--neu-ground);
++  --glass-card-hover: var(--neu-ground);
++  --glass-chrome: var(--neu-ground);
++  --glass-blur: none;
++  --glass-blur-panel: none;
++  --glass-blur-sm: none;
++  --glass-blur-chrome: none;
++  --glass-edge: inset 0 0 0 0 transparent;
++  --glass-border: transparent;
++  --glass-border-hover: transparent;
++  --glass-dark: var(--neu-ground);
++  --glass-dark-solid: var(--neu-ground);
++  --glass-dark-border: var(--line);
++  --glass-dark-edge: inset 0 0 0 0 transparent;
++  --glass-dark-ink: var(--ink);
++  --glass-dark-muted: var(--ink-muted);
++  /* shadcn variables, remapped */
++  --popover: var(--neu-panel);
++  --muted: var(--neu-well);
++  --input: var(--neu-well);
++  --sidebar: var(--neu-ground);
++}
++
++/* Phone: cards sit 10-14px apart, longer shadows would touch. One layer less, too. */
++@media (max-width: 860px) {
++  :root[data-skin="neumorphic"] {
++    --neu-raised-2: -3px -3px 7px var(--neu-light), 3px 3px 7px var(--neu-shade);
++    --neu-raised-3: -6px -6px 14px var(--neu-light), 7px 7px 15px var(--neu-shade);
++    --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -3px -3px 7px var(--neu-light), 3px 3px 7px rgba(70, 28, 24, .36);
++  }
++}
++
++/* Fallbacks */
++@media (prefers-contrast: more) {
++  :root[data-skin="neumorphic"] {
++    --neu-light: transparent;
++    --neu-shade: transparent;
++    --neu-shade-deep: transparent;
++    --neu-rim: transparent;
++    --neu-face: var(--neu-ground);
++    --neu-brand-face: var(--brand);
++    --neu-brand-fill: var(--brand);
++    --neu-brand-glow: 0 0 transparent;
++    --neu-edge: var(--ink-soft);
++    --neu-mark: var(--brand);
++    --neu-ink-disabled: var(--ink-muted);
++    --ink-muted: #4d4741;
++    --line: #6d675f;
++    --neu-raised-1: 0 0 0 1px var(--neu-edge);
++    --neu-raised-2: 0 0 0 1px var(--neu-edge);
++    --neu-raised-3: 0 0 0 1px var(--neu-edge);
++    --neu-pressed: inset 0 0 0 2px var(--neu-edge);
++    --neu-selected: inset 0 0 0 3px var(--neu-mark);
++    --neu-selected-card: inset 0 0 0 3px var(--neu-mark);
++    --neu-brand-raised: 0 0 0 1px var(--ink);
++    --neu-brand-pressed: inset 0 0 0 3px var(--ink);
++    --neu-float-1: 0 0 0 2px var(--ink-soft);
++    --neu-float-2: 0 0 0 2px var(--ink-soft);
++    --neu-stage: inset 0 0 0 1px var(--neu-edge);
++  }
++}
++@media (prefers-reduced-transparency: reduce) {
++  :root[data-skin="neumorphic"] {
++    --neu-light: #fffdfa;
++    --neu-shade: #d0c9bc;
++    --neu-shade-deep: #c7bfb3;
++    --wash-1: #ede6da;
++    --wash-2: #e7e0d4;
++    --scrim: rgba(38, 32, 26, .62);
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  :root[data-skin="neumorphic"] {
++    --neu-move: opacity var(--dur-pop) var(--ease-out);
++  }
++}
++/* Forced colours repaint background-color but keep gradients: drop them here. */
++@media (forced-colors: active) {
++  :root[data-skin="neumorphic"] {
++    --neu-face: transparent;
++    --neu-brand-face: transparent;
++    --neu-brand-fill: Highlight;
++  }
++}
+diff --git a/src/skins/neumorphic/ui-extra.css b/src/skins/neumorphic/ui-extra.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/ui-extra.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/ui.css b/src/skins/neumorphic/ui.css
+new file mode 100644
+index 0000000..3088212
+--- /dev/null
++++ b/src/skins/neumorphic/ui.css
+@@ -0,0 +1,5 @@
++@layer skin.shared {
++}
++
++@layer skin.a11y {
++}
+diff --git a/src/skins/neumorphic/wardrobe.css b/src/skins/neumorphic/wardrobe.css
+new file mode 100644
+index 0000000..e754bdf
+--- /dev/null
++++ b/src/skins/neumorphic/wardrobe.css
+@@ -0,0 +1,5 @@
++@layer skin.areas {
++}
++
++@layer skin.a11y {
++}
+diff --git a/test/css-layers.test.mjs b/test/css-layers.test.mjs
+index 466aad7..ca6538a 100644
+--- a/test/css-layers.test.mjs
++++ b/test/css-layers.test.mjs
+@@ -14,7 +14,7 @@ async function cssFiles(dir = src) {
+   const found = [];
+   for (const entry of await readdir(dir, { withFileTypes: true })) {
+     const full = path.join(dir, entry.name);
+-    if (entry.isDirectory()) found.push(...await cssFiles(full));
++    if (entry.isDirectory()) { if (full !== path.join(src, "skins")) found.push(...await cssFiles(full)); }
+     else if (entry.name.endsWith(".css")) found.push(full);
+   }
+   return found;
+@@ -52,7 +52,7 @@ test("every hand-written stylesheet is one @layer legacy block", async () => {
+ });
+ 
+ test("the Tailwind entry declares the layer order, loads first and keeps the app's shadows and curves", async () => {
+-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
++  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+   assert.equal(topLevel(entry)[0], "@layer theme, base, legacy, components, utilities;");
+   assert.doesNotMatch(entry, /@import\s+["']\.{1,2}\//, "legacy stylesheets are never imported into the Tailwind entry");
+   const main = await readFile(path.join(src, "main.jsx"), "utf8");
+@@ -60,7 +60,8 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
+   const styles = await readFile(path.join(src, "styles.css"), "utf8");
+   for (const name of ["--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg", "--ease-out", "--ease-in-out", "--ease-drawer", "--ease-spring"]) {
+     assert.ok(themeValue(styles, name), `${name} is defined in styles.css`);
+-    assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
++    if (name.startsWith("--shadow-")) assert.equal(themeValue(entry, name), `var(${name})`, `${name}: the utility follows the app token at runtime`);
++    else assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
+   }
+ });
+ 
+@@ -69,7 +70,7 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
+ // It only works while every rule in it has zero specificity (a legacy rule in
+ // any file must keep winning) and stays scoped to `.legacy-ui`.
+ test("Preflight is in the base layer and the legacy compatibility sheet is scoped and has zero specificity", async () => {
+-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
++  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+   assert.match(entry, /@import\s+["']tailwindcss\/preflight\.css["']\s+layer\(base\);/, "Preflight is imported into the base layer");
+   const main = await readFile(path.join(src, "main.jsx"), "utf8");
+   assert.match(main, /^import "\.\/index\.css";\r?\nimport "\.\/legacy-compat\.css";/, "the compatibility sheet loads right after the Tailwind entry, before every other legacy stylesheet");
+@@ -96,7 +97,7 @@ test("Preflight is in the base layer and the legacy compatibility sheet is scope
+ // no dark theme, the font stays Instrument Sans and `phone:`/`desktop:` follow
+ // the app's breakpoint.
+ test("the shadcn/ui theme maps onto the app's tokens, has no dark block and keeps the app's font and breakpoint", async () => {
+-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
++  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+   const root = entry.replace(/\/\*[\s\S]*?\*\//g, "").match(/^:root\s*\{([^}]*)\}/m)?.[1];
+   assert.ok(root, "the Tailwind entry has a top-level :root block");
+   const names = [...root.matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1]);
+diff --git a/test/helpers/skin-ownership.mjs b/test/helpers/skin-ownership.mjs
+new file mode 100644
+index 0000000..14d3f84
+--- /dev/null
++++ b/test/helpers/skin-ownership.mjs
+@@ -0,0 +1,47 @@
++// Neumorphic skin: which file may style which selector. Longest pattern wins;
++// a trailing * is a prefix, anything else is an exact class name.
++export const OWNERSHIP = {
++  "shared-controls.css": ["primary-button", "secondary-button", "delete-button", "icon-button", "field", "status", "ai-mode-switch*", "overview-panel-head*", "details-label", "search-error", "action-spacer"],
++  "shared-panel.css": ["viewer", "viewer-*", "confirm-layer", "confirm-dialog*", "cheat-confirm*", "modeled-hero*", "outfit-stack*", "editable-title*"],
++  "shared-photo.css": ["stage-*", "generate-*", "tier-menu*", "sheet-menu*", "refine-composer*", "modeled-photo-spinner"],
++  "wardrobe.css": ["gallery-*", "category-nav*", "color-filter-btn", "hot-card*", "piece-count"],
++  "shell.css": ["app-shell*"],
++  "chrome.css": ["top-action*", "ai-action*", "bottom-nav*", "mobile-*", "setup-trigger__badge", "popover-identity*", "popover-eyebrow"],
++  "settings.css": ["settings-*", "onboarding*", "photo-guide-*", "provider-switch*"],
++  "backup.css": ["drive-*", "r2-*", "archive-provider*", "local-backup-*", "link-button", "local-backup"],
++  "import.css": ["import-*"],
++  "item-sheet.css": ["item-*", "variant-*", "detail-*", "color-slot*", "selected-color-control*", "palette", "editable-tag*", "tag-input-row*", "save-bar*", "sample-*", "add-secondary-button", "viewer-toolbar*", "viewer-art-floating", "colors-editor", "tag-editor", "selected-color-copy", "empty-color-slot"],
++  "add-variant.css": ["add-variant-*", "variant-method-picker*", "variant-photo-upload*", "sheet-field*"],
++  "color-profile.css": ["color-*", "palette-*", "drape-*", "certified-*", "season-*"],
++  "declutter.css": ["declutter-*"],
++  "mirror.css": ["mirror-*"],
++  "overview.css": ["overview-*"],
++  "outfits.css": ["outfit-*", "nudge-banner*", "outfits-*"],
++  "suggestions.css": ["suggestion-*", "style-memo*", "occasion-*", "deck*", "heart-*"],
++  "piece-picker.css": ["piece-picker*"],
++  "cheat-editor.css": ["cheat-*"],
++  "cheat-collection.css": ["cheat-collection*", "cheat-card*", "cheat-message*", "cheat-fullscreen*", "cheat-preview-*"],
++  "inspo.css": ["inspo-*", "wishlist-*"],
++};
++// data-slot of the ui/ components (and [data-skin-part]) by file.
++export const SLOTS = {
++  "shell.css": ["sidebar*"],
++  "ui.css": ["alert*", "button", "dialog*", "empty*", "field*", "label", "progress*", "radio-group*", "spinner", "switch*", "tooltip*"],
++  "ui-extra.css": ["*"],
++};
++// State classes: never style them alone, only together with an owned class.
++export const STATES = ["active", "selected", "over", "error", "compact", "editing", "sampling", "shake", "do", "dont", "has-photo", "has-modeled-image"]; // plus every is-*
++// Rules with no element behind them (no JSX uses the class): do not port.
++export const DEAD = ["app-top-bar*", "app-view-switch*", "setup-trigger", "edit-button", "header-action-btn", "unsaved-notice", "native-color", "modeled-heading", "viewer-swatch*", "viewer-text-close", "color-controls", "detail-tags", "inspo-card", "inspo-drop-btn", "mirror-trigger", "mobile-header", "archive-provider__active", "r2-progress"];
++/** [] = nobody, two entries = a hole in the map. */
++export function ownerOf(name) {
++  let best = [], len = -1;
++  for (const [file, pats] of Object.entries(OWNERSHIP)) for (const p of pats) {
++    const pre = p.endsWith("*"), stem = pre ? p.slice(0, -1) : p;
++    if (pre ? name.startsWith(stem) : name === stem) {
++      const l = pre ? stem.length : 1000;
++      if (l > len) { best = [file]; len = l; } else if (l === len) best.push(file);
++    }
++  }
++  return best;
++}
+diff --git a/test/skins.test.mjs b/test/skins.test.mjs
+new file mode 100644
+index 0000000..390d128
+--- /dev/null
++++ b/test/skins.test.mjs
+@@ -0,0 +1,147 @@
++import assert from "node:assert/strict";
++import { readFile, readdir } from "node:fs/promises";
++import path from "node:path";
++import test from "node:test";
++import { fileURLToPath } from "node:url";
++import { DEAD, OWNERSHIP, SLOTS, STATES, ownerOf } from "./helpers/skin-ownership.mjs";
++const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "skins", "neumorphic");
++const ATTR = '[data-skin="neumorphic"]';
++const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
++const src = path.join(dir, "..", "..");
++const files = (await readdir(dir)).filter((f) => f.endsWith(".css"));
++const read = async (f) => strip(await readFile(path.join(dir, f), "utf8"));
++function commas(t) { const o = []; let d = 0, s = 0; for (let i = 0; i < t.length; i++) { if (t[i] === "(") d++; else if (t[i] === ")") d--; else if (t[i] === "," && !d) { o.push(t.slice(s, i).trim()); s = i + 1; } } o.push(t.slice(s).trim()); return o; }
++/** [{ sel, body, at: [enclosing at-rules] }] — style rules, whatever at-rule they sit in. */
++function rules(css) {
++  const out = [], stack = []; let start = 0;
++  for (let i = 0; i < css.length; i++) {
++    if (css[i] === ";" ) { if (!stack.length || stack.at(-1).startsWith("@")) start = i + 1; }
++    else if (css[i] === "{") { stack.push(css.slice(start, i).trim()); start = i + 1; }
++    else if (css[i] === "}") { const head = stack.pop(); if (!head.startsWith("@")) out.push({ sel: head, body: css.slice(start, i), at: [...stack] }); start = i + 1; }
++  }
++  return out;
++}
++test("the aggregator imports every file once, tokens first, and nothing else", async () => {
++  const css = await read("index.css");
++  const imports = [...css.matchAll(/@import "\.\/([\w-]+\.css)";/g)].map((m) => m[1]);
++  assert.equal(imports[0], "tokens.css");
++  assert.deepEqual([...imports].sort(), files.filter((f) => f !== "index.css").sort());
++  assert.match(css, /^\s*@layer theme, base, legacy, components, utilities, skin\.shared, skin\.areas, skin\.a11y;\s*(@import "[^"]+";\s*)+$/, "a block before @import makes Vite drop the imports with only a warning");
++});
++test("every selector is scoped to the skin and every rule sits in a skin layer", async () => {
++  for (const f of files.filter((f) => f !== "index.css")) {
++    for (const { sel, at } of rules(await read(f))) {
++      if (at.some((a) => /^@keyframes/.test(a))) { assert.ok(at.some((a) => /^@keyframes neu-/.test(a)), `${f}: @keyframes are global, prefix neu-`); continue; }
++      if (f === "tokens.css") { assert.equal(sel, `:root${ATTR}`); assert.ok(!at.some((a) => a.startsWith("@layer")), "tokens are unlayered"); continue; }
++      assert.match(at[0] ?? "", /^@layer skin\.(shared|areas|a11y)$/, `${f}: ${sel}`);
++      for (const s of commas(sel)) assert.ok(s.startsWith(`${ATTR} `), `${f}: "${s}" is not scoped`);
++    }
++  }
++});
++test("no global at-rule besides neu-* keyframes", async () => {
++  for (const f of files) assert.doesNotMatch(await read(f), /@(font-face|property|theme|utility|apply|source|custom-variant)\b/, `${f}: global or Tailwind at-rule`);
++  const all = (await Promise.all(files.map(read))).join("\n");
++  const frames = new Set([...all.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
++  for (const [, n] of all.matchAll(/(?<![\w-])animation(?:-name)?\s*:[^;}]*?(neu-[\w-]+)/g)) assert.ok(frames.has(n), `@keyframes ${n} is not defined`);
++});
++test("colour literals live in tokens.css only and add no hue", async () => {
++  for (const f of files.filter((f) => f !== "tokens.css")) assert.doesNotMatch(await read(f), /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/i, `${f}: use a token`);
++  const css = await read("tokens.css");
++  for (const m of css.matchAll(/#([0-9a-f]{6})\b|rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/gi)) {
++    const [r, g, b] = m[1] ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : m.slice(2, 5).map(Number);
++    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
++    if (d <= 4) continue; // grey, white, black
++    const h = 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
++    assert.ok(h <= 50, `${m[0]}: hue ${h.toFixed(0)} is outside the app's warm neutrals`);
++  }
++  for (const t of ["--brand", "--brand-warm", "--success", "--error"]) assert.doesNotMatch(css, new RegExp(`(^|[\\s;{])${t}\\s*:`), `${t} is the same in both skins`);
++});
++test("box-shadow on ui/ components keeps Tailwind's ring slots", async () => {
++  for (const f of files.filter((f) => /^ui-|^ui\./.test(f))) for (const { sel, body } of rules(await read(f))) {
++    const v = body.match(/(?<![\w-])box-shadow\s*:\s*([^;]+)/)?.[1];
++    if (v) assert.match(v, /var\(--tw-inset-ring-shadow\)[^;]*var\(--tw-ring-shadow\)/, `${f}: ${sel} would erase the focus ring`);
++  }
++});
++
++const matches = (name, pattern) => pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
++const slotOwner = (n) => Object.keys(SLOTS).find((f) => f !== "ui-extra.css" && SLOTS[f].some((p) => matches(n, p))) ?? "ui-extra.css";
++const owns = (f, bare) => {
++  const names = [...bare.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]).filter((c) => !isState(c));
++  const slots = [...bare.matchAll(/\[data-slot[\^~]?=["']?([\w-]+)["']?\]/g)].map((m) => m[1]);
++  return names.some((c) => ownerOf(c).includes(f)) || slots.some((n) => slotOwner(n) === f)
++    || (f === "shell.css" && bare.includes('[data-skin-part="page-header"]')) || (f === "ui.css" && bare.includes('[class~="group/button"]'));
++};
++const isState = (name) => name.startsWith("is-") || STATES.includes(name);
++test("every selector belongs to the file that writes it", async () => {
++  for (const f of files.filter((f) => !["index.css", "tokens.css"].includes(f))) {
++    for (const { sel, at } of rules(await read(f))) {
++      if (at.some((a) => a.startsWith("@keyframes"))) continue;
++      for (const s of commas(sel)) {
++        const bare = s.slice(ATTR.length);
++        const names = [...bare.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]).filter((c) => !isState(c));
++        const mine = owns(f, bare);
++        assert.ok(mine, `${f}: "${s}" has no class or slot owned by this file`);
++        for (const c of names) assert.ok(!DEAD.some((p) => matches(c, p)), `${f}: .${c} is dead CSS`);
++      }
++    }
++  }
++});
++async function sources(d = src) {
++  const out = [];
++  for (const e of await readdir(d, { withFileTypes: true })) {
++    if (e.isDirectory()) { if (!["skins", "prototypes"].includes(e.name)) out.push(...await sources(path.join(d, e.name))); }
++    else if (/\.(jsx?|css)$/.test(e.name)) out.push([e.name, await readFile(path.join(d, e.name), "utf8")]);
++  }
++  return out;
++}
++test("the ownership map covers every legacy class exactly once and the skin names no missing class", async () => {
++  const all = await sources();
++  const known = new Set();
++  for (const [name, text] of all) {
++    if (!name.endsWith(".css") || ["index.css", "legacy-compat.css"].includes(name)) continue;
++    for (const [, sel] of strip(text).matchAll(/([^{};]+)\{/g)) if (!sel.trim().startsWith("@")) for (const [, c] of sel.matchAll(/\.([a-zA-Z][\w-]*)/g)) known.add(c);
++  }
++  for (const c of known) if (!isState(c) && !DEAD.some((p) => matches(c, p))) assert.equal(ownerOf(c).length, 1, `.${c}: exactly one owner, got [${ownerOf(c)}]`);
++  const text = all.map(([, t]) => t).join("\n");
++  for (const f of files) for (const { sel } of rules(await read(f))) for (const [, c] of sel.matchAll(/\.([a-zA-Z][\w-]*)/g)) assert.ok(new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(text), `${f}: .${c} does not exist in src/ any more`);
++  for (const f of files) for (const { sel } of rules(await read(f))) for (const [, n] of sel.matchAll(/\[data-slot[~]?=["']?([\w-]+)/g)) assert.ok(new RegExp(`data-slot=(\\{?["'])${n}["']|slot: "${n}"`).test(text), `${f}: data-slot "${n}" does not exist`);
++  assert.deepEqual(files.filter((f) => !["index.css", "tokens.css"].includes(f)).sort(), [...new Set([...Object.keys(OWNERSHIP), ...Object.keys(SLOTS)])].sort());
++});
++
++/** Classes and slots a selector really requires: :not() and :has() arguments do not count, and each :where()/:is() branch is its own selector. */
++function branches(sel) {
++  const s = sel.replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/g, "");
++  const m = /:(?:where|is)\(((?:[^()]|\([^()]*\))*)\)/.exec(s);
++  if (!m) return [s];
++  return commas(m[1]).flatMap((b) => branches(`${s.slice(0, m.index)}${b}${s.slice(m.index + m[0].length)}`));
++}
++const SHARED = /^(shared-|ui)/;
++const LOCKED = /\.(viewer|viewer-entry|deck-card|refine-composer__surface|bottom-nav|bottom-nav__[\w-]+|top-actions?|top-action__[\w-]+|popover-identity(?:__[\w-]+)?|import-popover|mirror-popover|overview-drawer)(?![\w-])/;
++test("rules keep the template: constant specificity, right layer, no declaration the contract forbids", async () => {
++  const tokens = new Set([...(await Promise.all(["src/styles.css", "src/index.css", "src/skins/neumorphic/tokens.css"].map((f) => readFile(path.join(src, "..", f), "utf8")))).join("\n").matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
++  for (const f of files.filter((f) => !["index.css", "tokens.css"].includes(f))) {
++    for (const { sel, body, at } of rules(await read(f))) {
++      if (at.some((a) => a.startsWith("@keyframes"))) continue;
++      const a11y = at[0] === "@layer skin.a11y";
++      assert.ok(a11y || at[0] === `@layer skin.${SHARED.test(f) ? "shared" : "areas"}`, `${f}: ${sel} is in ${at[0]}`);
++      if (a11y) assert.ok(at.some((a) => /^@media .*(forced-colors|prefers-)/.test(a)), `${f}: ${sel}: skin.a11y is only for forced-colors and prefers-* rules`);
++      for (const s of commas(sel)) {
++        const bare = s.slice(ATTR.length);
++        let depth = 0, outside = "", inside = "";
++        for (const ch of bare) { if (ch === "(") depth++; if (depth) inside += ch; else outside += ch; if (ch === ")") depth--; }
++        assert.doesNotMatch(outside, /\.[a-zA-Z]/, `${f}: "${s}": classes go inside :where()`);
++        assert.doesNotMatch(inside, /::/, `${f}: "${s}": a pseudo-element inside :where() is dropped silently`);
++        assert.doesNotMatch(bare.replace('[class~="group/button"]', ""), /\[class/, `${f}: "${s}": write the class, not [class…]`);
++        for (const b of branches(bare)) assert.ok(owns(f, b), `${f}: "${s}": the branch "${b.trim()}" has no class or slot of this file`);
++      }
++      assert.doesNotMatch(body, /!\s*important/, `${f}: ${sel}: !important inverts the layer order`);
++      assert.doesNotMatch(body, /(?<![\w-])border\s*:\s*(0|none)\b/, `${f}: ${sel}: use border-color: transparent`);
++      assert.doesNotMatch(body, /(?<![\w-])transition[\w-]*\s*:[^;]*(box-shadow|\ball\b)/, `${f}: ${sel}: never animate box-shadow`);
++      assert.doesNotMatch(body, /(?<![\w-])(--(?!neu-|tw-)[\w-]+)\s*:/, `${f}: ${sel}: app tokens are redefined in tokens.css only`);
++      assert.doesNotMatch(body, /(?<![\w-])(white|black|red|blue|green|gray|grey|beige|ivory|linen)(?![\w-])|(?<![\w-])color\(/i, `${f}: ${sel}: use a token`);
++      for (const [, v] of body.matchAll(/(?<![\w-])box-shadow\s*:\s*([^;]+)/g)) if (commas(v).length > 1) assert.ok(!commas(v).includes("none"), `${f}: ${sel}: none inside a shadow list`);
++      for (const [, v] of body.matchAll(/var\((--[\w-]+)/g)) assert.ok(v.startsWith("--tw-") || tokens.has(v), `${f}: ${sel}: ${v} is not defined`);
++      if (commas(sel).flatMap((s) => branches(s.slice(ATTR.length))).some((b) => { const subject = b.trim().split(/[\s>+~]+/).at(-1); return LOCKED.test(subject) && !subject.includes("::"); })) assert.doesNotMatch(body, /(?<![\w-])(transition|transform|filter|clip-path|opacity|z-index)\s*:/, `${f}: ${sel}: gestures write these`);
++    }
++  }
++});

@@ -1,0 +1,94 @@
+/* N15 · Cheat sheets: collection and full screen view (.cheat-preview-*; the sheet itself,
+   .cheat-preview__*, is in cheat-editor.css). The sheet is the exported image: its white
+   never changes, only the ground around it. */
+@layer skin.areas {
+  /* ─── Cover: one raised card, the sheet lying straight on its face ───────── */
+  [data-skin="neumorphic"] :where(.cheat-card__cover) {
+    padding: 12px;
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  /* The image is letterboxed (object-fit: contain): a drop-shadow follows the sheet. */
+  [data-skin="neumorphic"] :where(.cheat-card__cover img) { filter: var(--shadow-contact); }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.cheat-card):hover :where(.cheat-card__cover) {
+      transform: translateY(-3px);
+      border-color: transparent;
+      box-shadow: var(--neu-raised-3);
+    }
+  }
+  /* The ring goes on the card, as on every other card of the app. */
+  [data-skin="neumorphic"] :where(.cheat-card__open):focus-visible { outline: none; }
+  [data-skin="neumorphic"] :where(.cheat-card__open):focus-visible :where(.cheat-card__cover) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+  [data-skin="neumorphic"] :where(.cheat-card__open:not([aria-busy="true"])):active :where(.cheat-card__cover) {
+    transform: scale(.97);
+    box-shadow: var(--neu-raised-2);
+  }
+
+  /* The pencil stands over the sheet: solid and floating (R12). */
+  [data-skin="neumorphic"] :where(.cheat-card__edit) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-float-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.cheat-card__edit):hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.cheat-card__edit):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed), 0 0 0 1px var(--line);
+    transform: scale(.94);
+  }
+  [data-skin="neumorphic"] :where(.cheat-card__edit):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+
+  /* Empty and loading: flat text. The dashes belong to dropzones and "Add". */
+  [data-skin="neumorphic"] :where(.cheat-collection__empty) { border-color: transparent; }
+
+  /* ─── Full screen ────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.cheat-fullscreen__scroll) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  [data-skin="neumorphic"] :where(.cheat-fullscreen__scroll):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -3px;
+  }
+  [data-skin="neumorphic"] :where(.cheat-fullscreen__draft) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-flat);
+  }
+}
+
+@layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.cheat-card):hover :where(.cheat-card__cover),
+    [data-skin="neumorphic"] :where(.cheat-card__open:not([aria-busy="true"])):active :where(.cheat-card__cover),
+    [data-skin="neumorphic"] :where(.cheat-card__edit):active { transform: none; }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.cheat-card__cover img) { filter: none; outline: 1px solid var(--line); }
+    [data-skin="neumorphic"] :where(.cheat-fullscreen__scroll) { box-shadow: 0 0 transparent; }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.cheat-card__cover) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.cheat-card__edit) { border-color: ButtonText; }
+    /* A transparent border is painted here: the dashes would come back. */
+    [data-skin="neumorphic"] :where(.cheat-collection__empty) { border-style: none; }
+    [data-skin="neumorphic"] :where(.cheat-fullscreen__draft) { outline: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.cheat-card__edit):focus-visible,
+    [data-skin="neumorphic"] :where(.cheat-fullscreen__scroll):focus-visible,
+    [data-skin="neumorphic"] :where(.cheat-card__open):focus-visible :where(.cheat-card__cover) { outline-color: Highlight; }
+  }
+}

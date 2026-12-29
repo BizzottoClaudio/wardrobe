@@ -14,7 +14,7 @@ async function cssFiles(dir = src) {
   const found = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...await cssFiles(full));
+    if (entry.isDirectory()) { if (full !== path.join(src, "skins")) found.push(...await cssFiles(full)); }
     else if (entry.name.endsWith(".css")) found.push(full);
   }
   return found;
@@ -52,7 +52,7 @@ test("every hand-written stylesheet is one @layer legacy block", async () => {
 });
 
 test("the Tailwind entry declares the layer order, loads first and keeps the app's shadows and curves", async () => {
-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.equal(topLevel(entry)[0], "@layer theme, base, legacy, components, utilities;");
   assert.doesNotMatch(entry, /@import\s+["']\.{1,2}\//, "legacy stylesheets are never imported into the Tailwind entry");
   const main = await readFile(path.join(src, "main.jsx"), "utf8");
@@ -60,7 +60,8 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
   const styles = await readFile(path.join(src, "styles.css"), "utf8");
   for (const name of ["--shadow-xs", "--shadow-sm", "--shadow-md", "--shadow-lg", "--ease-out", "--ease-in-out", "--ease-drawer", "--ease-spring"]) {
     assert.ok(themeValue(styles, name), `${name} is defined in styles.css`);
-    assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
+    if (name.startsWith("--shadow-")) assert.equal(themeValue(entry, name), `var(${name})`, `${name}: the utility follows the app token at runtime`);
+    else assert.equal(themeValue(entry, name), themeValue(styles, name), `${name} is the same in @theme and in :root`);
   }
 });
 
@@ -69,7 +70,7 @@ test("the Tailwind entry declares the layer order, loads first and keeps the app
 // It only works while every rule in it has zero specificity (a legacy rule in
 // any file must keep winning) and stays scoped to `.legacy-ui`.
 test("Preflight is in the base layer and the legacy compatibility sheet is scoped and has zero specificity", async () => {
-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(entry, /@import\s+["']tailwindcss\/preflight\.css["']\s+layer\(base\);/, "Preflight is imported into the base layer");
   const main = await readFile(path.join(src, "main.jsx"), "utf8");
   assert.match(main, /^import "\.\/index\.css";\r?\nimport "\.\/legacy-compat\.css";/, "the compatibility sheet loads right after the Tailwind entry, before every other legacy stylesheet");
@@ -96,7 +97,7 @@ test("Preflight is in the base layer and the legacy compatibility sheet is scope
 // no dark theme, the font stays Instrument Sans and `phone:`/`desktop:` follow
 // the app's breakpoint.
 test("the shadcn/ui theme maps onto the app's tokens, has no dark block and keeps the app's font and breakpoint", async () => {
-  const entry = await readFile(path.join(src, TAILWIND_ENTRY), "utf8");
+  const entry = (await readFile(path.join(src, TAILWIND_ENTRY), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   const root = entry.replace(/\/\*[\s\S]*?\*\//g, "").match(/^:root\s*\{([^}]*)\}/m)?.[1];
   assert.ok(root, "the Tailwind entry has a top-level :root block");
   const names = [...root.matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1]);

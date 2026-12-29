@@ -1,0 +1,211 @@
+/* N06 · Wardrobe: grid, garment card and its frame, category pills, colour filter.
+   Recipe "Card che si apre" of the plan. (The hot cards are gone: My colours and
+   Declutter are top actions now, styled in chrome.css.)
+
+   Budget, because the grid repeats up to 300 times: the frame carries --neu-raised-2
+   (3 layers, blur 10 on desktop; 2 layers, blur 7 on a phone), the garment a single
+   drop-shadow (--shadow-contact). No inner stage: one raised card, nothing else. */
+@layer skin.areas {
+  /* ─── Garment card: raised frame ─────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.gallery-item__art) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    /* Relief changes at once; only the lift and the press move. */
+    transition: var(--neu-move);
+  }
+
+  /* No stage: the cutout stands straight on the raised face. Today's white radial
+     pool on ::before goes, it is the worst ground for a white garment. */
+  [data-skin="neumorphic"] :where(.gallery-item__art)::before {
+    background: none;
+    box-shadow: 0 0 transparent;
+  }
+
+  /* Full-bleed photos (Inspo pins): frame, not stage. The photo sits flat inside a
+     7px paper frame, its corners following the inner radius. ::before stays hidden. */
+  [data-skin="neumorphic"] :where(.gallery-item__art--photo) {
+    padding: 7px;
+  }
+  /* Absolute: in the auto-sized grid row a 100% height resolves to the photo's own
+     height and the bottom frame would be cut off by the card's overflow. */
+  [data-skin="neumorphic"] :where(.gallery-item__art--photo img) {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: calc(100% - 14px);
+    height: calc(100% - 14px);
+    border-radius: var(--r-md);
+    /* A photo fills its frame: no side bands, no contact shadow of a cutout. */
+    object-fit: cover;
+    filter: none;
+  }
+
+  /* Hover: the lift, the shadow one step deeper (instant, never animated). */
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.gallery-item):hover :where(.gallery-item__art) {
+      transform: translateY(-3px);
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      box-shadow: var(--neu-raised-3);
+    }
+    [data-skin="neumorphic"] :where(.gallery-item.selected):hover :where(.gallery-item__art) {
+      box-shadow: var(--neu-selected-card), var(--neu-raised-3);
+    }
+  }
+
+  [data-skin="neumorphic"] :where(.gallery-item):focus-visible :where(.gallery-item__art) {
+    transform: translateY(-3px);
+    box-shadow: var(--neu-raised-3);
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+
+  /* Pressed: the card gives way, it does not become a hole. */
+  [data-skin="neumorphic"] :where(.gallery-item):active :where(.gallery-item__art) {
+    transform: scale(.97);
+    box-shadow: var(--neu-raised-2);
+  }
+
+  /* Selected (the piece whose sheet is open): ring on the card AND a tick. */
+  [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art) {
+    border-color: transparent;
+    box-shadow: var(--neu-selected-card), var(--neu-raised-2);
+  }
+  [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art)::after {
+    content: "\2713";
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: var(--r-full);
+    background: var(--brand);
+    color: var(--paper-warm);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  /* ─── Category pills and colour filter ───────────────────────────────────── */
+  /* The row scrolls, so it clips: 14px of room on every side for the light half
+     of a pill's shadow and for the focus outline, given back by negative margins.
+     Today's box has no left padding at all, which cut the first pill flat. */
+  [data-skin="neumorphic"] :where(.category-nav) {
+    max-width: calc(100% + 28px);
+    margin: 8px -14px -14px;
+    padding: 14px;
+  }
+
+  /* Rest: flat (D8), so the grid stays the subject. */
+  [data-skin="neumorphic"] :where(.category-nav button) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.category-nav button:not(.active, :disabled)):hover {
+      background: var(--neu-well);
+      color: var(--ink-soft);
+    }
+  }
+
+  /* Selected: sunk, brand text, heavier weight, lit lower edge (D7). */
+  [data-skin="neumorphic"] :where(.category-nav button.active),
+  [data-skin="neumorphic"] :where(.category-nav button.color-filter-btn.active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  [data-skin="neumorphic"] :where(.category-nav button:not(:disabled)):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+
+  [data-skin="neumorphic"] :where(.category-nav button):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  [data-skin="neumorphic"] :where(.category-nav button):disabled {
+    background: transparent;
+    box-shadow: var(--neu-disabled);
+    color: var(--neu-ink-disabled);
+    transform: none;
+  }
+
+  [data-skin="neumorphic"] :where(.category-nav__divider) {
+    background: var(--line);
+  }
+}
+
+@layer skin.a11y {
+  /* Today's reduced-motion rules are beaten by the skin's hover, focus and press. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.gallery-item):hover :where(.gallery-item__art),
+    [data-skin="neumorphic"] :where(.gallery-item):focus-visible :where(.gallery-item__art),
+    [data-skin="neumorphic"] :where(.gallery-item):active :where(.gallery-item__art),
+    [data-skin="neumorphic"] :where(.category-nav button):active {
+      transform: none;
+    }
+  }
+
+  /* More contrast: the tokens already turn every relief into a 1px edge; the
+     text that sits on the page gets the darker ink, as today, and the flat pills a
+     boundary (the chosen one has the ring of --neu-selected). */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.gallery-item__type),
+    [data-skin="neumorphic"] :where(.piece-count),
+    [data-skin="neumorphic"] :where(.category-nav button:not(.active)) {
+      color: var(--ink-soft);
+    }
+    [data-skin="neumorphic"] :where(.category-nav button:not(.active, :disabled)) { border-color: var(--neu-edge); }
+  }
+
+  /* Forced colours: every shadow is gone, so real borders carry the shapes. */
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.gallery-item__art) {
+      border-color: CanvasText;
+    }
+    /* The card keeps its ground: a white garment must not land on white Canvas. */
+    [data-skin="neumorphic"] :where(.gallery-item__art)::before {
+      forced-color-adjust: none;
+      inset: 0;
+      background: var(--neu-well);
+    }
+    [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art) {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+    [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art)::after {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.category-nav button) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where(.category-nav button.active),
+    [data-skin="neumorphic"] :where(.category-nav button.color-filter-btn.active) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: 0 0 transparent;   /* forced-color-adjust: none would keep the sunk shadow */
+    }
+    [data-skin="neumorphic"] :where(.category-nav button):disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+  }
+}

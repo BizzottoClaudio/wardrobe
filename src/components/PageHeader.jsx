@@ -4,8 +4,8 @@
  * on the right. Sticky, on the same translucent chrome the old top bar had.
  *
  * At phone width it has no box (`display: contents`): the title is
- * MobileHeadRow's, and the actions row is lifted out by mobile-chrome.css to
- * float above BottomNav, exactly as before.
+ * MobileHeadRow's, and mobile-chrome.css places the actions row, icon-only,
+ * beside its gear.
  *
  * Two things the old `.app-top-bar` rules explained and that still hold:
  * - The blur sits on ::before, never on the header itself. A backdrop-filter
@@ -19,6 +19,7 @@
 export function PageHeader({ title, children }) {
   return (
     <div
+      data-skin-part="page-header"
       className={[
         "phone:contents",
         // min-h-16: the height with the actions, kept when maintenance hides

@@ -1,0 +1,517 @@
+/* Neumorphic skin: the ui/ components the app draws (N05).
+   Button, Alert, Dialog, Empty, Field, Label, Progress, Spinner, Switch, Tooltip, RadioGroup.
+   Every box-shadow keeps Tailwind's ring slots first (R5): aria-invalid and the checked
+   choice card draw with --tw-inset-ring-shadow / --tw-ring-shadow. Focus stays an outline. */
+@layer skin.shared {
+  /* ── Button ───────────────────────────────────────────────────────────────
+     Hooked on the class: `render` swaps data-slot for sidebar-trigger, dialog-close… */
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])) {
+    background: var(--neu-face) border-box;
+    border-color: transparent;
+    color: var(--ink-soft);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-2);
+    /* Tailwind animates box-shadow here (R7); the press keeps Tailwind's `scale`. */
+    transition: var(--neu-move), scale var(--dur-press) var(--ease-out);
+  }
+  /* Primary */
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]) {
+    background: var(--neu-brand-face) border-box;
+    color: var(--primary-foreground);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-brand-raised);
+  }
+  /* Ghost, destructive: flat, no face */
+  [data-skin="neumorphic"] :where([class~="group/button"]):where([data-variant="ghost"]),
+  [data-skin="neumorphic"] :where([class~="group/button"]):where([data-variant="destructive"]) {
+    background: transparent;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="destructive"]) {
+    color: var(--error);
+  }
+  /* Secondary: in the app it sits on a photo (remove from the import batch): opaque and
+     floating, never the white half of a raised shadow (R12). */
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="secondary"]) {
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-float-1);
+  }
+  /* Secondary (outline) in a panel or dialog: raised, the rule above (D19). Only a
+     confirmation keeps it flat with a hairline. A real border, so it keeps its edge with
+     no shadows at all. */
+  [data-skin="neumorphic"] :where([role="alertdialog"] [class~="group/button"][data-variant="outline"]) {
+    background: transparent;
+    border-color: var(--line);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
+  }
+  /* The isolated close of a dialog: the raised disc of the panels (shared-controls.css),
+     same 42px and 20px icon. */
+  [data-skin="neumorphic"] :where([data-slot="dialog-content"] > [data-slot="dialog-close"]) {
+    top: 18px;
+    right: 18px;
+    width: 42px;
+    height: 42px;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-2);
+  }
+  [data-skin="neumorphic"] :where([data-slot="dialog-content"] > [data-slot="dialog-close"] > svg) {
+    width: 20px;
+    height: 20px;
+  }
+  /* Link: no surface, only the colour Tailwind already gives it */
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]) {
+    color: var(--brand);
+  }
+
+  /* Hover: ink to brand, never a jump (pointer only) */
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"], :disabled, [data-disabled])):hover {
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]:not(:disabled, [data-disabled])):hover {
+      background: var(--brand-warm);
+      color: var(--primary-foreground);
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"][data-variant="ghost"]:not(:disabled, [data-disabled])):hover {
+      background: var(--neu-well);
+      color: var(--ink);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-flat);
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"][data-variant="destructive"]:not(:disabled, [data-disabled])):hover {
+      background: var(--neu-well);
+      color: var(--error);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-flat);
+    }
+    [data-skin="neumorphic"] :where([data-slot="dialog-content"] > [data-slot="dialog-close"]:not(:disabled, [data-disabled])):hover {
+      background: var(--neu-face) border-box;
+      color: var(--brand);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-2);
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):hover {
+      color: var(--brand-warm);
+    }
+  }
+
+  /* Chosen: an open menu or a pressed toggle sinks, brand text, lit lower edge (D7) */
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"]),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-pressed="true"]) {
+    background: var(--neu-well);
+    color: var(--brand);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-selected);
+  }
+
+  /* Pressed: instant, the scale is Tailwind's (motion-safe) */
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"], :disabled, [data-disabled])):active {
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]:not(:disabled, [data-disabled])):active {
+    background: var(--brand);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-brand-pressed);
+  }
+
+  /* Focus: the outline, outside the edge */
+  [data-skin="neumorphic"] :where([class~="group/button"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="destructive"]):focus-visible {
+    outline-color: var(--error);
+  }
+
+  /* Disabled: flat, a hairline only, readable text, no opacity */
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where([aria-disabled="true"]) {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-disabled);
+  }
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where([aria-disabled="true"]) {
+    background: var(--neu-well);
+  }
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where([aria-disabled="true"]) {
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+
+  /* Loading: keeps its relief and width (aria-busy is not disabled) */
+  [data-skin="neumorphic"] :where([class~="group/button"][aria-busy="true"]) {
+    cursor: progress;
+  }
+
+  /* ── Alert ────────────────────────────────────────────────────────────────
+     Information, not a control: flat on the recess tone with a real edge. Error is the
+     --error edge plus the icon and text it already has. */
+  [data-skin="neumorphic"] :where([data-slot="alert"]) {
+    background: var(--neu-well);
+    border: 1px solid var(--line);
+  }
+  [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="destructive"]) {
+    border-color: var(--error);
+    color: var(--error);
+  }
+  [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="success"]) {
+    border-color: var(--line);
+  }
+  [data-skin="neumorphic"] :where([data-slot="alert-description"]) {
+    color: var(--ink-muted);
+  }
+  [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="destructive"] [data-slot="alert-description"]) {
+    color: var(--error);
+  }
+  [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="success"] [data-slot="alert-description"]) {
+    color: var(--ink-soft);
+  }
+
+  /* ── Dialog ───────────────────────────────────────────────────────────────
+     A new sheet: opaque panel, the dark half of the shadow plus the rim (R12). No glass (D9). */
+  [data-skin="neumorphic"] :where([data-slot="dialog-overlay"]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-skin="neumorphic"] :where([data-slot="dialog-content"]) {
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-float-2);
+  }
+  [data-skin="neumorphic"] :where([data-slot="dialog-title"]) {
+    color: var(--ink);
+  }
+  [data-skin="neumorphic"] :where([data-slot="dialog-description"]) {
+    color: var(--ink-muted);
+  }
+
+  /* ── Empty ────────────────────────────────────────────────────────────────
+     Flat: an icon, a sentence, maybe one primary. Never a big empty tub. */
+  [data-skin="neumorphic"] :where([data-slot="empty"]) {
+    background: transparent;
+    border-color: transparent;
+  }
+  [data-skin="neumorphic"] :where([data-slot="empty-icon"][data-variant="icon"]) {
+    background: var(--neu-well);
+    color: var(--ink-muted);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where([data-slot="empty-description"]) {
+    color: var(--ink-muted);
+  }
+
+  /* ── Field, Label ─────────────────────────────────────────────────────────
+     Disabled: the readable warm grey, never opacity. */
+  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="field-label"]),
+  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="label"]) {
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="field-description"]) {
+    color: var(--neu-ink-disabled);
+  }
+  [data-skin="neumorphic"] :where(:disabled ~ [data-slot="label"]),
+  [data-skin="neumorphic"] :where(:disabled ~ [data-slot="field-label"]),
+  [data-skin="neumorphic"] :where([data-disabled] ~ [data-slot="field-label"]) {
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+  [data-skin="neumorphic"] :where([data-slot="field"][data-invalid="true"] [data-slot="field-label"]) {
+    color: var(--error);
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-error"]) {
+    color: var(--error);
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-separator-content"]) {
+    background: var(--neu-ground);
+  }
+  /* Choice card (FieldLabel wrapping a Field with a radio or switch): a raised row; the
+     state lives in the radio and the brand text (D7), so Tailwind's checked inset ring is
+     cleared: it doubled the rim. */
+  [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"])) {
+    background: var(--neu-face) border-box;
+    border: 1px solid transparent;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):has([data-checked])) {
+    --tw-inset-ring-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--brand);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-1);
+  }
+  /* The tray a group of choice cards lies in. The padding clears the cards' own reach (6px). */
+  [data-skin="neumorphic"] :where([data-slot="radio-group"]:has([data-slot="field-label"] > [data-slot="field"])) {
+    padding: 12px;
+    border-radius: calc(var(--r-md) + 12px);
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-inset-2);
+  }
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where([data-slot="radio-group"]:has([data-slot="field-label"] > [data-slot="field"])) {
+      padding: 8px;
+      border-radius: calc(var(--r-md) + 8px);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):not(:has(:disabled, [data-disabled]))):hover {
+      color: var(--ink);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-raised-1);
+    }
+    [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):has([data-checked]):not(:has(:disabled, [data-disabled]))):hover {
+      color: var(--brand);
+    }
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):not(:has(:disabled, [data-disabled]))):active {
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"])):has(:focus-visible) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):has(:disabled, [data-disabled])) {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-disabled);
+  }
+
+  /* ── Switch ───────────────────────────────────────────────────────────────
+     Recessed track with a real --neu-edge (D13); on, the brand fill with its glow.
+     1px border + 1px padding keeps today's 2px inset, so the thumb's travel is unchanged. */
+  [data-skin="neumorphic"] :where([data-slot="switch"]) {
+    background: var(--neu-well);
+    border-width: 1px;
+    border-color: var(--neu-edge);
+    padding: 1px;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-inset-1);
+    transition: background-color var(--dur-pop) var(--ease-out);
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"][data-checked]) {
+    background: var(--neu-brand-fill) border-box;
+    border-color: var(--brand);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-brand-glow);
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch-thumb"]) {
+    background: var(--neu-panel);
+    border: 1px solid var(--neu-edge);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 1px 3px var(--neu-shade-deep);
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"][data-checked] [data-slot="switch-thumb"]) {
+    border-color: var(--neu-panel);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where([data-slot="switch"]:not([data-checked], [data-disabled])):hover {
+      border-color: var(--ink-muted);
+    }
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* Inside a choice card the card carries the outline (Tailwind does the same). */
+  [data-skin="neumorphic"] :where([data-slot="field-label"] [data-slot="switch"]):focus-visible {
+    outline-style: none;
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"][aria-invalid="true"]) {
+    border-color: var(--error);
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled]) {
+    background: transparent;
+    border-color: var(--line);
+    opacity: 1;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled] [data-slot="switch-thumb"]) {
+    background: var(--line);
+    border-color: var(--line);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
+  }
+
+  /* ── Radio group ──────────────────────────────────────────────────────────
+     Today the edge is an inset ring (a shadow): here a real 1.5px --neu-edge border, so it
+     survives forced colours; the ring colour is cleared and comes back only for aria-invalid. */
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]) {
+    background: var(--neu-well);
+    border: 1.5px solid var(--neu-edge);
+    --tw-inset-ring-color: transparent;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-inset-1);
+    transition: background-color var(--dur-press) var(--ease-out);
+  }
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]) {
+    background: var(--neu-brand-face) border-box;
+    border-color: var(--brand);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 1px 2px 3px var(--neu-shade);
+  }
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][aria-invalid="true"]) {
+    border-color: var(--error);
+    --tw-inset-ring-color: var(--error);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]:not([data-checked], [data-disabled], :disabled)):hover {
+      border-color: var(--ink-muted);
+    }
+  }
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where([data-slot="field-label"] [data-slot="radio-group-item"]):focus-visible {
+    outline-style: none;
+  }
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):where(:disabled),
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):where([data-disabled]) {
+    background: transparent;
+    border-color: var(--line);
+    opacity: 1;
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]):where(:disabled),
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]):where([data-disabled]) {
+    background: var(--line);
+  }
+
+  /* ── Progress ─────────────────────────────────────────────────────────────
+     Recessed track (6-8px high, so the small inset), flat brand fill with a minimal glow. */
+  [data-skin="neumorphic"] :where([data-slot="progress-track"]) {
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where([data-slot="progress-indicator"]) {
+    background: var(--neu-brand-fill);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-brand-glow);
+  }
+  [data-skin="neumorphic"] :where([data-slot="progress-value"]) {
+    color: var(--ink-muted);
+  }
+
+  /* ── Spinner ──────────────────────────────────────────────────────────────
+     Flat: it takes the colour of the text beside it. Nothing to redraw. */
+
+  /* ── Tooltip ──────────────────────────────────────────────────────────────
+     A floating panel like the menus: opaque, ink on --neu-panel, float-1. Body and arrow
+     change together. */
+  [data-skin="neumorphic"] :where([data-slot="tooltip-content"]) {
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-float-1);
+  }
+  [data-skin="neumorphic"] :where([data-slot="tooltip-content"] > [data-side]) {
+    background: var(--neu-panel);
+    fill: var(--neu-panel);
+  }
+}
+
+@layer skin.a11y {
+  /* Every shadow is gone: real borders for the edges, Highlight for the chosen states. */
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"]),
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-pressed="true"]) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"]):where(:disabled),
+    [data-skin="neumorphic"] :where([class~="group/button"]):where([data-disabled]),
+    [data-skin="neumorphic"] :where([class~="group/button"]):where([aria-disabled="true"]) {
+      color: GrayText;
+      border-color: GrayText;
+    }
+    [data-skin="neumorphic"] :where([class~="group/button"]):focus-visible {
+      outline-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where([data-slot="alert"]),
+    [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="destructive"]) {
+      border-color: CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="dialog-content"]),
+    [data-skin="neumorphic"] :where([data-slot="tooltip-content"]) {
+      border: 1px solid CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"])) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):has([data-checked])) {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch"]),
+    [data-skin="neumorphic"] :where([data-slot="switch-thumb"]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch-thumb"]) {
+      background: ButtonText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-checked]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]) {
+      forced-color-adjust: none;
+      background: Highlight;
+      border-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-checked] [data-slot="switch-thumb"]) {
+      forced-color-adjust: none;
+      background: HighlightText;
+      border-color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="radio-group-indicator"] > span) {
+      forced-color-adjust: none;
+      background: HighlightText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled]),
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled] [data-slot="switch-thumb"]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]:disabled),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-disabled]) {
+      forced-color-adjust: auto;
+      background: Canvas;
+      border-color: GrayText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="switch"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="field-label"]):focus-visible {
+      outline-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where([data-slot="progress-track"]) {
+      border: 1px solid CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="progress-indicator"]) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+  /* More contrast: the tokens drop the shadows; the hairlines get the stronger edge. */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where([data-slot="alert"]:not([data-variant="destructive"])) {
+      border-color: var(--neu-edge);
+    }
+    /* Twice as thick, not only another hue. */
+    [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="destructive"]) {
+      border-color: var(--error);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), inset 0 0 0 1px var(--error);
+    }
+    [data-skin="neumorphic"] :where([data-slot="radio-group"]:has([data-slot="field-label"] > [data-slot="field"])) {
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), inset 0 0 0 1px var(--line);
+    }
+    /* Without shade the chosen card needs more than its radio: a solid 3px edge, this one only. */
+    [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"]):has([data-checked]):not(:has(:disabled, [data-disabled]))) {
+      border-color: var(--ink);
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 0 2px var(--ink);
+    }
+    [data-skin="neumorphic"] :where([data-slot="progress-track"]) {
+      box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), inset 0 0 0 1px var(--neu-edge);
+    }
+  }
+  /* Reduced transparency: an opaque-looking scrim, still unblurred. */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-skin="neumorphic"] :where([data-slot="dialog-overlay"]) {
+      background: var(--scrim);
+    }
+  }
+}

@@ -1,0 +1,284 @@
+/* N11 · Import: the drop overlay, the panel that grows out of the "Add clothes" chip,
+   the queue rows, the two review editors.
+
+   .import-popover morphs from the chip and .import-popover-backdrop fades: their transform,
+   transition and opacity belong to the legacy file (R8, R9). A panel is a new sheet, so the
+   count of levels starts again inside it: a row of the queue is information and stays flat,
+   the row under review sinks, only what is pressed is raised. */
+@layer skin.areas {
+  /* ─── Panel ──────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.import-popover) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-2);
+  }
+
+  /* Isolated close button: raised. The ones in a row stay ghost (shared-controls.css). */
+  [data-skin="neumorphic"] :where(.import-popover__header .import-icon-button) {
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+  }
+  [data-skin="neumorphic"] :where(.import-popover__header .import-icon-button):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+
+  /* ─── Recessed areas ─────────────────────────────────────────────────────── */
+  /* A real drop area keeps its dashes, with an edge that can be seen (--neu-edge). */
+  [data-skin="neumorphic"] :where(.import-drop-target) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+  /* A warning and a wait take no files: the same recess without the dashes. */
+  [data-skin="neumorphic"] :where(.import-setup-warning),
+  [data-skin="neumorphic"] :where(.import-loading-target) {
+    border-color: transparent;
+    border-style: solid;
+  }
+  [data-skin="neumorphic"] :where(.import-setup-warning > svg) { color: var(--error); }
+  [data-skin="neumorphic"] :where(.import-setup-warning code) { background: var(--neu-panel); }
+
+  /* Files over the page: the target lifts to the panel tone and its edge closes. */
+  [data-skin="neumorphic"] :where(.import-drop-target.is-over) {
+    border-color: var(--neu-mark);
+    border-style: solid;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-1);
+  }
+
+  /* ─── Progress ───────────────────────────────────────────────────────────── */
+  /* 3px cannot show a recess: 8px, like the track of the specimen. */
+  [data-skin="neumorphic"] :where(.import-progress__track) {
+    height: 8px;
+    border: 1px solid var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.import-progress__bar) {
+    background: var(--neu-brand-fill);
+    box-shadow: var(--neu-brand-glow);
+  }
+
+  /* ─── Queue rows ─────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.import-card) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+  }
+  /* The row whose piece is open in the editor above. */
+  [data-skin="neumorphic"] :where(.import-card.is-selected) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+  }
+  [data-skin="neumorphic"] :where(.import-card.is-selected .import-card__title) {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  /* The cutout stands straight on its row, its own contact shadow parts it (D6): a filled
+     box would throw that shadow as a rectangle. */
+  [data-skin="neumorphic"] :where(.import-card__image),
+  [data-skin="neumorphic"] :where(.import-editor__preview) {
+    background: transparent;
+  }
+
+  /* Ghost buttons on the sunk row: the hover tone is the panel's, the recess is theirs already. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.import-popover__header .import-icon-button):hover:not(:active) {
+      background: var(--neu-face) border-box;
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where(.import-card__actions .import-icon-button):hover:not(:disabled, :active) {
+      background: var(--neu-panel);
+      box-shadow: var(--neu-flat);
+    }
+    [data-skin="neumorphic"] :where(.import-card__actions .import-card__delete):hover:not(:disabled, :active) {
+      background: color-mix(in srgb, var(--error) 12%, var(--neu-panel));
+    }
+  }
+  [data-skin="neumorphic"] :where(.import-icon-button):disabled { opacity: 1; }
+
+  /* ─── Editors ────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.import-field input),
+  [data-skin="neumorphic"] :where(.import-field select),
+  [data-skin="neumorphic"] :where(.import-field textarea) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.import-field input)::placeholder,
+  [data-skin="neumorphic"] :where(.import-field textarea)::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.import-field input):hover:not(:focus),
+    [data-skin="neumorphic"] :where(.import-field select):hover:not(:focus),
+    [data-skin="neumorphic"] :where(.import-field textarea):hover:not(:focus) {
+      border-color: var(--ink-muted);
+    }
+  }
+  [data-skin="neumorphic"] :where(.import-field input):focus,
+  [data-skin="neumorphic"] :where(.import-field select):focus,
+  [data-skin="neumorphic"] :where(.import-field textarea):focus {
+    border-color: var(--neu-mark);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.import-field input)[aria-invalid="true"] { border-color: var(--error); }
+  /* The edge alone is almost the focus colour: the message gets a sign of its own. */
+  [data-skin="neumorphic"] :where(.import-field-error)::before {
+    content: "!";
+    display: inline-grid;
+    place-items: center;
+    inline-size: 13px;
+    block-size: 13px;
+    margin-inline-end: 5px;
+    border: 1px solid currentColor;
+    border-radius: var(--r-full);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* The colour itself is data: only a neutral hairline around it. */
+  [data-skin="neumorphic"] :where(.import-color-row input[type="color"])::-webkit-color-swatch {
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+  }
+  [data-skin="neumorphic"] :where(.import-color-row input[type="color"])::-moz-color-swatch {
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+  }
+
+  /* Cleanup strength: a recessed track and the brand knob with its light crown. The value is
+     written beside the label, so the track carries no filled part (Chrome has none to style). */
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 28px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    border-radius: var(--r-full);
+    cursor: pointer;
+  }
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-webkit-slider-runnable-track {
+    height: 10px;
+    border: 1px solid var(--neu-edge);
+    border-radius: var(--r-full);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-moz-range-track {
+    height: 8px;
+    border: 1px solid var(--neu-edge);
+    border-radius: var(--r-full);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: 26px;
+    block-size: 26px;
+    margin-top: -9px;
+    border: 4px solid var(--neu-panel);
+    border-radius: var(--r-full);
+    background: var(--neu-brand-face);
+    box-shadow: 0 0 0 1px var(--neu-edge), 2px 2px 5px var(--neu-shade-deep);
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: 26px;
+    block-size: 26px;
+    border: 4px solid var(--neu-panel);
+    border-radius: var(--r-full);
+    background: var(--neu-brand-face);
+    box-shadow: 0 0 0 1px var(--neu-edge), 2px 2px 5px var(--neu-shade-deep);
+  }
+  [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"]):active::-webkit-slider-thumb {
+    transform: scale(.94);
+  }
+
+  /* The checkerboard means "transparent here": it stays as it is, no shade over it (R16). */
+  [data-skin="neumorphic"] :where(.import-cleanup-comparison figcaption) { background: var(--neu-panel); }
+  /* Same two tones as Classic: the skin's lighter --wash-1 would make it fainter. */
+  [data-skin="neumorphic"] :where(.import-cleanup-comparison figure) { background-image: var(--neu-checker); }
+}
+
+@layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"]):active::-webkit-slider-thumb { transform: none; }
+  }
+
+  /* The recesses are all shadow, and the shadows are gone: real edges. */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.import-setup-warning),
+    [data-skin="neumorphic"] :where(.import-loading-target),
+    [data-skin="neumorphic"] :where(.import-card) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.import-card__detail),
+    [data-skin="neumorphic"] :where(.import-field label) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.import-card__detail--status[data-tone="error"]) { color: var(--error); }
+    [data-skin="neumorphic"] :where(.import-card__detail--status[data-tone="complete"]) { color: var(--success); }
+  }
+
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.import-popover),
+    [data-skin="neumorphic"] :where(.import-drop-target),
+    [data-skin="neumorphic"] :where(.import-card),
+    [data-skin="neumorphic"] :where(.import-progress__track) { border-color: CanvasText; }
+    /* An icon keeps the colour it is given: the skin's dark red would stay. */
+    [data-skin="neumorphic"] :where(.import-setup-warning > svg) { color: CanvasText; }
+    [data-skin="neumorphic"] :where(.import-progress__bar) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+    [data-skin="neumorphic"] :where(.import-popover__header .import-icon-button) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.import-card.is-selected) {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    /* A white cutout must not land on a white Canvas. */
+    [data-skin="neumorphic"] :where(.import-card__image),
+    [data-skin="neumorphic"] :where(.import-editor__preview) {
+      forced-color-adjust: none;
+      background: var(--neu-well);
+    }
+    /* The checkerboard is information here too: keep its two tones. */
+    [data-skin="neumorphic"] :where(.import-cleanup-comparison figure) {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background-color: var(--neu-panel);
+    }
+    [data-skin="neumorphic"] :where(.import-card__detail--status)::before { background: CanvasText; }
+    [data-skin="neumorphic"] :where(.import-field input),
+    [data-skin="neumorphic"] :where(.import-field select),
+    [data-skin="neumorphic"] :where(.import-field textarea) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.import-field input):focus,
+    [data-skin="neumorphic"] :where(.import-field select):focus,
+    [data-skin="neumorphic"] :where(.import-field textarea):focus {
+      border-color: Highlight;
+      outline-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"]) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-webkit-slider-runnable-track { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-webkit-slider-thumb {
+      forced-color-adjust: none;
+      border-color: Canvas;
+      background: Highlight;
+      box-shadow: 0 0 0 1px ButtonText;
+    }
+    [data-skin="neumorphic"] :where(.import-cleanup-strength input[type="range"])::-moz-range-thumb {
+      forced-color-adjust: none;
+      border-color: Canvas;
+      background: Highlight;
+      box-shadow: 0 0 0 1px ButtonText;
+    }
+  }
+}

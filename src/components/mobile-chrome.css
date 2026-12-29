@@ -1,6 +1,6 @@
 @layer legacy {
 /* Mobile chrome: the floating bottom nav, and the page header's actions
-   relocated to sit above it.
+   relocated beside the gear.
 
    Everything here is scoped to <= 860px. Desktop navigates with the sidebar
    (AppSidebar, from 861px) and keeps the actions in its page header
@@ -22,15 +22,24 @@
   /* ─── Mobile Header: Large title + gear on page; compact bar on scroll ─────── */
   .mobile-headrow {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 6px;
     padding: max(18px, env(safe-area-inset-top)) var(--page-x) 0;
   }
 
+  /* Shares its row with the gear and the absolutely placed .top-actions; the
+     padding reserves their width (App sets --top-action-count), and the size
+     steps down on a narrow phone before the ellipsis has to kick in. */
   .mobile-largetitle {
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    font-size: 34px;
+    padding-right: calc(var(--top-action-count, 0) * 46px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: clamp(24px, 7.2vw, 34px);
     font-weight: 500;
     letter-spacing: var(--track-display);
     line-height: 1.05;
@@ -85,8 +94,8 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--line);
     border-radius: var(--r-full);
     background: var(--paper-raised);
@@ -105,56 +114,33 @@
     padding-top: 10px;
   }
 
+  /* The global actions sit in the title row beside the gear, as 40px icon-only
+     circles (44px would not leave the title room on a 375px phone). Absolute, not fixed: no ancestor is positioned,
+     so the row scrolls away with the gear instead of floating over the grid.
+     Primary first, as on desktop. */
   .app-shell .top-actions {
-    position: fixed;
-    right: 12px;
-    left: auto;
-    max-width: calc(100% - 24px);
-    /* Clear of the nav rather than nearly touching it: two floating rows a few
-       px apart read as one crowded object rather than two controls. */
-    bottom: calc(var(--nav-inset) + 14px);
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top));
+    right: calc(var(--page-x) + 40px + 6px);
     z-index: 29;
-    /* Primary last (rightmost). With row-reverse, flex-start packs to the right
-       edge so the CTAs sit on the right above the bottom nav.
-       Reversing here keeps the desktop markup untouched. */
-    flex-direction: row-reverse;
-    gap: 8px;
-    justify-content: flex-start;
+    gap: 6px;
     padding: 0;
     border: none;
-    transition: transform 300ms var(--ease-out), opacity 200ms var(--ease-out);
   }
 
-  .app-shell .top-actions[data-hidden="true"] {
-    transform: translateY(calc(100% + 26px));
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* Selection gets the space directly above the nav; the global tools return
-     as soon as the selection is cleared or the user leaves Overview. */
+  /* Up here the row never competes with the nav or the selection bar, so the
+     scroll-hide and the Overview-selection hide no longer apply. */
+  .app-shell .top-actions[data-hidden="true"],
   .app-shell .top-actions[data-overview-selection="true"] {
-    transform: translateY(calc(100% + 26px));
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 
-  /* With room to sit in, the actions get their labels back. The 860px block in
-     styles.css collapses them to 44px icon-only circles purely because the top
-     bar had no space — that compensation is obsolete down here, and an unlabelled
-     "+" was exactly the ambiguity worth removing. */
   .app-shell .top-actions .top-action {
-    width: auto;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: var(--r-full);
-  }
-
-  .app-shell .top-actions .top-action__label {
-    display: inline;
-    font-size: 13px;
-    letter-spacing: var(--track-tight);
+    width: 40px;
+    min-height: 40px;
   }
 
   /* The gallery has to clear both floating rows. Replaces the dead
@@ -306,19 +292,6 @@
      rather than like the app's material. These are the other floating and
      semi-floating surfaces at phone width. */
 
-
-  /* The secondary action is glass; the primary stays solid accent. Refraction
-     through an opaque fill shows nothing, and the main CTA should be the most
-     solid thing on the screen. */
-  .app-shell .top-actions .top-action--secondary,
-  .app-shell .top-actions .mirror-trigger {
-    background: var(--glass-dark);
-    border: 1px solid var(--glass-dark-border);
-    box-shadow: var(--glass-dark-edge), var(--shadow-md);
-    color: var(--glass-dark-ink);
-    -webkit-backdrop-filter: var(--glass-blur-chrome);
-    backdrop-filter: var(--glass-blur-chrome);
-  }
 
   /* ─── Page scale-back when sheet opens ───────────────────────────────────── */
   .app-shell__page {

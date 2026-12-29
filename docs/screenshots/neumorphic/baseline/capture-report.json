@@ -1,0 +1,810 @@
+{
+  "skin": "default",
+  "modes": [
+    "none"
+  ],
+  "at": "2026-12-29T00:49:23.452Z",
+  "seconds": 437,
+  "shots": [
+    {
+      "file": "desktop-cheat-sheet-new",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-cheat-sheet-view",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-color-quiz",
+      "area": "color",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-declutter",
+      "area": "declutter",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-import-ready",
+      "area": "import",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-import-setup-required",
+      "area": "import",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-inspo",
+      "area": "inspo",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-inspo-empty",
+      "area": "inspo",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-inspo-pin-viewer",
+      "area": "inspo",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-inspo-sources",
+      "area": "inspo",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-inspo-wishlist-viewer",
+      "area": "inspo",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer-add-variant",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer-colors",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer-confirm-delete",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer-modeled",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-item-viewer-more-actions",
+      "area": "item",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-item-viewer-variants",
+      "area": "item",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-mirror",
+      "area": "mirror",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-onboarding-keys",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-onboarding-photos",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-onboarding-provider",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-onboarding-welcome",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-outfit-new",
+      "area": "picker",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-outfit-new-selected",
+      "area": "picker",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-outfit-viewer",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-outfit-viewer-error",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-outfit-viewer-out-of-date",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-outfit-viewer-photo",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-outfit-viewer-processing",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-cheat-sheets",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-cheat-sheets-empty",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-outfits",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-overview-outfits-empty",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-outfits-hover",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-overview-pieces",
+      "area": "overview",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-pieces-empty",
+      "area": "overview",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-overview-pieces-search",
+      "area": "overview",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-overview-pieces-selection",
+      "area": "overview",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-settings-ai",
+      "area": "settings",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-settings-cloud-backup-drive",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-settings-cloud-backup-drive-connected",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-settings-cloud-backup-r2",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-settings-cloud-backup-r2-configured",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-settings-local-backup",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-suggest-deck",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-suggest-outfit",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-wardrobe",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-wardrobe-empty",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "desktop-wardrobe-filter-tops",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "desktop-wardrobe-scrolled",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-cheat-sheet-new",
+      "area": "cheat",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-cheat-sheet-view",
+      "area": "cheat",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-color-quiz",
+      "area": "color",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-declutter",
+      "area": "declutter",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-import-ready",
+      "area": "import",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-import-setup-required",
+      "area": "import",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-inspo",
+      "area": "inspo",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-inspo-empty",
+      "area": "inspo",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-inspo-pin-viewer",
+      "area": "inspo",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-inspo-sources",
+      "area": "inspo",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-inspo-wishlist-viewer",
+      "area": "inspo",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-item-viewer",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-item-viewer-add-variant",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-item-viewer-colors",
+      "area": "item",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-item-viewer-confirm-delete",
+      "area": "item",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-item-viewer-modeled",
+      "area": "item",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-item-viewer-more-actions",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-item-viewer-variants",
+      "area": "item",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-mirror",
+      "area": "mirror",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-onboarding-keys",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-onboarding-photos",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-onboarding-provider",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-onboarding-welcome",
+      "area": "onboarding",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-outfit-new",
+      "area": "picker",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-outfit-new-selected",
+      "area": "picker",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-outfit-viewer",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-outfit-viewer-error",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-outfit-viewer-out-of-date",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-outfit-viewer-photo",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-outfit-viewer-processing",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-cheat-sheets",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-cheat-sheets-empty",
+      "area": "cheat",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-outfits",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-overview-outfits-empty",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-pieces",
+      "area": "overview",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-pieces-empty",
+      "area": "overview",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-overview-pieces-search",
+      "area": "overview",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-overview-pieces-selection",
+      "area": "overview",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-settings-ai",
+      "area": "settings",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-settings-cloud-backup-drive",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-settings-cloud-backup-drive-connected",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-settings-cloud-backup-r2",
+      "area": "backup",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-settings-cloud-backup-r2-configured",
+      "area": "backup",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-settings-local-backup",
+      "area": "backup",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-suggest-deck",
+      "area": "outfits",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-suggest-outfit",
+      "area": "outfits",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-wardrobe",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card",
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-wardrobe-empty",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null
+    },
+    {
+      "file": "phone-wardrobe-filter-tops",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null,
+      "log": [
+        "reloaded after a missing Declutter hot card"
+      ]
+    },
+    {
+      "file": "phone-wardrobe-scrolled",
+      "area": "wardrobe",
+      "ok": true,
+      "skin": null
+    }
+  ]
+}

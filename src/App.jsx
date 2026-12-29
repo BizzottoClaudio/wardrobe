@@ -10,9 +10,7 @@ import { Overview } from "./overview.jsx";
 import { GalleryItem, ItemViewer } from "./item-editor.jsx";
 import { WARDROBE_TYPES as TYPES, TYPE_MAP } from "./categories.js";
 import { PageShell } from "./components/PageShell.jsx";
-import { HotCards } from "./components/HotCards.jsx";
 import { DeclutterPanel } from "./declutter.jsx";
-import "./components/hot-cards.css";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { useTypeFilteredItems } from "./hooks/useTypeFilteredItems.js";
 import { BottomNav } from "./components/BottomNav.jsx";
@@ -334,85 +332,55 @@ export function App() {
       .map((outfit) => ({ ...outfit, pieces: resolveOutfitPieces(outfit, itemsById) }));
   }, [selectedId, outfitIndex, itemsById]);
 
-  const openOutfit = useCallback((outfitId) => {
-    setSelectedId(null);
-    setOpenOutfitId(outfitId);
-    setOverviewSection("outfits");
+  const openOverviewSection = useCallback((section) => {
+    setOverviewSection(section);
     setView("overview");
   }, []);
 
-  // Your palette, as a card that actually shows the palette. It used to be a
-  // pill in the header reading "DEEP AUTUMN", which named a season to someone
-  // who had already taken the quiz and meant nothing to anyone who hadn't. The
-  // strip has room to show the colours themselves.
-  const colorCard = useMemo(() => {
+  const openOutfit = useCallback((outfitId) => {
+    setSelectedId(null);
+    setOpenOutfitId(outfitId);
+    openOverviewSection("outfits");
+  }, [openOverviewSection]);
+
+  // Wardrobe shortcuts: My colours and Declutter, as buttons beside "How do I
+  // look?" in the top-actions row. The label stays short; the longer sentence
+  // each one used to carry as a card lives in its tooltip.
+  const colorShortcut = useMemo(() => {
     const season = colorProfile && (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason]);
-
-    if (!season) {
-      return {
-        id: "colors",
-        icon: <Palette size={15} weight="regular" />,
-        eyebrow: "My colours",
-        title: "Find your colours",
-        body: "Match every suggestion to your skin tone.",
-        onOpen: () => setShowColorQuiz(true),
-      };
-    }
-
     return {
       id: "colors",
-      icon: <Palette size={15} weight="regular" />,
-      accent: season.accent,
-      eyebrow: "My colours",
-      title: season.label,
-      swatches: colorProfile.palette?.length ? colorProfile.palette : season.palette,
+      icon: <Palette size={17} weight="bold" style={season ? { color: season.accent } : undefined} />,
+      label: season ? season.label : "My colours",
+      hint: season ? `Your palette: ${season.label}` : "Find your colours — match every suggestion to your skin tone.",
       onOpen: () => setShowColorQuiz(true),
     };
   }, [colorProfile]);
 
-  // The declutter card ships in both states. Locked, it is the reveal path: it
-  // says plainly that the app cannot answer yet and shows how far off it is.
-  // Unlocked, it is the way into the deck. It is never a countdown to something
-  // that will not arrive — with nothing to review, it does not render at all.
-  const declutterCard = useMemo(() => {
+  // Declutter shows in both states. Locked, it says how far off it is; unlocked,
+  // it is the way into the deck. With nothing to review it does not render.
+  const declutterShortcut = useMemo(() => {
     if (!wear) return null;
     const retired = retiredItems.length;
+    const base = { id: "declutter", icon: <Broom size={17} weight="bold" />, label: "Declutter", onOpen: () => setShowDeclutter(true) };
 
     if (wear.unlocked) {
-      if (!wear.candidates.length) {
-        return retired ? {
-          id: "declutter",
-          icon: <Broom size={15} weight="regular" />,
-          eyebrow: "Declutter",
-          title: `${retired} ${retired === 1 ? "piece" : "pieces"} set aside`,
-          body: "Nothing else is going unworn right now.",
-          onOpen: () => setShowDeclutter(true),
-        } : null;
+      const unworn = wear.candidates.length;
+      if (!unworn) {
+        return retired ? { ...base, hint: `${retired} ${retired === 1 ? "piece" : "pieces"} set aside. Nothing else is going unworn right now.` } : null;
       }
-      return {
-        id: "declutter",
-        icon: <Broom size={15} weight="regular" />,
-        eyebrow: "Declutter",
-        title: `${wear.candidates.length} ${wear.candidates.length === 1 ? "piece you haven't" : "pieces you haven't"} worn`,
-        body: "Decide what to keep, sell, or give away.",
-        onOpen: () => setShowDeclutter(true),
-      };
+      return { ...base, count: unworn, hint: `${unworn} ${unworn === 1 ? "piece you haven't" : "pieces you haven't"} worn — decide what to keep, sell, or give away.` };
     }
 
-    // Nothing to learn from yet and nothing to preview: an empty wardrobe does
-    // not need to be told it is not being worn.
+    // An empty wardrobe does not need to be told it is not being worn.
     if (!wear.provisional.length && !wear.loggedDays) return null;
-
-    return {
-      id: "declutter",
-      icon: <Broom size={15} weight="regular" />,
-      eyebrow: "Declutter",
-      title: "Learning what you actually wear",
-      body: "Log what you wear and I can tell you what's worth letting go.",
-      progress: { value: wear.loggedDays, total: wear.daysNeeded },
-      onOpen: () => setShowDeclutter(true),
-    };
+    return { ...base, hint: `Learning what you actually wear: ${wear.loggedDays} / ${wear.daysNeeded} days logged.` };
   }, [wear, retiredItems.length]);
+
+  const shortcuts = view === "wardrobe" && archiveReady ? [colorShortcut, declutterShortcut].filter(Boolean) : [];
+  // How many icons share the phone's title row (import + mirror + shortcuts),
+  // so mobile-chrome.css can keep the title clear of them.
+  const topActionCount = archiveMaintenanceActive ? 0 : 2 + shortcuts.length;
 
   const paletteFilter = useCallback(
     (item) => itemMatchesPalette(item, colorProfile),
@@ -621,6 +589,8 @@ export function App() {
         <AppSidebar
           view={view}
           onSelectView={setView}
+          overviewSection={overviewSection}
+          onSelectOverviewSection={openOverviewSection}
           aiSetup={aiSetup}
           settingsTab={settingsTab}
           onOpenSettings={openSettingsTab}
@@ -650,7 +620,7 @@ export function App() {
           archive change, which resets the state its components keep (Inspo's
           pins, Overview's selection, an outfit draft); App's own state is reset
           by hand (see the archive-generation effect). */}
-      <div key={browserState?.archiveGeneration ?? 0} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`}>
+      <div key={browserState?.archiveGeneration ?? 0} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`} style={{ "--top-action-count": topActionCount }}>
         <ChromeScroll
           title={VIEW_TITLES[view] || "Wardrobe"}
           barRef={barRef}
@@ -670,7 +640,7 @@ export function App() {
               import primary per view (relabelled to Add Inspo on Inspo) and
               Mirror as the secondary everywhere. Overview's sections carry their
               own + Outfit / Suggest outfit / + Cheat sheet in their header rows.
-              At phone width mobile-chrome.css floats this row above BottomNav. */}
+              At phone width mobile-chrome.css puts this row, icon-only, beside the gear. */}
           {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0 desktop:ml-auto" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "overview" && overviewSelectionCount > 0 ? "true" : "false"}>
             <WardrobeImportFlow
               onGarmentApproved={addImportedItem}
@@ -681,6 +651,20 @@ export function App() {
             {/* Remounts on every view change (key={view}) so the spark
                 animation replays on arrival. */}
             <Mirror key={view} items={items} />
+            {shortcuts.map((shortcut) => (
+              <button
+                key={shortcut.id}
+                type="button"
+                className="top-action top-action--secondary"
+                onClick={shortcut.onOpen}
+                title={shortcut.hint}
+                aria-label={shortcut.label}
+              >
+                {shortcut.icon}
+                <span className="top-action__label">{shortcut.label}</span>
+                {!!shortcut.count && <span className="top-action__count">{shortcut.count}</span>}
+              </button>
+            ))}
           </div>}
         </PageHeader>
 
@@ -745,7 +729,6 @@ export function App() {
                 Matches my colors
               </button>
             )}
-            beforeContent={<HotCards cards={[colorCard, declutterCard].filter(Boolean)} label="Wardrobe shortcuts" />}
           >
             <PageStatus
               loading={loading}
@@ -796,7 +779,7 @@ export function App() {
             retiredItems={retiredItems}
             onSetStatus={setItemStatus}
             onClose={() => setShowDeclutter(false)}
-            onGoToOutfits={() => { setShowDeclutter(false); setOverviewSection("outfits"); setView("overview"); }}
+            onGoToOutfits={() => { setShowDeclutter(false); openOverviewSection("outfits"); }}
           />
         )}
 

@@ -140,6 +140,7 @@ function InspoImporter({ onClose, onImported }) {
                 accept="image/*"
                 multiple
                 aria-hidden="true"
+                tabIndex={-1}
                 onChange={(e) => addFiles(e.target.files)}
               />
               <UploadSimple size={28} weight="light" aria-hidden="true" style={{ color: "var(--ink-muted)" }} />
@@ -300,7 +301,7 @@ function PinViewer({ pin, wishlistCount, onClose, onSave, onDelete, onDetect, op
 
         <label className="field">
           <span>Category</span>
-          <select value={pin.category || ""} onChange={(e) => patch({ category: e.target.value || null })}>
+          <select className="select-menu" value={pin.category || ""} onChange={(e) => patch({ category: e.target.value || null })}>
             <option value="">— unclassified —</option>
             {BASE_GARMENT_CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>

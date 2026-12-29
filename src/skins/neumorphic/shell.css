@@ -1,0 +1,227 @@
+/* N07 · Shell: the desktop sidebar (data-slot^="sidebar") and the page header
+   ([data-skin-part="page-header"]). Inventory: inventory-shell.md §3.
+
+   - Sidebar and page share --neu-ground, so a hairline keeps them apart. It is drawn
+     INSIDE the sidebar: anything cast to the right would slide under the sticky header
+     (z-30, above the fixed sidebar) and stop at its top edge.
+   - Items follow the "voce di sidebar" recipe: flat at rest, a 1px ring on hover,
+     pressed while held, sunk with a --neu-mark bar when chosen. Overview and Settings sub-entries
+     never sink a second time: brand text and a 2px bar only.
+   - The header never gets filter, transform, backdrop-filter or z-index: any of them
+     would make it the containing block of the fixed Import and Mirror popovers. Its
+     surface is the existing ::before; the edge is ::after. */
+@layer skin.areas {
+  /* ── Sidebar surface ─────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where([data-slot="sidebar-inner"]) {
+    background: var(--neu-ground);
+    border-right: 1px solid var(--line);
+    box-shadow: inset -1px 0 0 var(--neu-rim);   /* lit lip just inside the line */
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub"]) {
+    border-left-color: var(--line);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-rail"]):hover::after {
+    background: var(--neu-edge);
+  }
+
+  /* ── Collapse trigger: ghost icon button inside the sidebar ──────────────── */
+  [data-skin="neumorphic"] :where([data-slot="sidebar-trigger"]) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: var(--tw-inset-ring-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent), 0 0 transparent;
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-trigger"]):active {
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent), var(--neu-pressed);
+    color: var(--ink);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-trigger"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ── Menu entries (Wardrobe, Overview, Inspo, Settings) ──────────────────── */
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]) {
+    position: relative;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-muted);
+    font-weight: 400;
+    /* Tailwind animates box-shadow here (R7); keep the collapse and colour fades. */
+    transition-property: width, height, padding, background-color, color;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active] {
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active] svg {
+    color: var(--neu-mark);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active]::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--neu-mark);
+    pointer-events: none;
+  }
+  /* Icon rail: the 40px square keeps the well; the bar moves to the very edge. */
+  [data-skin="neumorphic"] :where([data-slot="sidebar"][data-collapsible="icon"] [data-slot="sidebar-menu-button"])[data-active]::before {
+    left: 3px;
+    top: 11px;
+    bottom: 11px;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -2px;   /* the scrolling content would clip an outer ring */
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):disabled,
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[aria-disabled="true"] {
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+
+  /* ── Sub-entries of Overview (its sections) and Settings (its tabs) ──────── */
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]) {
+    position: relative;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[data-active] {
+    background: transparent;
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[data-active]::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 9px;
+    bottom: 9px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--neu-mark);
+    pointer-events: none;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -2px;
+  }
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):disabled,
+  [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[aria-disabled="true"] {
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where([data-slot="sidebar-trigger"]):not(:active):hover {
+      background: transparent;
+      box-shadow: var(--tw-inset-ring-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent), var(--neu-flat);
+      color: var(--ink);
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):not([data-active]):not(:active):hover,
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):not([data-active]):not(:active):hover {
+      background: transparent;
+      box-shadow: var(--neu-flat);
+      color: var(--ink);
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[data-active]:not(:active):hover {
+      background: transparent;
+      color: var(--brand);
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active]:not(:active):hover {
+      background: var(--neu-well);
+      color: var(--brand);
+    }
+  }
+
+  /* ── Page header ─────────────────────────────────────────────────────────── */
+  /* Opaque, flat, no blur (D9). Only the pseudo-elements change. */
+  [data-skin="neumorphic"] :where([data-skin-part="page-header"])::before {
+    background: var(--neu-ground);
+    backdrop-filter: none;
+  }
+  /* The fade becomes a carved line (dark rule, lit lip) that appears once the page
+     scrolls under the header. Without scroll timelines the duration-0 animation
+     fills to its end: the line is simply always there. */
+  [data-skin="neumorphic"] :where([data-skin-part="page-header"])::after {
+    height: 0;
+    background: transparent;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 1px 0 var(--neu-rim);
+    opacity: 0;
+    animation: neu-header-edge linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 24px;
+  }
+
+  @keyframes neu-header-edge {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer skin.a11y {
+  @media (prefers-contrast: more) {
+    /* The header's own ::before already draws a rule here: no second line. */
+    [data-skin="neumorphic"] :where([data-skin-part="page-header"])::after {
+      border-top-color: transparent;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-inner"]) {
+      border-right-color: var(--ink-muted);
+    }
+  }
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where([data-slot="sidebar-inner"]) {
+      border-right-color: CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-skin-part="page-header"])::after {
+      border-top-color: CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active],
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[data-active] {
+      forced-color-adjust: none;
+      background: Highlight;
+      box-shadow: 0 0 transparent;   /* forced-color-adjust: none would keep it */
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active] svg {
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"])[data-active]::before,
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"])[data-active]::before {
+      forced-color-adjust: none;
+      background: HighlightText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="sidebar-trigger"]):focus-visible {
+      outline-color: CanvasText;
+    }
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-button"]):disabled,
+    [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]):disabled {
+      color: GrayText;
+    }
+  }
+}

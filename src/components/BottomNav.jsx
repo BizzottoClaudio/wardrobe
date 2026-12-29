@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { TShirt, SquaresFour, Images } from "@phosphor-icons/react";
 import { useGlassSurface } from "../hooks/useGlassSurface.js";
+import { useSkin } from "../skin.js";
 import { GlassFilter } from "./GlassFilter.jsx";
 
 /**
@@ -31,7 +32,9 @@ export function BottomNav({ view, onSelect, navRef: externalRef }) {
   const localRef = useRef(null);
   const navRef = externalRef ?? localRef;
   const pillRef = useRef(null);
-  const glass = useGlassSurface({ blur: 10, strength: 16, depth: 11 });
+  // The neumorphic skin is opaque (D9): no refraction written inline.
+  const skin = useSkin();
+  const glass = useGlassSurface({ blur: 10, strength: 16, depth: 11, enabled: skin !== "neumorphic" });
 
   // Measured rather than computed from the active index: the bar contracts when
   // it compacts, so any arithmetic would be right at one size and wrong at the
