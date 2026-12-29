@@ -97,3 +97,15 @@ Trovati durante l'onda 3, presenti anche nel Classic. Non si correggono in quest
 | N17 | `inspo.jsx` | Con l'AI configurata, lasciare foto sulla zona Inspo apre anche il dialogo di Import: fermare la risalita del drop |
 | N17 | selettore dei capi (JSX) | Un chip a metà fuori dalla riga ha l'anello di fuoco tagliato: `scrollIntoView` al fuoco |
 | N08 | `styles.css` | Le `transition` di `.top-action` e `.ai-action` animano `box-shadow` (costoso, contro R7) |
+| N22 | `styles.css:2078`, `mobile-chrome.css:330`, `onboarding.css:496` | Con `prefers-reduced-motion` i fogli del telefono scorrono ancora e la pagina dietro si riduce al 94% (`.app-shell__page`) |
+| N22 | `styles.css` | Con `prefers-reduced-motion` `.top-action` si rimpicciolisce ancora alla pressione (la skin non può toccarlo: superficie bloccata, R9) |
+| N22 | filtro Colors | Il triangolino ruota anche con `prefers-reduced-motion` |
+| N22 | visore outfit, pannello suggerimenti, popover Import e Mirror, "Add a way" (JSX) | Il fuoco esce dal dialogo con Tab |
+| N22 | mazzo dei suggerimenti (JSX) | Le carte coperte ricevono il fuoco |
+| N22 | `shared-photo` (Classic) | "Refine photo" disabilitato si legge sbiadito |
+| N22 | icone (Classic) | In `forced-colors` scuro alcune icone restano scure |
+| N22 | testata di benvenuto | Il cappotto nero sparisce nella sfumatura |
+| N22 | `cheat-sheets.css` | In `forced-colors` chiaro il foglio non ha bordo |
+| N22 | `cheat-sheets.css` | Con zoom al 400% il piede dell'editor copre i comandi |
+| N22 | visore outfit | Il messaggio di errore tocca il titolo |
+| N23 | `styles.css:998` | L'animazione `item-in` dà a ogni card un proprio livello di composizione |
