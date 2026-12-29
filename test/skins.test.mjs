@@ -38,6 +38,17 @@ test("every selector is scoped to the skin and every rule sits in a skin layer",
     }
   }
 });
+// D22: a multi-argument :where() at the top of a selector makes every style recalc try
+// each branch (N23: full recalcs 35-45% slower). Write one selector per element instead.
+function topWheres(s) { const o = []; let d = 0; for (let i = 0; i < s.length; i++) { if (!d && s.startsWith(":where(", i)) { let e = i + 7, k = 1; for (; k; e++) k += s[e] === "(" ? 1 : s[e] === ")" ? -1 : 0; o.push(s.slice(i + 7, e - 1)); i = e - 1; continue; } if (s[i] === "(") d++; else if (s[i] === ")") d--; } return o; }
+test("no top-level :where() groups several selectors (D22)", async () => {
+  for (const f of files.filter((f) => f !== "index.css" && f !== "tokens.css")) {
+    for (const { sel, at } of rules(await read(f))) {
+      if (at.some((a) => /^@keyframes/.test(a))) continue;
+      for (const s of commas(sel)) for (const arg of topWheres(s)) assert.equal(commas(arg).length, 1, `${f}: split "${s}" into one selector per :where() argument`);
+    }
+  }
+});
 test("no global at-rule besides neu-* keyframes", async () => {
   for (const f of files) assert.doesNotMatch(await read(f), /@(font-face|property|theme|utility|apply|source|custom-variant)\b/, `${f}: global or Tailwind at-rule`);
   const all = (await Promise.all(files.map(read))).join("\n");
