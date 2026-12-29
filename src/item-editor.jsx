@@ -588,6 +588,27 @@ function ItemDetails({ draft, setDraft, palette, sampling, setSampling, sampleSt
       <button
         type="button"
         className="detail-row"
+        aria-expanded={openRow === "tags"}
+        aria-controls="item-tags-editor"
+        onClick={() => toggle("tags")}
+      >
+        <span className="detail-row__label">Tags</span>
+        <span className="detail-row__value detail-row__tags">
+          {draft.tags.length
+            ? draft.tags.map((tag) => <span className="detail-row__tag" key={tag}>{tag}</span>)
+            : <span className="detail-row__muted">Add details</span>}
+        </span>
+        <CaretRight className="detail-row__caret" size={14} weight="bold" aria-hidden="true" />
+      </button>
+      {openRow === "tags" && (
+        <div id="item-tags-editor" className="detail-row__editor">
+          <TagEditor tags={draft.tags} onChange={(tags) => setDraft((current) => ({ ...current, tags }))} />
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="detail-row"
         aria-expanded={colorsOpen}
         aria-controls="item-colors-editor"
         onClick={() => {
@@ -632,27 +653,6 @@ function ItemDetails({ draft, setDraft, palette, sampling, setSampling, sampleSt
               {sampling ? `Tap the garment in the photo to sample the ${sampling} color.` : sampleStatus}
             </p>
           )}
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="detail-row"
-        aria-expanded={openRow === "tags"}
-        aria-controls="item-tags-editor"
-        onClick={() => toggle("tags")}
-      >
-        <span className="detail-row__label">Tags</span>
-        <span className="detail-row__value detail-row__tags">
-          {draft.tags.length
-            ? draft.tags.map((tag) => <span className="detail-row__tag" key={tag}>{tag}</span>)
-            : <span className="detail-row__muted">Add details</span>}
-        </span>
-        <CaretRight className="detail-row__caret" size={14} weight="bold" aria-hidden="true" />
-      </button>
-      {openRow === "tags" && (
-        <div id="item-tags-editor" className="detail-row__editor">
-          <TagEditor tags={draft.tags} onChange={(tags) => setDraft((current) => ({ ...current, tags }))} />
         </div>
       )}
     </section>
