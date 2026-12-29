@@ -75,7 +75,7 @@ export async function open(page, ctx, view, { server = "demo" } = {}) {
   for (let attempt = 0; ; attempt++) {
     await page.goto(ctx.url(server));
     await page.settled();
-    // The demo archive always unlocks Declutter, but at 1498277 its shortcut
+    // The demo archive always unlocks Declutter, but at 6b38805 its shortcut
     // shows on about half the loads (App.jsx fetches /api/preferences/wear twice
     // at start and one answer can be dropped): reload until it is there, or two
     // loads of the same commit differ.

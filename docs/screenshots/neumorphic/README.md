@@ -115,7 +115,7 @@ Uscita 0 = nessuna differenza; 1 = differenze o superfici non raggiunte. In `<ou
 Il commit di partenza servito da un worktree temporaneo, sugli stessi dati demo (la configurazione del banco carica `vite.config.mjs` della copia servita, quindi funziona anche se lì questa cartella non c'è):
 
 ```bash
-BASE=1498277                                  # commit di partenza dell'onda
+BASE=6b38805                                  # commit di partenza dell'onda
 git worktree add --detach $T/wardrobe-base $BASE
 # PowerShell: New-Item -ItemType Junction -Path <T>\wardrobe-base\node_modules -Target Z:\Repo-personal\wardrobe\node_modules
 node $B/serve.mjs --root $T/wardrobe-base --port 5505 --data $T/demo   # A (al posto del server vuoto)
@@ -135,7 +135,7 @@ Con tre porte libere si tengono anche i due server vuoti e si passano `--a-empty
 
 ### Prova di accettazione (N02, 2026-12-29)
 
-A = worktree temporaneo di `1498277` (senza questa cartella) su 5505, B = ramo N02 su 5504, stessi dati demo, Chrome 1280×800 e 390×844:
+A = worktree temporaneo di `6b38805` (senza questa cartella) su 5505, B = ramo N02 su 5504, stessi dati demo, Chrome 1280×800 e 390×844:
 
 | Prova | Esito |
 | --- | --- |
@@ -146,11 +146,11 @@ A = worktree temporaneo di `1498277` (senza questa cartella) su 5505, B = ramo N
 
 Prima di misurare, ogni pagina aspetta rete ferma, DOM stabile e immagini visibili caricate; una coppia diversa viene misurata una seconda volta e si riporta solo la differenza che si ripete. In una prova con A = B = stesso server, prima di queste attese, il rumore era: hot card arrivata tardi, foto in dissolvenza, banner in entrata.
 
-**Difetto attuale trovato (non del banco):** a `1498277` la hot card Declutter, che i dati demo sbloccano sempre, compare solo in circa metà dei caricamenti, su desktop e telefono e su entrambi i server. `App.jsx` chiede `/api/preferences/wear` due volte all'avvio (`refreshWear` e il caricamento dell'archivio) e una risposta può andare persa. Il banco ricarica la pagina finché la card c'è (fino a 10 volte), altrimenti due caricamenti dello stesso commit differiscono.
+**Difetto attuale trovato (non del banco):** a `6b38805` la hot card Declutter, che i dati demo sbloccano sempre, compare solo in circa metà dei caricamenti, su desktop e telefono e su entrambi i server. `App.jsx` chiede `/api/preferences/wear` due volte all'avvio (`refreshWear` e il caricamento dell'archivio) e una risposta può andare persa. Il banco ricarica la pagina finché la card c'è (fino a 10 volte), altrimenti due caricamenti dello stesso commit differiscono.
 
 ## Schermate di partenza
 
-[baseline/](baseline/) contiene l'aspetto attuale (skin predefinita) a `1498277`, desktop e telefono, in `.webp` qualità 82, fatte con:
+[baseline/](baseline/) contiene l'aspetto attuale (skin predefinita) a `6b38805`, desktop e telefono, in `.webp` qualità 82, fatte con:
 
 ```bash
 node capture.mjs --out baseline --webp

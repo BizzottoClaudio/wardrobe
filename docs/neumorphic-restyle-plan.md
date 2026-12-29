@@ -327,7 +327,7 @@ Attenzioni:
 | ID | Passo | Parallelo | Contenuto |
 | --- | --- | --- | --- |
 | **N20** | Integrazione | – | Unione, RICHIESTE raccolte e applicate per file, suite, build, `contrast.mjs`, giro completo di schermate |
-| **N21** | Classic invariato | N22–N24 | `compare-default` su tutte le superfici con `skin: "default"` (dopo D14 il Classic si chiede esplicitamente), desktop e telefono, compresi hover, fuoco e finestre aperte, contro `1498277`. Differenze ammesse: la scheda Appearance e le modifiche JSX di `a1715c1` (HotCards, azioni del telefono, Tags), che vanno confrontate contro `a1715c1` |
+| **N21** | Classic invariato | N22–N24 | `compare-default` su tutte le superfici con `skin: "default"` (dopo D14 il Classic si chiede esplicitamente), desktop e telefono, compresi hover, fuoco e finestre aperte, contro `6b38805`. Differenze ammesse: la scheda Appearance e le modifiche JSX di `a1715c1` (HotCards, azioni del telefono, Tags), che vanno confrontate contro `a1715c1` |
 | **N22** | Accessibilità | N21, N23, N24 | Tastiera, contrasto alto, `forced-colors`, trasparenza e movimento ridotti, zoom 200% e 400%, prova in scala di grigi: premuto, scelto, disabilitato e caricamento si distinguono |
 | **N23** | Prestazioni e gesture | N21, N22, N24 | 300 capi a CPU rallentata, confronto con l'aspetto attuale; bottom sheet, mazzo, cassetto, morph dei chip; peso del CSS (oggi 53,9 kB gzip, stima 5–9 kB in più) |
 | **N24** | Coerenza visiva | N21–N23 | Un occhio solo su tutte le schermate: stessa ricetta per lo stesso ruolo, niente rilievo dentro rilievo, ombre tagliate, aloni. La scheda Appearance in entrambi gli aspetti |
@@ -339,7 +339,7 @@ N21–N24 leggono e non modificano. Se un telefono lento perde fotogrammi: `--ne
 
 ## Esecuzione delle onde 3 e 4
 
-Deciso il 2026-12-29, a partire da `943c693`. Vale fino al checkpoint B.
+Deciso il 2026-12-29, a partire da `a6d3bbb`. Vale fino al checkpoint B.
 
 ### Orchestrazione
 
@@ -370,7 +370,7 @@ La porta di un gruppo è quella del primo passo (5500 + 2 × numero), la success
 
 ### Preparazione (COORDINATOR, prima di lanciare)
 
-1. Sistemare il push (autore dei commit o impostazione di GitHub): ai figli non serve, perché i worktree sono locali, ma serve prima della PR.
+1. Sistemare il push (autore dei commit o impostazione di GitHub): ai figli non serve, perché i worktree sono locali, ma serve prima della PR. **Fatto il 2026-12-29:** GitHub rifiutava i push con l'email privata (GH007); i 31 commit non pubblicati del ramo sono stati riscritti con l'indirizzo `noreply` di GitHub, che ora è anche lo `user.email` del repo. Gli hash citati in questo piano e nel banco di prova sono quelli nuovi; i rami `t3/n0x-…` dell'onda 2 restano sui vecchi.
 2. Commit di questo piano e base dell'onda: tutti i figli partono dallo stesso commit.
 3. Brief per figlio: contratto comune per intero, schede dei suoi passi, le "Attenzioni", le RICHIESTE aperte che lo riguardano (`neumorphic-restyle/requests.md`), le porte. Aggiunte rispetto all'onda 2:
    - D6 rivista e D14: il neumorfico è il predefinito, quindi `?skin=default` per vedere il Classic. Card dei capi senza pedana, e lo stesso per le copie (N17 `.piece-picker__art`, N14 le card di Overview).
@@ -420,15 +420,15 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 
 | Passo | Dipende da | Stato | Commit | Note |
 | --- | --- | --- | --- | --- |
-| N01 Fondazione | – | fatto | 3487859 | `compare-default` 1498277 contro il ramo: 101 superfici su 101 identiche (stile, DOM, riquadri). Il ramo va servito da un worktree pulito: la cartella principale ha un `.env` che cambia Settings |
-| N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
-| N03 Comandi e foto | N01, N02 | fatto | 67a3b3d | Non visti dal vivo: selettore a due reale (serve Gemini o quiz finito), composer col ritaglio, `aria-invalid` reale. RICHIESTE in `neumorphic-restyle/requests.md` |
-| N04 Pannelli | N01, N02 | fatto | de5b843 | Chiusura con lo stile di N03 da vedere a ramo unito. Finché N16 non azzera, un outfit senza capi mostra la pedana incavata |
-| N05 Componenti `ui/` | N01, N02 | fatto | c05ecba | Non visti nell'app: Alert di errore, barra di trasferimento, tooltip della sidebar compressa |
-| N06 Wardrobe | N01, N02 | fatto | 836ec21 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
-| N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
-| N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
-| ◆ Checkpoint A | N03–N08 | fatto | | approvato dall'utente il 2026-12-29 con i suoi capi: D6 rivista (card unica, `b0c16ce`), poi D14 (`943c693`). Le schermate in `docs/screenshots/neumorphic/checkpoint-a/` sono di prima di D6 (sinistra Classic, destra Soft). Allora: suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
+| N01 Fondazione | – | fatto | b3c778b | `compare-default` 6b38805 contro il ramo: 101 superfici su 101 identiche (stile, DOM, riquadri). Il ramo va servito da un worktree pulito: la cartella principale ha un `.env` che cambia Settings |
+| N02 Banco di prova | – | fatto | 6f491af | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
+| N03 Comandi e foto | N01, N02 | fatto | e7258bd | Non visti dal vivo: selettore a due reale (serve Gemini o quiz finito), composer col ritaglio, `aria-invalid` reale. RICHIESTE in `neumorphic-restyle/requests.md` |
+| N04 Pannelli | N01, N02 | fatto | bfeced5 | Chiusura con lo stile di N03 da vedere a ramo unito. Finché N16 non azzera, un outfit senza capi mostra la pedana incavata |
+| N05 Componenti `ui/` | N01, N02 | fatto | 403c7f8 | Non visti nell'app: Alert di errore, barra di trasferimento, tooltip della sidebar compressa |
+| N06 Wardrobe | N01, N02 | fatto | 7356742 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
+| N07 Shell | N01, N02 | fatto | 5fd75b2 | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
+| N08 Telefono e azioni | N01, N02 | fatto | 80f3f2f | Non visti: badge in Settings, morph chip→pannello, telefono vero |
+| ◆ Checkpoint A | N03–N08 | fatto | | approvato dall'utente il 2026-12-29 con i suoi capi: D6 rivista (card unica, `867e10e`), poi D14 (`a6d3bbb`). Le schermate in `docs/screenshots/neumorphic/checkpoint-a/` sono di prima di D6 (sinistra Classic, destra Soft). Allora: suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
 | Allineamento a `a1715c1` | A | fatto | | Unito `origin/feat/shadcn-migration` (My colours e Declutter come pulsanti accanto a "How do I look?", HotCards tolte, azioni del telefono nella riga del titolo, Tags più in alto nei dettagli, vetro scuro più opaco). Skin: regole `hot-card*` tolte da `wardrobe.css` e dalla mappa dei proprietari; su telefono le azioni ora poggiano sulla pagina come la rotella (`raised-2`, non più `float-1`); `surfaces.mjs` apre quiz e Declutter dai nuovi pulsanti. Le schermate del checkpoint A sono di prima |
 | Neumorfico predefinito (D14) | A | fatto | | `src/skin.js`, script in linea di `index.html` e `showcase.html`, `theme-color` e manifest a `#f2ebdf`. Il Classic con `?skin=default` o la scelta salvata `"default"`; il banco salva sempre la skin richiesta |
 | N09 Settings e procedura guidata | A | da fare | | |
