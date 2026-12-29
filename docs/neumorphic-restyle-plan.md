@@ -441,7 +441,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N16 Outfit e suggerimenti | A | in corso | | figlio D, base `9ce1c96` |
 | N17 Selettore capi e Inspo | A | in corso | | figlio E, base `9ce1c96` |
 | N18 "Add a way" e Declutter | A | in corso | | figlio E, base `9ce1c96` |
-| N19 Selettore in Settings | N01, N05 | in corso | | figlio F, base `9ce1c96`; il codice può partire prima di A, le anteprime dopo |
+| N19 Selettore in Settings | N01, N05 | fatto | d57f473 | figlio F. Scheda Appearance (quarta, `sidebar: false`) con Soft predefinito e Classic, anteprime statiche fresche (dopo D6). Su telefono, sotto 640px, padding delle schede a 7px in entrambi gli aspetti per farne stare quattro su una riga. Vista a ramo unito con lo stile di N09: le quattro schede stanno su una riga a 390px anche nel neumorfico. Non visti: app desktop vera, telefono vero, prova senza ombre |
 | N20 Integrazione | N09–N19 | da fare | | |
 | N21–N24 Verifiche | N20 | da fare | | |
 | N25 Correzioni | N21–N24 | da fare | | |
