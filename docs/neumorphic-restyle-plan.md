@@ -356,7 +356,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | --- | --- | --- | --- | --- |
 | N01 Fondazione | – | fatto | 3487859 | `compare-default` 1498277 contro il ramo: 101 superfici su 101 identiche (stile, DOM, riquadri). Il ramo va servito da un worktree pulito: la cartella principale ha un `.env` che cambia Settings |
 | N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
-| N03 Comandi e foto | N01, N02 | in corso | | |
+| N03 Comandi e foto | N01, N02 | fatto | 67a3b3d | Non visti dal vivo: selettore a due reale (serve Gemini o quiz finito), composer col ritaglio, `aria-invalid` reale. RICHIESTE in `neumorphic-restyle/requests.md` |
 | N04 Pannelli | N01, N02 | in corso | | |
 | N05 Componenti `ui/` | N01, N02 | in corso | | |
 | N06 Wardrobe | N01, N02 | in corso | | |
