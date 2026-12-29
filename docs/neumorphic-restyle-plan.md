@@ -1,6 +1,6 @@
 # Variante neumorfica dell'app web
 
-Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`: onda 2 unita, checkpoint A superato, il neumorfico è già il predefinito per D14; onda 3 avviata il 2026-12-29 da `9ce1c96` con sei figli, eseguita come in [Esecuzione delle onde 3 e 4](#esecuzione-delle-onde-3-e-4)).
+Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`: onda 2 unita, checkpoint A superato, il neumorfico è già il predefinito per D14; onda 3 unita il 2026-12-29 (sei figli da `9ce1c96`; suite 814/816 con 2 saltati, build verde, CSS 70,5 kB gzip, +16,6 sulla partenza contro una stima di 5–9: da guardare in N23); prossimo passo N20, come in [Esecuzione delle onde 3 e 4](#esecuzione-delle-onde-3-e-4)).
 
 ## Obiettivo
 
@@ -439,8 +439,8 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N14 Overview e Pieces | A | fatto | 9e560eb | figlio A. Card di Overview senza pedana; `.is-checked` con `--neu-selected-card` più spunta, anche in hover; anello di fuoco della ricerca scritto giusto nella skin. Hover e premuto visti solo su desktop; della scheda Cheat sheets vista solo la scheda stessa |
 | N15 Cheat sheet | A | fatto | 55642b4 | figlio C. Copertina: card rialzata con il foglio appoggiato, immagine esportata bianca. Simulati: righe di errore, barra di errore del render, editor disabilitato. Non visti: Beautify dal vivo, "Leave this cheat sheet?", raccolta in caricamento o in errore |
 | N16 Outfit e suggerimenti | A | fatto | 06090ae | figlio D. Fatte le due richieste di N04: la pila interna non disegna più una superficie propria in card, scheda e mazzo. Hover, fuoco e premuto delle card forzati dagli strumenti di debug, trascinamento del mazzo con eventi sintetici. Non visto: trascinamento vero con il dito |
-| N17 Selettore capi e Inspo | A | in corso | | figlio E, base `9ce1c96` |
-| N18 "Add a way" e Declutter | A | in corso | | figlio E, base `9ce1c96` |
+| N17 Selettore capi e Inspo | A | fatto | 0c8ed89 | figlio E. Anteprima a pila: tiene la pedana incavata (mostra il risultato, non si preme). Avviso del selettore con la tinta di N16; vassoio di N15 controllato iniettando le sue regole. Retry della wishlist nell'angolo alto. Righe di chip con 10px verticali (8 su telefono), non i 14/10 di R11: di più una riga coprirebbe i chip dell'altra. Non visti: avviso "limit reached", salvataggio, Inspo in import o rilevamento |
+| N18 "Add a way" e Declutter | A | fatto | 1ce5373 | figlio E. Capo in revisione di Declutter su pedana incavata (non si preme). Non visti: spunta "copied" nelle pile, telefono vero |
 | N19 Selettore in Settings | N01, N05 | fatto | d57f473 | figlio F. Scheda Appearance (quarta, `sidebar: false`) con Soft predefinito e Classic, anteprime statiche fresche (dopo D6). Su telefono, sotto 640px, padding delle schede a 7px in entrambi gli aspetti per farne stare quattro su una riga. Vista a ramo unito con lo stile di N09: le quattro schede stanno su una riga a 390px anche nel neumorfico. Non visti: app desktop vera, telefono vero, prova senza ombre |
 | N20 Integrazione | N09–N19 | da fare | | |
 | N21–N24 Verifiche | N20 | da fare | | |
