@@ -1,6 +1,6 @@
 # Variante neumorfica dell'app web
 
-Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 2).
+Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 2 unita, verso il checkpoint A).
 
 ## Obiettivo
 
@@ -361,7 +361,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N05 Componenti `ui/` | N01, N02 | fatto | c05ecba | Non visti nell'app: Alert di errore, barra di trasferimento, tooltip della sidebar compressa |
 | N06 Wardrobe | N01, N02 | fatto | 836ec21 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
 | N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
-| N08 Telefono e azioni | N01, N02 | in corso | | |
+| N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
 | ◆ Checkpoint A | N03–N08 | da fare | | utente |
 | N09 Settings e procedura guidata | A | da fare | | |
 | N10 Backup | A | da fare | | |

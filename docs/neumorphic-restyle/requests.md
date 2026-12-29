@@ -24,3 +24,6 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N04 | N17 | Decidere se l'anteprima a pila del selettore tiene la pedana incavata | aperta |
 | N04 | N20 (`tokens.css`) | Se il pannello deve seguire `--neu-panel` invece di `--paper-warm`, rimappare `--paper-warm` nei token (la dissolvenza dell'hero segue); mai `background` su `.viewer` | aperta |
 | N04 | N03 / N20 | `.icon-button` ha `border: 0` (`styles.css:1202`): in `forced-colors` il `border-color: ButtonText` di N03 non si vede senza un `1px solid transparent` | aperta |
+| N08 | N20 / utente | `.top-action:disabled` ha `opacity: .45` nel CSS attuale e R9 vieta di toccarla: il disabilitato è più sbiadito del campionario. Permettere `opacity: 1` su `:disabled` di `.top-action*`, o togliere l'opacità da `styles.css` sotto la skin | aperta |
+| N08 | N20 (`styles.css`) | Le `transition` di `.top-action` e `.ai-action` includono `box-shadow` (contro R7); toglierlo cambierebbe anche l'aspetto attuale, da confermare con `compare-default` | aperta |
+| N08 | N09 | Badge T/P nella scheda AI di Settings da controllare contro il colore del pannello | aperta |
