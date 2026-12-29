@@ -33,7 +33,7 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N09 | N20 (`onboarding.jsx`), difetto attuale | La procedura guidata non ha `focusTrap`: Tab esce verso la pagina dietro; Settings la trappola ce l'ha | difetto attuale, vedi sotto |
 | N19 | N21 | Ammettere come differenza del Classic, oltre alla scheda Appearance, padding, spazio e a capo delle schede di Settings su telefono (sotto 640px) | aperta |
 | N19 | N20 (`ui/radio-group.jsx`) | Valutare di portare nel componente la correzione `forced-colors` del radio (puntini invisibili nel Classic), oggi solo nella scheda Appearance | difetto attuale (Classic), vedi sotto |
-| N19 | N25 (`settings.css`) | Verificare in `forced-colors` la scheda attiva di Settings anche a 360px (a 390px si vede: bordo evidenziato) e che le quattro schede restino su una riga a 360px | aperta |
+| N19 | N25 (`settings.css`) | Verificare in `forced-colors` la scheda attiva di Settings anche a 360px (a 390px si vede: bordo evidenziato) e che le quattro schede restino su una riga a 360px | fatta in N25-B (`8331ff8`) |
 | N19 | N26 (`AGENTS.md`, `README.md`) | Settings ha quattro schede e l'aspetto si sceglie in Appearance; oggi i documenti citano tre schede e solo `localStorage` e `?skin=` | aperta |
 | N13 | N20 (JSX) | `aria-pressed` su `.palette button`, `.sample-button` e `.color-quiz-options button`: la scelta esiste solo come classe | fatta in N20 (`de0fea8`) |
 | N13 | N20 (JSX) | `aria-busy` su `.drape-second-opinion` durante l'analisi: oggi sembra solo disabilitato | fatta in N20 (`de0fea8`) |
