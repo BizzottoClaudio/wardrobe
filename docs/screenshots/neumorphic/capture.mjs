@@ -114,7 +114,7 @@ async function main() {
         for (let attempt = 0; ; attempt++) {
           page = await preparePage(browser, { device, mode, skin: o.skin, fakes: [...new Set([...(s.fakes || []), ...o.fakes])] });
           try { await s.run(page, ctx); break; }
-          catch (error) { if (attempt) throw error; await page.close(); }
+          catch (error) { if (attempt) throw error; await page.close(); page = undefined; }
         }
         await page.settled();
         const shot = await page.screenshot();
@@ -127,10 +127,11 @@ async function main() {
         Object.assign(entry, { ok: false, error: error.message.split("\n")[0] });
         console.log("FAIL", file, entry.error);
       }
-      if (page.blocked.length) entry.blocked = page.blocked;
-      if (page.log.length) entry.log = page.log.slice(0, 5);
+      // preparePage itself can throw: then there is no page to read or close.
+      if (page?.blocked.length) entry.blocked = page.blocked;
+      if (page?.log.length) entry.log = page.log.slice(0, 5);
       report.push(entry);
-      await page.close();
+      await page?.close();
     });
   } finally {
     await browser.close();

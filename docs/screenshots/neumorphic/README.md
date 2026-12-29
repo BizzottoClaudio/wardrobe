@@ -10,7 +10,7 @@ Strumenti per vedere e confrontare l'app durante il piano [neumorphic-restyle-pl
 | [surfaces.mjs](surfaces.mjs) | Elenco delle superfici (nome, area, server, risposte finte) e risposte finte per le API |
 | [capture.mjs](capture.mjs) | Schermate: skin, modalità di accessibilità, filtro per area o superficie, 4 contesti in parallelo |
 | [compare-default.mjs](compare-default.mjs) | Stile calcolato di ogni elemento tra due server (A e B), senza attributo di skin e con animazioni ferme |
-| [cdp.mjs](cdp.mjs) | Il driver: avvio di Chrome con profilo temporaneo, contesti isolati, click, tastiera, emulazione di telefono e media, intercettazione delle richieste, schermate |
+| [cdp.mjs](cdp.mjs) | Il driver: avvio di Chrome con profilo temporaneo, contesti isolati, click, tastiera, emulazione di telefono e media, intercettazione delle richieste, schermate. Il profilo `wardrobe-cdp-*` nella cartella temporanea si cancella alla chiusura, anche dopo un errore, SIGINT o un Chrome morto (non dopo un'uccisione forzata del processo Node); un caricamento che scade è un errore della sola superficie |
 | [baseline/](baseline/) | Schermate di partenza dell'aspetto attuale, desktop e telefono |
 
 ## Avvio rapido
@@ -108,7 +108,7 @@ node compare-default.mjs --a <urlA> --b <urlB> --out <cartella> [--a-empty <url>
                          [--device …] [--area …] [--surface …] [--parallel 4] [--inject-b "<css>"] [--strict-pixels]
 ```
 
-Uscita 0 = nessuna differenza; 1 = differenze o superfici non raggiunte. In `<out>`: `style-diff.tsv` (proprietà, elemento, da → a, superfici), `moved.tsv`, `report.json`, e per le superfici con pixel diversi `<superficie>.a.png`, `.b.png`, `.diff.png`. Senza `--a-empty`/`--b-empty` le superfici sull'archivio vuoto vengono saltate.
+Uscita 0 = nessuna differenza; 1 = differenze o superfici non raggiunte. In `<out>`: `style-diff.tsv` (proprietà, elemento, da → a, superfici), `moved.tsv`, `report.json`, e per le superfici con pixel diversi `<superficie>.a.png`, `.b.png`, `.diff.png`. Senza `--a-empty`/`--b-empty` le superfici sull'archivio vuoto vengono saltate. Una pagina quasi vuota fa fallire la superficie invece di risultare identica: servono almeno 10 elementi dipinti e lo 0,5% di pixel diversi dallo sfondo (la schermata reale più vuota ne ha 23 e il 18%).
 
 ### A = commit di partenza, B = ramo
 
