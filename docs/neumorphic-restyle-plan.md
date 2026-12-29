@@ -354,8 +354,8 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 
 | Passo | Dipende da | Stato | Commit | Note |
 | --- | --- | --- | --- | --- |
-| N01 Fondazione | – | fatto | 3487859 | Stili calcolati invariati senza attributo (`compare-default`, 90+1 superfici) |
-| N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro ramo: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
+| N01 Fondazione | – | fatto | 3487859 | Test verdi. Da fare: `compare-default` 1498277 contro il ramo (quello di N02 confrontava la base con sé stessa, senza N01) |
+| N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
 | N03 Comandi e foto | N01, N02 | da fare | | |
 | N04 Pannelli | N01, N02 | da fare | | |
 | N05 Componenti `ui/` | N01, N02 | da fare | | |
