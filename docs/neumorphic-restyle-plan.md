@@ -1,6 +1,6 @@
 # Variante neumorfica dell'app web
 
-Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 1).
+Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 2).
 
 ## Obiettivo
 
@@ -354,14 +354,14 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 
 | Passo | Dipende da | Stato | Commit | Note |
 | --- | --- | --- | --- | --- |
-| N01 Fondazione | – | fatto | 3487859 | Test verdi. Da fare: `compare-default` 1498277 contro il ramo (quello di N02 confrontava la base con sé stessa, senza N01) |
+| N01 Fondazione | – | fatto | 3487859 | `compare-default` 1498277 contro il ramo: 101 superfici su 101 identiche (stile, DOM, riquadri). Il ramo va servito da un worktree pulito: la cartella principale ha un `.env` che cambia Settings |
 | N02 Banco di prova | – | fatto | 0d2b6ad | Chrome via DevTools, senza Playwright. Base contro sé stessa: 0 differenze su 91 superfici (archivio vuoto da rifare con tre porte o `--a-empty`). Card Declutter instabile già alla base: bug di `App.jsx` (doppia `/api/preferences/wear`) |
-| N03 Comandi e foto | N01, N02 | da fare | | |
-| N04 Pannelli | N01, N02 | da fare | | |
-| N05 Componenti `ui/` | N01, N02 | da fare | | |
-| N06 Wardrobe | N01, N02 | da fare | | |
-| N07 Shell | N01, N02 | da fare | | |
-| N08 Telefono e azioni | N01, N02 | da fare | | |
+| N03 Comandi e foto | N01, N02 | in corso | | |
+| N04 Pannelli | N01, N02 | in corso | | |
+| N05 Componenti `ui/` | N01, N02 | in corso | | |
+| N06 Wardrobe | N01, N02 | in corso | | |
+| N07 Shell | N01, N02 | in corso | | |
+| N08 Telefono e azioni | N01, N02 | in corso | | |
 | ◆ Checkpoint A | N03–N08 | da fare | | utente |
 | N09 Settings e procedura guidata | A | da fare | | |
 | N10 Backup | A | da fare | | |
