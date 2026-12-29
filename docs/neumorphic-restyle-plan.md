@@ -360,7 +360,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N04 Pannelli | N01, N02 | in corso | | |
 | N05 Componenti `ui/` | N01, N02 | in corso | | |
 | N06 Wardrobe | N01, N02 | in corso | | |
-| N07 Shell | N01, N02 | in corso | | |
+| N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
 | N08 Telefono e azioni | N01, N02 | in corso | | |
 | ◆ Checkpoint A | N03–N08 | da fare | | utente |
 | N09 Settings e procedura guidata | A | da fare | | |
