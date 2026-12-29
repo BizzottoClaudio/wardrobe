@@ -1,6 +1,6 @@
 # Variante neumorfica dell'app web
 
-Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`, onda 2 unita, verso il checkpoint A).
+Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`: onda 2 unita, checkpoint A superato, il neumorfico è già il predefinito per D14; prossimo passo l'onda 3, eseguita come in [Esecuzione delle onde 3 e 4](#esecuzione-delle-onde-3-e-4)).
 
 ## Obiettivo
 
@@ -155,7 +155,7 @@ Vincoli di scrittura, tutti controllati dal test: le classi stanno dentro `:wher
 | Schede (pista visibile) | pista `inset-2` | – | `raised-1` su `--neu-face`, peso 600, barra `--neu-mark` |
 | Pillola di filtro, voce di menu o sidebar | piatta, testo `--ink-muted` | `pressed` | `selected` su `--neu-well`, testo `--brand`, peso 600. Sidebar e barra telefono: `inset-1` più barra `--neu-mark` |
 | Card che si apre | card `raised-2` su `--neu-face`, senza pedana | `scale(.97)` | `selected-card` sulla card **e** spunta |
-| Card azione (hot card) | `raised-2` su `--neu-face`, icona in un vano quadrato `inset-2` | `pressed` su `--neu-well`, il vano sparisce | – |
+| Card azione | `raised-2` su `--neu-face`, icona in un vano quadrato `inset-2` | `pressed` su `--neu-well`, il vano sparisce | – |
 | Elenco di scelte con radio | vano `inset-2` su `--neu-well`, righe `raised-1` su `--neu-face` | `pressed` | riga ancora rialzata, testo `--brand`, radio pieno |
 | Pannello, dialogo / menu, toast, barra telefono | `float-2` / `float-1`, opachi, con corona chiara già nel token | – | – |
 | Disabilitato | `disabled` (solo filo), testo `--neu-ink-disabled`, niente ombra né opacità | – | – |
@@ -313,7 +313,7 @@ Attenzioni:
 **File:** `src/appearance-settings.jsx` (nuovo), `src/settings-modal.jsx`, `src/components/AppSidebar.jsx`, due immagini di anteprima in `public/`, un test. Nessun CSS: solo componenti `ui/` e classi Tailwind, che seguono da sole la skin attiva.
 
 - Voce `{ id: "appearance", label: "Appearance", sidebar: false }` in `SETTINGS_TABS`, che alimenta anche la sidebar: `AppSidebar` mostra solo quelle senza `sidebar: false`. Controllare le frecce tra le schede e la riapertura sulla scheda giusta.
-- `RadioGroup` con due scelte, **Classic** e **Soft**, ognuna con una piccola anteprima **statica**: i token `--neu-*` non esistono mentre è attivo Classic. Le immagini si ricavano dalle schermate dopo il checkpoint A; il codice può partire prima. Cambio immediato con `setSkin()`, senza ricaricare.
+- `RadioGroup` con due scelte, **Soft** (prima, segnata come predefinita, D14) e **Classic**, ognuna con una piccola anteprima **statica**: i token `--neu-*` non esistono mentre è attivo Classic. Le immagini si ricavano dalle schermate del checkpoint A. Cambio immediato con `setSkin()`, senza ricaricare; scegliere Soft salva `"neumorphic"`, Classic salva `"default"`.
 - Funziona anche durante la manutenzione, senza chiave AI e nell'app desktop: nessuna chiamata al server.
 
 **Accettazione:** la scelta resta dopo il ricaricamento e dopo un cambio di archivio, si aggiorna in una seconda scheda, e con `?skin=` nell'URL la scelta fatta a mano vince.
@@ -327,7 +327,7 @@ Attenzioni:
 | ID | Passo | Parallelo | Contenuto |
 | --- | --- | --- | --- |
 | **N20** | Integrazione | – | Unione, RICHIESTE raccolte e applicate per file, suite, build, `contrast.mjs`, giro completo di schermate |
-| **N21** | Aspetto attuale invariato | N22–N24 | `compare-default` su tutte le superfici, desktop e telefono, compresi hover, fuoco e finestre aperte. Unica differenza ammessa: la scheda Appearance |
+| **N21** | Classic invariato | N22–N24 | `compare-default` su tutte le superfici con `skin: "default"` (dopo D14 il Classic si chiede esplicitamente), desktop e telefono, compresi hover, fuoco e finestre aperte, contro `1498277`. Differenze ammesse: la scheda Appearance e le modifiche JSX di `a1715c1` (HotCards, azioni del telefono, Tags), che vanno confrontate contro `a1715c1` |
 | **N22** | Accessibilità | N21, N23, N24 | Tastiera, contrasto alto, `forced-colors`, trasparenza e movimento ridotti, zoom 200% e 400%, prova in scala di grigi: premuto, scelto, disabilitato e caricamento si distinguono |
 | **N23** | Prestazioni e gesture | N21, N22, N24 | 300 capi a CPU rallentata, confronto con l'aspetto attuale; bottom sheet, mazzo, cassetto, morph dei chip; peso del CSS (oggi 53,9 kB gzip, stima 5–9 kB in più) |
 | **N24** | Coerenza visiva | N21–N23 | Un occhio solo su tutte le schermate: stessa ricetta per lo stesso ruolo, niente rilievo dentro rilievo, ombre tagliate, aloni. La scheda Appearance in entrambi gli aspetti |
@@ -336,6 +336,71 @@ Attenzioni:
 | **N26** | Documentazione | – | `README.md`, `AGENTS.md`, `CONTRIBUTING.md` (come si scrive la skin, mappa dei proprietari); nota in `shadcn-migration-plan.md`: S14–S41 riprendono, e ogni passo aggiorna il file di skin della sua area |
 
 N21–N24 leggono e non modificano. Se un telefono lento perde fotogrammi: `--neu-stage: inset 0 0 0 1px var(--line)`, circa un terzo in meno nella prova fatta in laboratorio.
+
+## Esecuzione delle onde 3 e 4
+
+Deciso il 2026-12-29, a partire da `943c693`. Vale fino al checkpoint B.
+
+### Orchestrazione
+
+**COORDINATOR:** il thread principale. Non scrive CSS d'area: prepara la base, scrive i brief, unisce, prova, aggiorna la tabella di stato, tiene i contatti con l'utente.
+
+**CODER:** un thread figlio T3 (`delegate_task`) per gruppo, ciascuno nel **proprio worktree** (`isolation: "worktree"`) e sul proprio ramo `t3/nXX-…`, aperto dal commit di integrazione che avvia l'onda. È lo schema dell'onda 2, che con sei figli in parallelo ha funzionato senza conflitti. Ogni figlio ha un suo thread visibile, dove l'utente può guardare il lavoro e scrivere. Il COORDINATOR non lo interroga di continuo: aspetta la consegna.
+
+**Modello:** Claude Opus 5.6 con effort `high` per i passi CSS (giudizio visivo sulle schermate) e per N19. Per le verifiche N21–N24 gli stessi modelli con brief nuovi, che contengono il codice e non le conclusioni di chi l'ha scritto. N24 (coerenza) può andare a Codex `gpt-6-luna` per avere un secondo occhio di un'altra famiglia.
+
+**Scartate:**
+- **Sottoagenti nativi** (`Agent`): non hanno un thread proprio, quindi l'utente non può seguirli né parlarci, e il loro contesto si perde a fine compito. Vanno bene solo per le ricerche brevi del COORDINATOR.
+- **Script Workflow:** utili per molte verifiche uguali e meccaniche, ma qui ogni area chiede giudizio sulle schermate e scambi con l'utente. Restano un'opzione per N21 (confronto meccanico di 101 superfici), se l'utente lo chiede.
+
+### Parallelismo: 6 figli, non 11
+
+Ogni figlio tiene acceso un Vite e un Chrome. Con 11 la macchina satura, e sotto carico la suite completa ha già dato due falsi negativi (`archive-transaction`, crash simulati a tempo). Quindi:
+
+| Figlio | Passi | Peso | Porte |
+| --- | --- | --- | --- |
+| A | N10 Backup + N14 Overview | 190 | 5520 / 5521 |
+| B | N12 Scheda del capo + N13 Profilo colore | 189 | 5524 / 5525 |
+| C | N09 Settings + N15 Cheat sheet | 167 | 5518 / 5519 |
+| D | N11 Import e Mirror + N16 Outfit e suggerimenti | 190 | 5522 / 5523 |
+| E | N17 Selettore e Inspo + N18 "Add a way" e Declutter | 163 | 5534 / 5535 |
+| F | N19 Selettore Appearance (JSX) | S | 5538 / 5539 |
+
+La porta di un gruppo è quella del primo passo (5500 + 2 × numero), la successiva serve all'archivio vuoto. I file dei gruppi sono disgiunti per la mappa dei proprietari, quindi l'ordine di unione è libero.
+
+### Preparazione (COORDINATOR, prima di lanciare)
+
+1. Sistemare il push (autore dei commit o impostazione di GitHub): ai figli non serve, perché i worktree sono locali, ma serve prima della PR.
+2. Commit di questo piano e base dell'onda: tutti i figli partono dallo stesso commit.
+3. Brief per figlio: contratto comune per intero, schede dei suoi passi, le "Attenzioni", le RICHIESTE aperte che lo riguardano (`neumorphic-restyle/requests.md`), le porte. Aggiunte rispetto all'onda 2:
+   - D6 rivista e D14: il neumorfico è il predefinito, quindi `?skin=default` per vedere il Classic. Card dei capi senza pedana, e lo stesso per le copie (N17 `.piece-picker__art`, N14 le card di Overview).
+   - Le azioni in alto My colours e Declutter sono di `chrome.css`: nessuno le ridisegna.
+   - Nessun figlio lancia la suite completa: solo `css-layers`, `skins` e la build. La suite completa la lancia il COORDINATOR a ogni unione, una alla volta.
+   - Solo dati demo (`seed.mjs`), mai `data/` né la copia dei capi dell'utente, nessuna chiamata AI.
+4. I figli non fanno push né PR. Consegnano commit, rapporto e RICHIESTE.
+
+### Ciclo di unione (onda 3)
+
+Per ogni figlio che consegna, senza aspettare gli altri:
+
+1. `git diff --name-only <base>` contro la scheda: un file fuori area si rimanda al figlio.
+2. Merge `--no-ff` in `feat/neumorphic-skin`, poi `css-layers`, `skins` e build.
+3. Schermate delle sue aree con i capi dell'utente (copia in una cartella temporanea, AI spenta), desktop e telefono.
+4. Riga della tabella di stato e RICHIESTE in coda per N20.
+
+Chiuso l'ultimo: suite completa e build sul ramo, poi N20.
+
+### Onda 4
+
+- **N20** (COORDINATOR, da solo): applica le RICHIESTE file per file (token, JSX, test), poi `contrast.mjs` e il giro completo delle schermate.
+- **N21–N24**: quattro figli **in sola lettura**, in parallelo. Ognuno consegna un elenco di difetti con superficie, schermata e file proprietario.
+- **N25**: i difetti raggruppati per file proprietario, di nuovo fino a 6 figli in parallelo, con lo stesso ciclo di unione. Poi si ripete solo la verifica interessata.
+- **◆ Checkpoint B**: l'utente prova sul suo telefono, nella PWA installata e nell'app desktop.
+- **N26** (COORDINATOR): documentazione. Poi push e PR verso `main`.
+
+### Quando si chiede all'utente
+
+Solo per: scelte di aspetto che toccano più aree (un nuovo token, una ricetta da cambiare), un figlio bloccato del tutto, il checkpoint B. Il resto va nelle RICHIESTE.
 
 ## Rischi
 
@@ -363,7 +428,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N06 Wardrobe | N01, N02 | fatto | 836ec21 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
 | N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
 | N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
-| ◆ Checkpoint A | N03–N08 | in corso | | utente: schermate in `docs/screenshots/neumorphic/checkpoint-a/` (sinistra Classic, destra Soft); suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
+| ◆ Checkpoint A | N03–N08 | fatto | | approvato dall'utente il 2026-12-29 con i suoi capi: D6 rivista (card unica, `b0c16ce`), poi D14 (`943c693`). Le schermate in `docs/screenshots/neumorphic/checkpoint-a/` sono di prima di D6 (sinistra Classic, destra Soft). Allora: suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
 | Allineamento a `a1715c1` | A | fatto | | Unito `origin/feat/shadcn-migration` (My colours e Declutter come pulsanti accanto a "How do I look?", HotCards tolte, azioni del telefono nella riga del titolo, Tags più in alto nei dettagli, vetro scuro più opaco). Skin: regole `hot-card*` tolte da `wardrobe.css` e dalla mappa dei proprietari; su telefono le azioni ora poggiano sulla pagina come la rotella (`raised-2`, non più `float-1`); `surfaces.mjs` apre quiz e Declutter dai nuovi pulsanti. Le schermate del checkpoint A sono di prima |
 | Neumorfico predefinito (D14) | A | fatto | | `src/skin.js`, script in linea di `index.html` e `showcase.html`, `theme-color` e manifest a `#f2ebdf`. Il Classic con `?skin=default` o la scelta salvata `"default"`; il banco salva sempre la skin richiesta |
 | N09 Settings e procedura guidata | A | da fare | | |
