@@ -37,7 +37,7 @@ Valgono come predefinite: il lavoro può partire così. L'utente può cambiarle;
 | D3 | Dove si sceglie | Scheda **Appearance** nella finestra Settings, non ripetuta nella sidebar. **È l'unica aggiunta visibile all'aspetto attuale.** Fino a N19 si usa solo `?skin=` | N19 |
 | D4 | Migrazione shadcn (S14–S41 da fare) | **Congelata** finché la variante non è chiusa: quei passi cambiano JSX e aspetto attuale. Poi ogni passo aggiorna anche il file di skin della sua area | N01 |
 | D5 | Fondo | `#f2ebdf`, il colore che la sidebar ha già. Più luce disponibile di `--paper`, e `#eee7d9` resta libero per gli incavi | Checkpoint A |
-| D6 | Capi | Cornice rialzata, capo su pedana incavata `#eee7d9`. Un capo bianco passa da 1,07:1 a 1,23:1, il resto lo fa l'ombra di contatto | Checkpoint A |
+| D6 | Capi | **Rivista dall'utente (2026-12-29):** una sola card rialzata, senza pedana incavata dentro: il capo poggia direttamente sulla faccia `--neu-face`. Il capo bianco lo separa l'ombra di contatto | Checkpoint A |
 | D7 | Voce scelta | Affonda, con testo brand e **bordo inferiore acceso** (`--neu-selected`). L'anello intero resta al solo fuoco, così i due stati non si confondono; fanno eccezione le superfici grandi, con anello **e** spunta (`--neu-selected-card`). Dove c'è una pista visibile (schede, interruttore, cursore) sporge il cursore. Dove c'è un radio visibile la riga resta rialzata e lo stato sta nel radio | Checkpoint A |
 | D8 | Pillole e voci non scelte | Piatte, altrimenti competono con la griglia | Checkpoint A |
 | D9 | Vetro | Sparisce nella variante: superfici opache, anche `BottomNav` e `.save-bar` | Checkpoint A |
@@ -153,7 +153,7 @@ Vincoli di scrittura, tutti controllati dal test: le classi stanno dentro `:wher
 | Pomello del cursore | centro `--neu-brand-face`, corona `--neu-panel` 4px, filo `--neu-edge` | `scale(.94)` | – |
 | Schede (pista visibile) | pista `inset-2` | – | `raised-1` su `--neu-face`, peso 600, barra `--neu-mark` |
 | Pillola di filtro, voce di menu o sidebar | piatta, testo `--ink-muted` | `pressed` | `selected` su `--neu-well`, testo `--brand`, peso 600. Sidebar e barra telefono: `inset-1` più barra `--neu-mark` |
-| Card che si apre | cornice `raised-2` su `--neu-face`, pedana incavata | `scale(.97)` | `selected-card` sulla pedana **e** spunta |
+| Card che si apre | card `raised-2` su `--neu-face`, senza pedana | `scale(.97)` | `selected-card` sulla card **e** spunta |
 | Card azione (hot card) | `raised-2` su `--neu-face`, icona in un vano quadrato `inset-2` | `pressed` su `--neu-well`, il vano sparisce | – |
 | Elenco di scelte con radio | vano `inset-2` su `--neu-well`, righe `raised-1` su `--neu-face` | `pressed` | riga ancora rialzata, testo `--brand`, radio pieno |
 | Pannello, dialogo / menu, toast, barra telefono | `float-2` / `float-1`, opachi, con corona chiara già nel token | – | – |

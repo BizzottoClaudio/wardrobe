@@ -12,8 +12,8 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N07 | N05 | Tooltip della sidebar compressa ancora scuro; in `forced-colors` il pulsante fantasma di apertura mostra un bordo tondo che viene da Button | aperta |
 | N07 | Checkpoint A (utente) | Sidebar e pagina hanno lo stesso colore (`--paper` → `--neu-ground`): le separa solo un filo. Alternativa: un tono appena diverso per la sidebar | aperta |
 | N06 | N14 | `overview.css:209` `.overview-card.is-checked .gallery-item__art` è battuta dalla skin: la card spuntata in Overview perde l'anello. Riscriverla come `.gallery-item.selected`: `--neu-selected-card` su `::before` più spunta | aperta |
-| N06 | N17 | `.piece-picker__art` copia cornice e pedana di N06 (`raised-2` + `::before` incavato con `--neu-stage`) | aperta |
-| N06 | N20 (`tokens.css`) | Facoltativa: `--neu-stage-inset: 7px`, margine di pedana e cornice comune a N06, N14, N17 | aperta |
+| N06 | N17 | `.piece-picker__art` copia la card di N06: solo `raised-2`, senza pedana (D6 rivista) | aperta |
+| N06 | N20 (`tokens.css`) | Facoltativa: `--neu-stage-inset: 7px`, margine di pedana e cornice comune a N06, N14, N17 | superata: la card dei capi non ha più pedana (D6 rivista) |
 | N06 | N20 (test) | `--hot-card-accent` (definito in `hot-cards.css`) non è tra i token noti al test: la skin non lo può nominare | superata: le hot card sono state tolte con `a1715c1` |
 | N05 | passo libero `ui-extra.css` | In `forced-colors` la Checkbox perde il bordo (è un anello inset): serve un bordo vero come il radio | aperta |
 | N05 | N20 (JSX) | Facoltativa: `aria-busy="true"` sui pulsanti in attesa, per tenerli rialzati invece che disabilitati; il CSS ha già il gancio | aperta |

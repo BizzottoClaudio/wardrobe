@@ -3,8 +3,8 @@
    Declutter are top actions now, styled in chrome.css.)
 
    Budget, because the grid repeats up to 300 times: the frame carries --neu-raised-2
-   (3 layers, blur 10 on desktop; 2 layers, blur 7 on a phone), the stage on ::before
-   one more (--neu-stage), the garment a single drop-shadow (--shadow-contact). */
+   (3 layers, blur 10 on desktop; 2 layers, blur 7 on a phone), the garment a single
+   drop-shadow (--shadow-contact). No inner stage: one raised card, nothing else. */
 @layer skin.areas {
   /* ─── Garment card: raised frame ─────────────────────────────────────────── */
   [data-skin="neumorphic"] :where(.gallery-item__art) {
@@ -15,13 +15,11 @@
     transition: var(--neu-move);
   }
 
-  /* The stage: a recessed well inside the frame, where the cutout stands (D6).
-     Replaces today's white radial pool, the worst ground for a white garment. */
+  /* No stage: the cutout stands straight on the raised face. Today's white radial
+     pool on ::before goes, it is the worst ground for a white garment. */
   [data-skin="neumorphic"] :where(.gallery-item__art)::before {
-    inset: 7px;
-    border-radius: var(--r-md);
-    background: var(--neu-well);
-    box-shadow: var(--neu-stage);
+    background: none;
+    box-shadow: 0 0 transparent;
   }
 
   /* Full-bleed photos (Inspo pins): frame, not stage. The photo sits flat inside a
@@ -48,7 +46,7 @@
       background: var(--neu-face) border-box;
       box-shadow: var(--neu-raised-3);
     }
-    [data-skin="neumorphic"] :where(.gallery-item.selected):hover :where(.gallery-item__art--photo) {
+    [data-skin="neumorphic"] :where(.gallery-item.selected):hover :where(.gallery-item__art) {
       box-shadow: var(--neu-selected-card), var(--neu-raised-3);
     }
   }
@@ -66,15 +64,9 @@
     box-shadow: var(--neu-raised-2);
   }
 
-  /* Selected (the piece whose sheet is open): ring on the stage AND a tick. */
+  /* Selected (the piece whose sheet is open): ring on the card AND a tick. */
   [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art) {
     border-color: transparent;
-    box-shadow: var(--neu-raised-2);
-  }
-  [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art)::before {
-    box-shadow: var(--neu-selected-card);
-  }
-  [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art--photo) {
     box-shadow: var(--neu-selected-card), var(--neu-raised-2);
   }
   [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art)::after {
@@ -180,9 +172,10 @@
     [data-skin="neumorphic"] :where(.gallery-item__art) {
       border-color: CanvasText;
     }
-    /* The stage keeps its colour: a white garment must not land on white Canvas. */
+    /* The card keeps its ground: a white garment must not land on white Canvas. */
     [data-skin="neumorphic"] :where(.gallery-item__art)::before {
       forced-color-adjust: none;
+      inset: 0;
       background: var(--neu-well);
     }
     [data-skin="neumorphic"] :where(.gallery-item.selected .gallery-item__art) {
