@@ -3,6 +3,10 @@
 // The skin is an attribute on <html>, `data-skin="neumorphic"`, read by the CSS
 // in src/skins/neumorphic/. Without it the app is the classic look, unchanged.
 //
+// The neumorphic look is the official one: it is what a browser gets with no
+// choice of its own. The classic look stays available under its historic id,
+// "default" (CLASSIC_SKIN), so `?skin=default` and stored choices keep working.
+//
 // The choice is per browser, like the sidebar: localStorage["wardrobe:skin"]. It
 // never travels in a backup and never reaches the server. `?skin=neumorphic` and
 // `?skin=default` in the URL win over it and are not saved.
@@ -12,13 +16,15 @@
 import { useSyncExternalStore } from "react";
 
 export const SKIN_STORAGE_KEY = "wardrobe:skin";
-export const DEFAULT_SKIN = "default";
-/** Every skin besides the default, with the theme-color its ground paints. */
-export const SKIN_THEME_COLORS = Object.freeze({ neumorphic: "#f2ebdf" });
-export const SKINS = Object.freeze([DEFAULT_SKIN, ...Object.keys(SKIN_THEME_COLORS)]);
+/** The classic look: no attribute on <html>. */
+export const CLASSIC_SKIN = "default";
+/** What a browser wears when neither the URL nor a stored choice names a skin. */
+export const DEFAULT_SKIN = "neumorphic";
+/** Every skin, with the theme-color its ground paints. */
+export const SKIN_THEME_COLORS = Object.freeze({ [CLASSIC_SKIN]: "#f4f0e8", neumorphic: "#f2ebdf" });
+export const SKINS = Object.freeze(Object.keys(SKIN_THEME_COLORS));
 
 const listeners = new Set();
-let defaultThemeColor = null;
 
 const isSkin = (value) => typeof value === "string" && SKINS.includes(value);
 const root = () => (typeof document === "undefined" ? null : document.documentElement);
@@ -52,7 +58,7 @@ function readUrl() {
 /** The skin on <html> right now: what the user sees. */
 export function readSkin() {
   const value = root()?.dataset.skin;
-  return isSkin(value) ? value : DEFAULT_SKIN;
+  return isSkin(value) ? value : CLASSIC_SKIN;
 }
 
 function themeColorMeta() {
@@ -62,17 +68,9 @@ function themeColorMeta() {
 function apply(skin) {
   const html = root();
   if (!html) return;
-  const meta = themeColorMeta();
-  if (meta && defaultThemeColor === null && readSkin() === DEFAULT_SKIN) {
-    defaultThemeColor = meta.getAttribute("content");
-  }
-  if (skin === DEFAULT_SKIN) {
-    delete html.dataset.skin;
-    if (meta && defaultThemeColor !== null) meta.setAttribute("content", defaultThemeColor);
-  } else {
-    html.dataset.skin = skin;
-    meta?.setAttribute("content", SKIN_THEME_COLORS[skin]);
-  }
+  if (skin === CLASSIC_SKIN) delete html.dataset.skin;
+  else html.dataset.skin = skin;
+  themeColorMeta()?.setAttribute("content", SKIN_THEME_COLORS[skin]);
   for (const listener of listeners) listener();
 }
 

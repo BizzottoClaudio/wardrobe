@@ -84,10 +84,30 @@ test("the URL wins over the stored choice and is not saved", async () => {
   });
 });
 
+test("with no choice the official look is the neumorphic one; the classic stays choosable", async () => {
+  await withBrowser({}, async (skin, b) => {
+    assert.equal(skin.DEFAULT_SKIN, "neumorphic");
+    assert.equal(skin.resolveSkin(), "neumorphic");
+    skin.initSkin();
+    assert.equal(b.html.dataset.skin, "neumorphic");
+    assert.equal(b.meta.content, "#f2ebdf");
+  });
+  await withBrowser({ stored: { "wardrobe:skin": "default" } }, async (skin, b) => {
+    assert.equal(skin.resolveSkin(), "default");
+    skin.initSkin();
+    assert.equal(b.html.dataset.skin, undefined);
+  });
+  await withBrowser({ stored: { "wardrobe:skin": "bogus" } }, async (skin) => {
+    assert.equal(skin.resolveSkin(), "neumorphic");
+  });
+});
+
 test("a storage that throws never breaks the skin", async () => {
   for (const storageThrows of [true, "getter"]) {
     await withBrowser({ storageThrows }, async (skin, b) => {
-      assert.equal(skin.resolveSkin(), "default");
+      assert.equal(skin.resolveSkin(), "neumorphic");
+      skin.setSkin("default");
+      assert.equal(b.html.dataset.skin, undefined);
       skin.setSkin("neumorphic");
       assert.equal(b.html.dataset.skin, "neumorphic");
     });
@@ -126,14 +146,17 @@ for (const page of ["index.html", "showcase.html"]) {
       [{ search: "?skin=neumorphic" }, "neumorphic"],
       [{ stored: { "wardrobe:skin": "neumorphic" } }, "neumorphic"],
       [{ search: "?skin=default", stored: { "wardrobe:skin": "neumorphic" } }, undefined],
-      [{ stored: { "wardrobe:skin": "bogus" } }, undefined],
-      [{ storageThrows: true }, undefined],
+      [{ stored: { "wardrobe:skin": "default" } }, undefined],
+      [{ search: "?skin=bogus", stored: { "wardrobe:skin": "default" } }, undefined],
+      [{}, "neumorphic"],
+      [{ stored: { "wardrobe:skin": "bogus" } }, "neumorphic"],
+      [{ storageThrows: true }, "neumorphic"],
     ];
     for (const [options, expected] of cases) {
       const b = makeBrowser(options);
       vm.runInNewContext(script, { document: b.document, location: b.location, localStorage: b.window.localStorage, URLSearchParams });
       assert.equal(b.html.dataset.skin, expected, JSON.stringify(options));
-      assert.equal(b.meta.content, expected ? SKIN_THEME_COLORS[expected] : "#f4f0e8");
+      assert.equal(b.meta.content, SKIN_THEME_COLORS[expected ?? "default"]);
     }
   });
 }

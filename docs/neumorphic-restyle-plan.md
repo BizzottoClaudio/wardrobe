@@ -45,6 +45,7 @@ Valgono come predefinite: il lavoro può partire così. L'utente può cambiarle;
 | D11 | Facce sfumate | Ogni rialzo ha una faccia sfumata a 145°, scura in alto a sinistra e chiara in basso a destra: `--neu-face`, da `#eee7d9` a `#f7f2e9`, due colori che l'app ha già. Gli incavi restano pieni. È il tratto più riconoscibile dei riferimenti | Checkpoint A |
 | D12 | Accento | Arancio e verde dei riferimenti diventano il brand: pulsante primario `--neu-brand-face`, parti piene delle piste `--neu-brand-fill` con un alone minimo. **Niente card colorate** (turchese, viola, arancio): sarebbero colori nuovi e ruberebbero la scena ai capi | Checkpoint A |
 | D13 | Bordo dei campi | Resta il filo grigio `--neu-edge`, che nei riferimenti non c'è: senza, il campo si riconosce solo dall'ombra, che non arriva a 3:1 | Checkpoint A |
+| D14 | Aspetto ufficiale | **Deciso dall'utente (2026-12-29):** il neumorfico è il predefinito, il Classic resta scegliibile. Gli id non cambiano: `"default"` è il Classic (`CLASSIC_SKIN`, nessun attributo), `DEFAULT_SKIN` è `"neumorphic"`. Il cambio è fatto prima di finire le aree N09–N18: fino ad allora quelle pagine hanno solo i controlli comuni nuovi | – |
 
 **Da sbloccare dall'utente:** su questa macchina `npm` e `npx` sono fermati dal controllo di fiducia di NVM (`NVM4306`; il messaggio indica `nvm reshim` dopo un'installazione fidata). Test e build girano comunque chiamando `node` direttamente (vedi "Comandi"). Serve invece `npm` per installare Playwright, usato da N02 per le schermate.
 
@@ -364,6 +365,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
 | ◆ Checkpoint A | N03–N08 | in corso | | utente: schermate in `docs/screenshots/neumorphic/checkpoint-a/` (sinistra Classic, destra Soft); suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
 | Allineamento a `a1715c1` | A | fatto | | Unito `origin/feat/shadcn-migration` (My colours e Declutter come pulsanti accanto a "How do I look?", HotCards tolte, azioni del telefono nella riga del titolo, Tags più in alto nei dettagli, vetro scuro più opaco). Skin: regole `hot-card*` tolte da `wardrobe.css` e dalla mappa dei proprietari; su telefono le azioni ora poggiano sulla pagina come la rotella (`raised-2`, non più `float-1`); `surfaces.mjs` apre quiz e Declutter dai nuovi pulsanti. Le schermate del checkpoint A sono di prima |
+| Neumorfico predefinito (D14) | A | fatto | | `src/skin.js`, script in linea di `index.html` e `showcase.html`, `theme-color` e manifest a `#f2ebdf`. Il Classic con `?skin=default` o la scelta salvata `"default"`; il banco salva sempre la skin richiesta |
 | N09 Settings e procedura guidata | A | da fare | | |
 | N10 Backup | A | da fare | | |
 | N11 Import e Mirror | A | da fare | | |

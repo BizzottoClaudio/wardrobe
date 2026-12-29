@@ -74,7 +74,8 @@ export function surfaceContext({ skin, settle = 1, demo, empty }) {
 export async function preparePage(browser, { device, mode = "none", skin, fakes = [] }) {
   const page = await browser.newPage({ device, media: mode === "none" ? [] : MODES[mode] });
   await page.addInitScript((value) => {
-    try { if (value && value !== "default") localStorage.setItem("wardrobe:skin", value); else localStorage.removeItem("wardrobe:skin"); } catch {}
+    // Stored even for "default": with no choice the app now wears the neumorphic look.
+    try { if (value) localStorage.setItem("wardrobe:skin", value); else localStorage.removeItem("wardrobe:skin"); } catch {}
   }, skin);
   await page.setRoutes(fakes.flatMap((name) => FAKES[name]), { allowWrites: [/\/api\/browser-state\//, /\/api\/preferences\/signal/] });
   return page;

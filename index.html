@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f0e8" />
+    <meta name="theme-color" content="#f2ebdf" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Wardrobe" />
@@ -13,11 +13,12 @@
     <!-- Skin before the first paint (src/skin.js, docs/neumorphic-restyle-plan.md D2). -->
     <script>
       (function () {
-        var skins = { neumorphic: "#f2ebdf" }, pick = null;
-        try { pick = new URLSearchParams(location.search).get("skin"); } catch (e) {}
-        try { pick = pick || localStorage.getItem("wardrobe:skin"); } catch (e) {}
-        if (!Object.prototype.hasOwnProperty.call(skins, pick)) return;
-        document.documentElement.dataset.skin = pick;
+        var skins = { "default": "#f4f0e8", neumorphic: "#f2ebdf" }, url = null, stored = null;
+        var known = function (v) { return Object.prototype.hasOwnProperty.call(skins, v); };
+        try { url = new URLSearchParams(location.search).get("skin"); } catch (e) {}
+        try { stored = localStorage.getItem("wardrobe:skin"); } catch (e) {}
+        var pick = known(url) ? url : known(stored) ? stored : "neumorphic";
+        if (pick !== "default") document.documentElement.dataset.skin = pick;
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute("content", skins[pick]);
       })();
