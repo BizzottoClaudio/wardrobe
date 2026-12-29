@@ -19,8 +19,8 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N05 | N20 (JSX) | Facoltativa: `aria-busy="true"` sui pulsanti in attesa, per tenerli rialzati invece che disabilitati; il CSS ha già il gancio | aperta |
 | N05 | N20 (`tokens.css`) | Facoltativa: `--neu-knob` per pomello dell'interruttore e radio scelto, oggi composti da `--neu-shade-deep` e `--neu-shade` | aperta |
 | N05 | Checkpoint A (utente) | In `forced-colors` ogni pulsante non-link ha un bordo `ButtonText`, anche i fantasma (es. apertura della sidebar). Toglierlo sui fantasma è una riga | aperta |
-| N04 | N16 (`outfits.css`) | Ridichiarare l'azzeramento di `.outfit-card-art .outfit-stack` e `.outfit-viewer-art .outfit-stack`: bordo trasparente, `background: none`, `box-shadow: 0 0 transparent`. Finché manca, un outfit senza capi mostra la pedana incavata dentro la card | aperta |
-| N04 | N16 (`suggestions.css`) | Verificare `.deck-card-stack` / `.deck-card-scroll .outfit-stack`: oggi pedana incavata, azzerare se la carta stessa fa da pedana | aperta |
+| N04 | N16 (`outfits.css`) | Ridichiarare l'azzeramento di `.outfit-card-art .outfit-stack` e `.outfit-viewer-art .outfit-stack`: bordo trasparente, `background: none`, `box-shadow: 0 0 transparent`. Finché manca, un outfit senza capi mostra la pedana incavata dentro la card | chiusa da N16 |
+| N04 | N16 (`suggestions.css`) | Verificare `.deck-card-stack` / `.deck-card-scroll .outfit-stack`: oggi pedana incavata, azzerare se la carta stessa fa da pedana | chiusa da N16 |
 | N04 | N17 | Decidere se l'anteprima a pila del selettore tiene la pedana incavata | aperta |
 | N04 | N20 (`tokens.css`) | Se il pannello deve seguire `--neu-panel` invece di `--paper-warm`, rimappare `--paper-warm` nei token (la dissolvenza dell'hero segue); mai `background` su `.viewer` | aperta |
 | N04 | N03 / N20 | `.icon-button` ha `border: 0` (`styles.css:1202`): in `forced-colors` il `border-color: ButtonText` di N03 non si vede senza un `1px solid transparent` | aperta |
@@ -41,3 +41,10 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N12 | N20 (JS), difetto attuale | Nella scheda del capo scorsa, Tab dall'ultimo comando torna su ✕ senza portarlo in vista; anche nel Classic | aperta |
 | N13 | facoltativa | Titoli del test dei drappi e di "Pick your season" stretti sotto il titolo del pannello, anche nel Classic | aperta |
 | N12, N13 | facoltativa | Bersagli piccoli su telefono: ✕ dei tag modificabili (18px) e dei campioni di tavolozza (16px) | aperta |
+| N16 | N20 (`tokens.css`) | Conferma la richiesta di N03 per `--neu-float-0`: "Wore it" usa la stessa ricetta del composer; `--neu-float-1` si allarga troppo per una card su telefono | aperta |
+| N11 | N20 (`tokens.css`) | Un valore per la scacchiera della pulizia dell'import: `--wash-1` nella skin scende da .045 a .025, quindi la scacchiera è più tenue che nel Classic (R19 vieta di scrivere la sfumatura) | aperta |
+| N16 | N20 (`shared-photo.css` e proprietario della chiusura della scheda) | `background-color: Canvas` in `forced-colors`: la pillola di generazione e la chiusura sono trasparenti e spariscono su fondo chiaro; aggirato mettendo il fondo dietro ogni capo | aperta |
+| N11 | N20 (`chrome.css`), difetto attuale | Su telefono la barra in basso copre la fine dei fogli Import e Mirror; anche nel Classic | aperta |
+| N16 | N20 (`src/hooks/useDeckGesture.js:230`), difetto attuale | Quando una carta trascinata torna al suo posto la console dice "Cannot read properties of undefined (reading 'remove')"; forse `onComplete: clearPose` riceve un argomento (non verificato) | aperta |
+| N16 | N20 (`suggestions.css` o disposizione del mazzo), difetto attuale | Le carte inferiori del mazzo coprono la parte alta del pulsante ♥; anche nel Classic | aperta |
+| N16 | N17 (`piece-picker.css`) | `.piece-picker__notice` come `.outfit-outdated`: `color-mix` di `--brand-warm` al 7% su `--neu-panel` | aperta |

@@ -433,12 +433,12 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | Neumorfico predefinito (D14) | A | fatto | | `src/skin.js`, script in linea di `index.html` e `showcase.html`, `theme-color` e manifest a `#f2ebdf`. Il Classic con `?skin=default` o la scelta salvata `"default"`; il banco salva sempre la skin richiesta |
 | N09 Settings e procedura guidata | A | fatto | b1c6898 | figlio C. Finestra Settings su `--neu-panel` anche su desktop (i pannelli di N10 ci poggiano); schede a pista incavata, provider con `selected-card` più "In use". Non visti: ultimo passo della procedura guidata, riavvio del server |
 | N10 Backup | A | in corso | | figlio A, base `9ce1c96` |
-| N11 Import e Mirror | A | in corso | | figlio D, base `9ce1c96` |
+| N11 Import e Mirror | A | fatto | bcadf66 | figlio D. Lavori, risposte di Mirror ed errori da risposte finte. Contrasto e colori forzati su telefono guardati solo in parte, e prima delle ultime correzioni. Non visti: tema ad alto contrasto vero di Windows, browser diversi da Chrome |
 | N12 Scheda del capo | A | fatto | 5ea849a | figlio B. Risolta la richiesta di N03 su `.viewer-toolbar__button`. Simulate: varianti in lavorazione, fallite o senza foto. Visto premuto solo su Save; trasparenza ridotta non vista |
 | N13 Profilo colore | A | fatto | e8dbe81 | figlio B. Simulati con risposte finte: errore e analisi del quiz, profilo finito, candidati di tavolozza, tutti gli stati dei drappi (ritratto disegnato). Movimento ridotto visto solo su cinque stati |
 | N14 Overview e Pieces | A | in corso | | figlio A, base `9ce1c96` |
 | N15 Cheat sheet | A | fatto | 55642b4 | figlio C. Copertina: card rialzata con il foglio appoggiato, immagine esportata bianca. Simulati: righe di errore, barra di errore del render, editor disabilitato. Non visti: Beautify dal vivo, "Leave this cheat sheet?", raccolta in caricamento o in errore |
-| N16 Outfit e suggerimenti | A | in corso | | figlio D, base `9ce1c96` |
+| N16 Outfit e suggerimenti | A | fatto | 06090ae | figlio D. Fatte le due richieste di N04: la pila interna non disegna più una superficie propria in card, scheda e mazzo. Hover, fuoco e premuto delle card forzati dagli strumenti di debug, trascinamento del mazzo con eventi sintetici. Non visto: trascinamento vero con il dito |
 | N17 Selettore capi e Inspo | A | in corso | | figlio E, base `9ce1c96` |
 | N18 "Add a way" e Declutter | A | in corso | | figlio E, base `9ce1c96` |
 | N19 Selettore in Settings | N01, N05 | fatto | d57f473 | figlio F. Scheda Appearance (quarta, `sidebar: false`) con Soft predefinito e Classic, anteprime statiche fresche (dopo D6). Su telefono, sotto 640px, padding delle schede a 7px in entrambi gli aspetti per farne stare quattro su una riga. Vista a ramo unito con lo stile di N09: le quattro schede stanno su una riga a 390px anche nel neumorfico. Non visti: app desktop vera, telefono vero, prova senza ombre |
