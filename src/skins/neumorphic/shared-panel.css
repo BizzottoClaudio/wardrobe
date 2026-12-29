@@ -1,5 +1,187 @@
+/* Neumorphic skin, N04 · shared panels: the .viewer shell (scrim, panel,
+   hero, title), the confirm dialogs (.confirm-* and the cheat sheet's copy .cheat-confirm*)
+   and the resting state of .outfit-stack. Context resets of .outfit-stack belong to the
+   owners of those contexts (outfits.css, suggestions.css, piece-picker.css).
+
+   Gestures and animations write transform, transition, opacity and z-index on .viewer and
+   .viewer-entry, and the scrim's opacity on .viewer-overlay::before: none of those are
+   touched here. */
 @layer skin.shared {
+  /* ── Scrim ─────────────────────────────────────────────────────────────── */
+  /* Opaque skin, no glass: the scrim only dims. */
+  [data-skin="neumorphic"] :where(.viewer-overlay)::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* ── Panel ─────────────────────────────────────────────────────────────── */
+  /* A new sheet over a scrim: floating, opaque, dark half only (R12). Its colour stays
+     --paper-warm (= --neu-panel), the colour .modeled-hero::after fades into. */
+  [data-skin="neumorphic"] :where(.viewer) {
+    border-color: transparent;
+    box-shadow: var(--neu-float-2);
+  }
+
+  /* ── Close button ──────────────────────────────────────────────────────── */
+  /* .viewer-icon-close is painted by .icon-button in shared-controls.css (N03): raised
+     on the panel, floating over photos. Only its position and size would be written here,
+     and they need no change. */
+
+  /* ── Editable title ────────────────────────────────────────────────────── */
+  /* The title button stays flat text; today it has no focus mark of its own. */
+  [data-skin="neumorphic"] :where(.viewer-title):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+    border-radius: var(--r-xs);
+  }
+  /* While editing, a field: recessed with a real edge (today only an underline and
+     outline: none on focus). */
+  [data-skin="neumorphic"] :where(.viewer-title-input) {
+    border: 1px solid var(--neu-edge);
+    border-radius: var(--r-sm);
+    padding: 7px 12px;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.viewer-title-input):hover { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.viewer-title-input):focus {
+    border-color: var(--neu-mark);
+  }
+  [data-skin="neumorphic"] :where(.viewer-title-input):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.viewer-title-input):disabled {
+    border-color: var(--line);
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--neu-ink-disabled);
+  }
+
+  /* ── Confirm dialogs (ConfirmDialog and the cheat sheet editor's copy) ─── */
+  [data-skin="neumorphic"] :where(.confirm-layer, .cheat-confirm-layer) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-skin="neumorphic"] :where(.confirm-dialog, .cheat-confirm) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-2);
+  }
+  /* Secondary inside a dialog: flat with a hairline (a raised button would lose its
+     light half on the panel). */
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  /* The safe choice is the brand-filled one. */
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions .confirm-dialog__keep, .cheat-confirm__actions .cheat-confirm__keep) {
+    border-color: transparent;
+    background: var(--neu-brand-face) border-box;
+    box-shadow: var(--neu-brand-raised);
+    color: var(--paper);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):hover {
+      color: var(--ink);
+    }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions .confirm-dialog__keep, .cheat-confirm__actions .cheat-confirm__keep):hover {
+      background: var(--brand-warm);
+      color: var(--paper);
+    }
+  }
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions .confirm-dialog__keep, .cheat-confirm__actions .cheat-confirm__keep):active {
+    background: var(--brand);
+    box-shadow: var(--neu-brand-pressed);
+    color: var(--paper);
+  }
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* Both buttons go disabled while a cheat sheet is being deleted. */
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):disabled {
+    background: transparent;
+    box-shadow: var(--neu-disabled);
+    color: var(--neu-ink-disabled);
+    cursor: not-allowed;
+    transform: none;
+  }
+  [data-skin="neumorphic"] :where(.confirm-dialog__actions .confirm-dialog__keep, .cheat-confirm__actions .cheat-confirm__keep):disabled {
+    background: var(--neu-well);
+  }
+
+  /* ── Outfit stack, resting state ───────────────────────────────────────── */
+  /* A standalone stage (deck card, picker preview): recessed, like the garment stage. */
+  [data-skin="neumorphic"] :where(.outfit-stack) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  [data-skin="neumorphic"] :where(.outfit-stack.compact) {
+    border-color: transparent;
+    background: none;
+    box-shadow: 0 0 transparent;
+  }
 }
 
 @layer skin.a11y {
+  /* Reduced motion: the shake is only this inset bar. The panel rule above beats the
+     legacy declaration, so it is written again on top of the skin's shadow. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.viewer.shake) {
+      box-shadow: inset 3px 0 0 var(--brand), var(--neu-float-2);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.outfit-stack) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.outfit-stack.compact) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.viewer-title-input) { border-color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button) {
+      border-color: var(--neu-edge);
+    }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions .confirm-dialog__keep, .cheat-confirm__actions .cheat-confirm__keep) {
+      border-color: var(--ink);
+    }
+  }
+
+  /* Forced colours drop every shadow and keep gradients: real borders instead. */
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.viewer, .confirm-dialog, .cheat-confirm) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button) {
+      border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):focus-visible {
+      outline-color: Highlight;
+    }
+    [data-skin="neumorphic"] :where(.confirm-dialog__actions button, .cheat-confirm__actions button):disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+    [data-skin="neumorphic"] :where(.viewer-title-input) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.viewer-title-input):focus { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.outfit-stack) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.outfit-stack.compact) { border-color: transparent; }
+    /* The hero's fade is a gradient into --paper-warm, which forced colours keep while
+       the panel turns Canvas: fade into Canvas instead (the mask already does the fade). */
+    [data-skin="neumorphic"] :where(.modeled-hero)::after { background: Canvas; }
+  }
+  /* Reduced motion and forced colours together: the shake's inset bar is gone too. */
+  @media (forced-colors: active) and (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.viewer.shake) {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+  }
 }
