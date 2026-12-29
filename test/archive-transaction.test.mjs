@@ -83,43 +83,60 @@ test("a beforeCommit failure rolls back; the committed marker is never written",
   assert.deepEqual(await buildArchiveInventory(s.root), s.localInventory);
 });
 
+// Only a guard against a swap that never ends (it would keep the file alive until
+// the CI job times out, without naming the test): never the way to wait for it.
+const HANG_GUARD_MS = 300_000;
+
+/** The name of a hook call: the rename label, or the journal label with the phase being saved. */
+const boundaryName = (label, value) => (value?.phase ? `${label}:${value.phase}` : label);
+
 /**
- * Simulates a process crash: the hook at the n-th boundary never resolves,
- * so the swap stops mid-way without its in-process rollback. A fresh
- * recovery must then leave either the old or the new archive, never a mix.
+ * Simulates a process crash: the hook at the boundary chosen by `predicate`
+ * never resolves, so the swap stops mid-way without its in-process rollback.
+ * A fresh recovery must then leave either the old or the new archive, never a
+ * mix. There is no deadline on reaching the boundary: a swap does more than
+ * 200 fsyncs, whose duration depends on the disk. A swap that ends first
+ * fails the test at once, with its own error as the cause.
  */
 async function crashAt(t, predicate) {
   const s = await prepare(t);
-  let reached = false;
-  const hang = () => new Promise(() => {});
+  let crash;
+  const crashed = new Promise((resolve) => { crash = resolve; });
+  let stopped = false;
   const hook = async (label, value) => {
-    if (!reached && predicate(label, value)) { reached = true; return hang(); }
+    if (stopped || !predicate(label, value)) return;
+    stopped = true;
+    crash(boundaryName(label, value));
+    await new Promise(() => {});
   };
-  const swap = runArchiveSwap({
+  const ended = runArchiveSwap({
     root: s.root, controlDir: s.controlDir, transactionId: s.transactionId, incomingDir: s.incomingDir, kind: KIND,
     hooks: { onRename: hook, onJournalSave: hook },
-  });
-  void swap.catch(() => {});
-  for (let i = 0; i < 400 && !reached; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
-  assert.ok(reached, "the crash point was reached");
+  }).then(
+    () => { throw new Error("the swap completed without reaching the crash point"); },
+    (cause) => { throw new Error(`the swap failed before the crash point: ${cause.message}`, { cause }); },
+  );
+  const boundary = await Promise.race([crashed, ended]);
   const committed = [];
   const recovered = await recoverArchiveSwap({ root: s.root, controlDir: s.controlDir, kind: KIND, onCommitted: async (j) => committed.push(j.id), onRolledBack: async () => {} });
-  return { s, recovered, committed };
+  return { s, boundary, recovered, committed };
 }
 
-test("a crash at every journal and rename boundary recovers to one whole archive", async (t) => {
+test("a crash at every journal and rename boundary recovers to one whole archive", { timeout: HANG_GUARD_MS }, async (t) => {
   const boundaries = [];
   // Enumerate the boundaries of one clean run.
   {
     const s = await prepare(t);
-    const record = async (label, value) => { boundaries.push(typeof label === "string" ? label : `journal:${value?.phase}`); };
-    await runArchiveSwap({ root: s.root, controlDir: s.controlDir, transactionId: s.transactionId, incomingDir: s.incomingDir, kind: KIND, hooks: { onRename: record, onJournalSave: async (label, j) => record(`${label}:${j.phase}`) } });
+    const record = async (label, value) => { boundaries.push(boundaryName(label, value)); };
+    await runArchiveSwap({ root: s.root, controlDir: s.controlDir, transactionId: s.transactionId, incomingDir: s.incomingDir, kind: KIND, hooks: { onRename: record, onJournalSave: record } });
   }
   assert.ok(boundaries.length > 20, `boundaries: ${boundaries.length}`);
   const sample = [...new Set([0, 1, 2, 3, 5, 8, 13, Math.floor(boundaries.length / 2), boundaries.length - 3, boundaries.length - 2, boundaries.length - 1])];
   for (const index of sample) {
     let count = -1;
-    const { s, recovered } = await crashAt(t, () => (count += 1) === index);
+    const { s, boundary, recovered } = await crashAt(t, () => (count += 1) === index);
+    // The same step as in the clean run, not one of the swap's own rollback.
+    assert.equal(boundary, boundaries[index], `boundary ${index}`);
     const live = await buildArchiveInventory(s.root);
     if (recovered.outcome === "committed") assert.deepEqual(withoutControl(live), withoutControl(s.remoteInventory), `boundary ${index}`);
     else assert.deepEqual(live, s.localInventory, `boundary ${index} (${boundaries[index]})`);
@@ -130,7 +147,7 @@ test("a crash at every journal and rename boundary recovers to one whole archive
   }
 });
 
-test("a crash right after the committed marker is finalized by recovery", async (t) => {
+test("a crash right after the committed marker is finalized by recovery", { timeout: HANG_GUARD_MS }, async (t) => {
   const { s, recovered, committed } = await crashAt(t, (label, value) => label === "journal:after" && value?.phase === "committed");
   assert.equal(recovered.outcome, "committed");
   assert.equal(committed.length, 1);
