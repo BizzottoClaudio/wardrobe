@@ -1,5 +1,98 @@
+/* N11 · Mirror: the panel that grows out of "How do I look?", the user's photo, the verdict.
+
+   .mirror-popover carries transform, opacity and a blur written by the chip's morph (R8, R9):
+   only its face, edge and shadow change. It is a centred panel down to 641px and a bottom
+   sheet from 640px, both floating. Everything in the verdict is read, never pressed, so
+   nothing there is raised. */
 @layer skin.areas {
+  [data-skin="neumorphic"] :where(.mirror-popover) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-2);
+  }
+
+  /* ─── Close button: raised; today its focus is the border colour alone (R6) ─── */
+  [data-skin="neumorphic"] :where(.mirror-close) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.mirror-close):hover {
+      border-color: transparent;
+      color: var(--brand);
+    }
+  }
+  [data-skin="neumorphic"] :where(.mirror-close):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.94);
+  }
+  [data-skin="neumorphic"] :where(.mirror-close):focus-visible {
+    border-color: transparent;
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ─── Before a photo: a recess. It takes no dropped files, so no dashes ─── */
+  [data-skin="neumorphic"] :where(.mirror-dropzone) {
+    border-color: transparent;
+    border-style: solid;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+
+  /* ─── The photo: flat, set in a recessed frame. The shade of an inset shadow would fall
+     under the picture (R10), so the frame is padding and the photo follows its corners. ─── */
+  [data-skin="neumorphic"] :where(.mirror-photo img) {
+    padding: 7px;
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+
+  /* ─── Verdict ────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.mirror-issue-card, .mirror-skeleton__card) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+  }
+  /* The suggested piece on its small stage. */
+  [data-skin="neumorphic"] :where(.mirror-issue-fix-image) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+
+  /* Placeholders: the washes are fainter in this skin, the recess tone holds the shape and
+     today's shimmer runs over it. */
+  [data-skin="neumorphic"] :where(.mirror-skeleton__block) { background-color: var(--neu-well); }
 }
 
 @layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.mirror-close):active { transform: none; }
+  }
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.mirror-dropzone, .mirror-photo img, .mirror-issue-card, .mirror-issue-fix-image) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.mirror-issue-summary, .mirror-issue-fix-reason, .mirror-issue-no-fix) { color: var(--ink-soft); }
+  }
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.mirror-popover, .mirror-dropzone, .mirror-photo img, .mirror-issue-card, .mirror-skeleton__card) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.mirror-close) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.mirror-close):focus-visible { outline-color: Highlight; }
+    /* A white garment must not land on a white Canvas. */
+    [data-skin="neumorphic"] :where(.mirror-issue-fix-image) {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background: var(--neu-well);
+      box-shadow: 0 0 transparent;
+    }
+    /* The dots are the only colour of the verdict; the words beside them say the same. */
+    [data-skin="neumorphic"] :where(.mirror-verdict-dot) { background: CanvasText; }
+    [data-skin="neumorphic"] :where(.mirror-works-list li)::before { background: CanvasText; }
+    [data-skin="neumorphic"] :where(.mirror-skeleton__block) { background: GrayText; }
+  }
 }
