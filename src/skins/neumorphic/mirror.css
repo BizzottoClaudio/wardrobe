@@ -54,7 +54,8 @@
   }
 
   /* ─── Verdict ────────────────────────────────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.mirror-issue-card, .mirror-skeleton__card) {
+  [data-skin="neumorphic"] :where(.mirror-issue-card),
+  [data-skin="neumorphic"] :where(.mirror-skeleton__card) {
     border-color: transparent;
     background: transparent;
     box-shadow: var(--neu-flat);
@@ -76,11 +77,20 @@
     [data-skin="neumorphic"] :where(.mirror-close):active { transform: none; }
   }
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.mirror-dropzone, .mirror-photo img, .mirror-issue-card, .mirror-issue-fix-image) { border-color: var(--neu-edge); }
-    [data-skin="neumorphic"] :where(.mirror-issue-summary, .mirror-issue-fix-reason, .mirror-issue-no-fix) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.mirror-dropzone),
+    [data-skin="neumorphic"] :where(.mirror-photo img),
+    [data-skin="neumorphic"] :where(.mirror-issue-card),
+    [data-skin="neumorphic"] :where(.mirror-issue-fix-image) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.mirror-issue-summary),
+    [data-skin="neumorphic"] :where(.mirror-issue-fix-reason),
+    [data-skin="neumorphic"] :where(.mirror-issue-no-fix) { color: var(--ink-soft); }
   }
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.mirror-popover, .mirror-dropzone, .mirror-photo img, .mirror-issue-card, .mirror-skeleton__card) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.mirror-popover),
+    [data-skin="neumorphic"] :where(.mirror-dropzone),
+    [data-skin="neumorphic"] :where(.mirror-photo img),
+    [data-skin="neumorphic"] :where(.mirror-issue-card),
+    [data-skin="neumorphic"] :where(.mirror-skeleton__card) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.mirror-close) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.mirror-close):focus-visible { outline-color: Highlight; }
     /* A white garment must not land on a white Canvas. */

@@ -87,7 +87,8 @@
     /* A transparent border is painted here: the dashes would come back. */
     [data-skin="neumorphic"] :where(.cheat-collection__empty) { border-style: none; }
     [data-skin="neumorphic"] :where(.cheat-fullscreen__draft) { outline: 1px solid CanvasText; }
-    [data-skin="neumorphic"] :where(.cheat-card__edit, .cheat-fullscreen__scroll):focus-visible,
+    [data-skin="neumorphic"] :where(.cheat-card__edit):focus-visible,
+    [data-skin="neumorphic"] :where(.cheat-fullscreen__scroll):focus-visible,
     [data-skin="neumorphic"] :where(.cheat-card__open):focus-visible :where(.cheat-card__cover) { outline-color: Highlight; }
   }
 }

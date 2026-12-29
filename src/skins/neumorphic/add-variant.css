@@ -86,7 +86,8 @@
     box-shadow: var(--neu-disabled);
     cursor: not-allowed;
   }
-  [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(small, svg) { color: var(--neu-ink-disabled); }
+  [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(small),
+  [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(svg) { color: var(--neu-ink-disabled); }
   [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled { background: var(--neu-well); }
   [data-skin="neumorphic"] :where(.variant-method-picker button.active):disabled::after { background: var(--neu-ink-disabled); }
 
@@ -153,7 +154,9 @@
   }
   [data-skin="neumorphic"] :where(.sheet-field input):disabled::placeholder { color: var(--neu-ink-disabled); }
 
-  [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):focus-visible {
+  [data-skin="neumorphic"] :where(.add-variant-sheet__close):focus-visible,
+  [data-skin="neumorphic"] :where(.variant-method-picker button):focus-visible,
+  [data-skin="neumorphic"] :where(.variant-photo-upload):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
@@ -161,15 +164,23 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):active:not(:disabled) { transform: none; }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.variant-method-picker button):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.variant-photo-upload):active:not(:disabled) { transform: none; }
   }
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.variant-method-picker button small, .sheet-field > span, .sheet-field > small, .add-variant-sheet__cost) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.variant-method-picker button small),
+    [data-skin="neumorphic"] :where(.sheet-field > span),
+    [data-skin="neumorphic"] :where(.sheet-field > small),
+    [data-skin="neumorphic"] :where(.add-variant-sheet__cost) { color: var(--ink-soft); }
   }
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.add-variant-sheet) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.add-variant-sheet__grabber) { background: CanvasText; }
-    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload, .sheet-field input) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close),
+    [data-skin="neumorphic"] :where(.variant-method-picker button),
+    [data-skin="neumorphic"] :where(.variant-photo-upload),
+    [data-skin="neumorphic"] :where(.sheet-field input) { border-color: ButtonText; }
     /* Forced colours skip SVG: the icons need a system colour of their own. */
     [data-skin="neumorphic"] :where(.variant-method-picker button svg) { color: ButtonText; }
     [data-skin="neumorphic"] :where(.variant-method-picker button):disabled :where(svg) { color: GrayText; }
@@ -183,7 +194,10 @@
       background: Highlight;
       color: HighlightText;
     }
-    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload, .sheet-field input):disabled {
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close):disabled,
+    [data-skin="neumorphic"] :where(.variant-method-picker button):disabled,
+    [data-skin="neumorphic"] :where(.variant-photo-upload):disabled,
+    [data-skin="neumorphic"] :where(.sheet-field input):disabled {
       border-color: GrayText;
       color: GrayText;
     }
@@ -193,7 +207,9 @@
       color: Canvas;
     }
     [data-skin="neumorphic"] :where(.sheet-field input):focus { border-color: Highlight; outline-color: Highlight; }
-    [data-skin="neumorphic"] :where(.add-variant-sheet__close, .variant-method-picker button, .variant-photo-upload):focus-visible {
+    [data-skin="neumorphic"] :where(.add-variant-sheet__close):focus-visible,
+    [data-skin="neumorphic"] :where(.variant-method-picker button):focus-visible,
+    [data-skin="neumorphic"] :where(.variant-photo-upload):focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 3px;
     }

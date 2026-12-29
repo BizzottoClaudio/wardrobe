@@ -4,17 +4,21 @@
    photo sits in a paper frame), and the category row above them. */
 @layer skin.areas {
   /* ─── Text areas: fields ─────────────────────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea) {
+  [data-skin="neumorphic"] :where(.inspo-notes-field textarea),
+  [data-skin="neumorphic"] :where(.inspo-url-field textarea) {
     border-color: var(--neu-edge);
     background: var(--neu-well);
     color: var(--ink-soft);
     box-shadow: var(--neu-inset-1);
   }
-  [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea)::placeholder { color: var(--ink-muted); opacity: 1; }
+  [data-skin="neumorphic"] :where(.inspo-notes-field textarea)::placeholder,
+  [data-skin="neumorphic"] :where(.inspo-url-field textarea)::placeholder { color: var(--ink-muted); opacity: 1; }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea):hover:not(:focus) { border-color: var(--ink-muted); }
+    [data-skin="neumorphic"] :where(.inspo-notes-field textarea):hover:not(:focus),
+    [data-skin="neumorphic"] :where(.inspo-url-field textarea):hover:not(:focus) { border-color: var(--ink-muted); }
   }
-  [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea):focus {
+  [data-skin="neumorphic"] :where(.inspo-notes-field textarea):focus,
+  [data-skin="neumorphic"] :where(.inspo-url-field textarea):focus {
     border-color: var(--neu-mark);
     box-shadow: var(--neu-inset-1);
     outline: var(--neu-focus-outline);
@@ -166,23 +170,34 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.inspo-tabs button, .wishlist-retry-badge):active { transform: none; }
+    [data-skin="neumorphic"] :where(.inspo-tabs button):active,
+    [data-skin="neumorphic"] :where(.wishlist-retry-badge):active { transform: none; }
   }
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.inspo-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.inspo-tabs button.active) { box-shadow: var(--neu-selected); }
-    [data-skin="neumorphic"] :where(.inspo-dropzone-label, .inspo-url-hint) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.inspo-dropzone-label),
+    [data-skin="neumorphic"] :where(.inspo-url-hint) { color: var(--ink-soft); }
   }
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea, .inspo-dropzone, .inspo-tabs, .wishlist-retry-badge) { border-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea):focus { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.inspo-notes-field textarea),
+    [data-skin="neumorphic"] :where(.inspo-url-field textarea),
+    [data-skin="neumorphic"] :where(.inspo-dropzone),
+    [data-skin="neumorphic"] :where(.inspo-tabs),
+    [data-skin="neumorphic"] :where(.wishlist-retry-badge) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.inspo-notes-field textarea):focus,
+    [data-skin="neumorphic"] :where(.inspo-url-field textarea):focus { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.inspo-tabs button.active) { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.inspo-tabs button.active)::after { background: Highlight; }
     [data-skin="neumorphic"] :where(.inspo-dropzone.over) { border: 3px solid Highlight; }
     [data-skin="neumorphic"] :where(.inspo-dropzone svg) { fill: CanvasText; }   /* its colour is inline */
     [data-skin="neumorphic"] :where(.inspo-dropzone:has(input:focus-visible)) { outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.wishlist-retry-badge):disabled { border-color: GrayText; color: GrayText; }
-    [data-skin="neumorphic"] :where(.inspo-notes-field textarea, .inspo-url-field textarea):focus,
-    [data-skin="neumorphic"] :where(.inspo-tabs button, .inspo-dropzone, .inspo-queue-remove, .wishlist-retry-badge):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.inspo-notes-field textarea):focus,
+    [data-skin="neumorphic"] :where(.inspo-url-field textarea):focus,
+    [data-skin="neumorphic"] :where(.inspo-tabs button):focus-visible,
+    [data-skin="neumorphic"] :where(.inspo-dropzone):focus-visible,
+    [data-skin="neumorphic"] :where(.inspo-queue-remove):focus-visible,
+    [data-skin="neumorphic"] :where(.wishlist-retry-badge):focus-visible { outline-color: Highlight; }
   }
 }

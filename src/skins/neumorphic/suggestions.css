@@ -57,7 +57,8 @@
   }
   [data-skin="neumorphic"] :where(.deck-card[data-depth="0"]) { box-shadow: var(--neu-raised-2); }
   /* In the hand or on its way out it is over the others, not on the sheet: it floats (R12). */
-  [data-skin="neumorphic"] :where(.deck-card.is-dragging, .deck-card.is-leaving) { box-shadow: var(--neu-float-1); }
+  [data-skin="neumorphic"] :where(.deck-card.is-dragging),
+  [data-skin="neumorphic"] :where(.deck-card.is-leaving) { box-shadow: var(--neu-float-1); }
 
   /* The card is the surface (D6): the look stands on it, no stage inside. */
   [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) {
@@ -148,16 +149,20 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.occasion-picker button, .deck-action):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.occasion-picker button):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.deck-action):active:not(:disabled),
     [data-skin="neumorphic"] :where(.deck-action--like):hover:not(:disabled) {
       transform: none;
     }
   }
 
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.style-memo, .deck-card) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.style-memo),
+    [data-skin="neumorphic"] :where(.deck-card) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) { border-color: transparent; }
-    [data-skin="neumorphic"] :where(.style-memo, .deck-card-notes, .occasion-picker button:not(.active)) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.style-memo),
+    [data-skin="neumorphic"] :where(.deck-card-notes),
+    [data-skin="neumorphic"] :where(.occasion-picker button:not(.active)) { color: var(--ink-soft); }
   }
 
   @media (forced-colors: active) {
@@ -182,7 +187,8 @@
       background: var(--neu-well);
     }
     [data-skin="neumorphic"] :where(.deck-stamp) { border: 1px solid CanvasText; }
-    [data-skin="neumorphic"] :where(.deck-action, .deck-undo) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.deck-action),
+    [data-skin="neumorphic"] :where(.deck-undo) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.deck-action--like) {
       forced-color-adjust: none;
       border-color: Highlight;
@@ -195,6 +201,8 @@
       background: Canvas;
       color: GrayText;
     }
-    [data-skin="neumorphic"] :where(.deck-card-scroll, .deck-action, .deck-undo):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.deck-card-scroll):focus-visible,
+    [data-skin="neumorphic"] :where(.deck-action):focus-visible,
+    [data-skin="neumorphic"] :where(.deck-undo):focus-visible { outline-color: Highlight; }
   }
 }

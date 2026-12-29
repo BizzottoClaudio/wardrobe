@@ -14,7 +14,8 @@
   }
 
   /* Notes over the garment: information on a photo, so a solid floating chip. */
-  [data-skin="neumorphic"] :where(.sample-hint, .variant-photo-missing) {
+  [data-skin="neumorphic"] :where(.sample-hint),
+  [data-skin="neumorphic"] :where(.variant-photo-missing) {
     border: 1px solid transparent;
     border-radius: var(--r-full);
     background: var(--neu-panel);
@@ -113,15 +114,18 @@
   }
 
   /* ─── Details: flat rows with a divider ──────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.detail-row, .detail-row__editor) { border-bottom-color: var(--line); }
+  [data-skin="neumorphic"] :where(.detail-row),
+  [data-skin="neumorphic"] :where(.detail-row__editor) { border-bottom-color: var(--line); }
   /* The outfits below open with a line of their own. */
   [data-skin="neumorphic"] :where(.detail-rows > :last-child) { border-bottom-color: transparent; }
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.detail-row):hover :where(.detail-row__label) { color: var(--ink-soft); }
     [data-skin="neumorphic"] :where(.detail-row):hover :where(.detail-row__caret) { color: var(--brand); }
   }
-  [data-skin="neumorphic"] :where(.detail-row):active :where(.detail-row__label, .detail-row__caret) { color: var(--brand); }
-  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__label, .detail-row__caret) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.detail-row):active :where(.detail-row__label),
+  [data-skin="neumorphic"] :where(.detail-row):active :where(.detail-row__caret) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__label),
+  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__caret) { color: var(--brand); }
   [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__label) { font-weight: 600; }
   [data-skin="neumorphic"] :where(.detail-row):focus-visible,
   [data-skin="neumorphic"] :where(.detail-row):has(:where(.detail-row__select):focus-visible) {
@@ -132,7 +136,8 @@
   [data-skin="neumorphic"] :where(.detail-swatch__dot) { box-shadow: inset 0 0 0 1px var(--wash-3); }
 
   /* Tags are labels, not buttons: flat. */
-  [data-skin="neumorphic"] :where(.detail-row__tag, .editable-tag) {
+  [data-skin="neumorphic"] :where(.detail-row__tag),
+  [data-skin="neumorphic"] :where(.editable-tag) {
     border-color: var(--line);
     background: var(--neu-well);
     color: var(--ink-soft);
@@ -260,7 +265,8 @@
   }
 
   /* "Pick from image" and "Add secondary color": secondary buttons. */
-  [data-skin="neumorphic"] :where(.sample-button, .add-secondary-button) {
+  [data-skin="neumorphic"] :where(.sample-button),
+  [data-skin="neumorphic"] :where(.add-secondary-button) {
     border-color: transparent;
     background: var(--neu-face) border-box;
     color: var(--ink-soft);
@@ -274,17 +280,20 @@
     box-shadow: var(--neu-selected);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.sample-button, .add-secondary-button):hover {
+    [data-skin="neumorphic"] :where(.sample-button):hover,
+    [data-skin="neumorphic"] :where(.add-secondary-button):hover {
       border-color: transparent;
       color: var(--brand);
     }
   }
-  [data-skin="neumorphic"] :where(.sample-button, .add-secondary-button):active {
+  [data-skin="neumorphic"] :where(.sample-button):active,
+  [data-skin="neumorphic"] :where(.add-secondary-button):active {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
     transform: scale(.97);
   }
-  [data-skin="neumorphic"] :where(.sample-button, .add-secondary-button):focus-visible {
+  [data-skin="neumorphic"] :where(.sample-button):focus-visible,
+  [data-skin="neumorphic"] :where(.add-secondary-button):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
@@ -348,14 +357,16 @@
     box-shadow: var(--neu-brand-pressed);
     transform: scale(.97);
   }
-  [data-skin="neumorphic"] :where(.save-bar__discard, .save-bar__save):focus-visible {
+  [data-skin="neumorphic"] :where(.save-bar__discard):focus-visible,
+  [data-skin="neumorphic"] :where(.save-bar__save):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
 
   /* Phone: 10px is enough for the shorter shadows (R11). */
   @media (max-width: 860px) {
-    [data-skin="neumorphic"] :where(.variant-strip__row, .item-outfits__row) {
+    [data-skin="neumorphic"] :where(.variant-strip__row),
+    [data-skin="neumorphic"] :where(.item-outfits__row) {
       margin: -10px;
       padding: 10px;
     }
@@ -364,7 +375,12 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.viewer-toolbar__button, .sample-button, .add-secondary-button, .item-outfits__card, .save-bar__discard, .save-bar__save):active,
+    [data-skin="neumorphic"] :where(.viewer-toolbar__button):active,
+    [data-skin="neumorphic"] :where(.sample-button):active,
+    [data-skin="neumorphic"] :where(.add-secondary-button):active,
+    [data-skin="neumorphic"] :where(.item-outfits__card):active,
+    [data-skin="neumorphic"] :where(.save-bar__discard):active,
+    [data-skin="neumorphic"] :where(.save-bar__save):active,
     [data-skin="neumorphic"] :where(button.variant-strip__tile):active :where(.variant-strip__art) { transform: none; }
   }
 
@@ -377,9 +393,11 @@
     [data-skin="neumorphic"] :where(button.variant-strip__tile.active .variant-strip__art) { box-shadow: var(--neu-selected); }
     [data-skin="neumorphic"] :where(button.variant-strip__add .variant-strip__art) { box-shadow: 0 0 transparent; }
     [data-skin="neumorphic"] :where(.save-bar__discard) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
-    [data-skin="neumorphic"] :where(.palette button, .detail-swatch__dot) { border-color: var(--ink); }
+    [data-skin="neumorphic"] :where(.palette button),
+    [data-skin="neumorphic"] :where(.detail-swatch__dot) { border-color: var(--ink); }
     [data-skin="neumorphic"] :where(.detail-swatch__dot) { box-shadow: inset 0 0 0 1px var(--ink); }
-    [data-skin="neumorphic"] :where(.detail-row__label, .item-meta) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.detail-row__label),
+    [data-skin="neumorphic"] :where(.item-meta) { color: var(--ink-soft); }
   }
 
   /* Forced colours: every shadow is gone, real borders carry the shapes. Swatches are
@@ -394,7 +412,9 @@
        it follows the forced palette again. */
     [data-skin="neumorphic"] :where(.item-stage > *) { forced-color-adjust: auto; }
     /* The gradient face is dropped here: without a colour they would be see-through. */
-    [data-skin="neumorphic"] :where(.item-stage .generate-button__pill, .sample-hint, .variant-photo-missing) { background: Canvas; }
+    [data-skin="neumorphic"] :where(.item-stage .generate-button__pill),
+    [data-skin="neumorphic"] :where(.sample-hint),
+    [data-skin="neumorphic"] :where(.variant-photo-missing) { background: Canvas; }
     [data-skin="neumorphic"] :where(.viewer-toolbar__button) {
       border-color: ButtonText;
       background: ButtonFace;
@@ -406,9 +426,11 @@
       color: HighlightText;
       box-shadow: 0 0 transparent;
     }
-    [data-skin="neumorphic"] :where(.sample-hint, .variant-photo-missing) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.sample-hint),
+    [data-skin="neumorphic"] :where(.variant-photo-missing) { border-color: CanvasText; }
     /* Same light ground for the small garments: a black coat must not land on Canvas. */
-    [data-skin="neumorphic"] :where(.variant-strip__art, .item-outfits__art) {
+    [data-skin="neumorphic"] :where(.variant-strip__art),
+    [data-skin="neumorphic"] :where(.item-outfits__art) {
       border-color: GrayText;
       forced-color-adjust: none;
       background: var(--neu-well);
@@ -425,7 +447,8 @@
       outline-offset: -3px;
     }
     [data-skin="neumorphic"] :where(.detail-rows > :last-child) { border-bottom-color: Canvas; }
-    [data-skin="neumorphic"] :where(.detail-row__tag, .editable-tag) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.detail-row__tag),
+    [data-skin="neumorphic"] :where(.editable-tag) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.detail-swatch__dot) {
       forced-color-adjust: none;
       border: 1px solid CanvasText;
@@ -444,11 +467,22 @@
       border-color: CanvasText;
     }
     [data-skin="neumorphic"] :where(.palette button.active)::after { background: Highlight; }
-    [data-skin="neumorphic"] :where(.sample-button, .add-secondary-button, .item-outfits__art) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.sample-button),
+    [data-skin="neumorphic"] :where(.add-secondary-button),
+    [data-skin="neumorphic"] :where(.item-outfits__art) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.sample-button.active) { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.save-bar) { border-color: CanvasText; }
-    [data-skin="neumorphic"] :where(.save-bar__discard, .save-bar__save) { border-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.viewer-toolbar__button, .palette button, .selected-color-control input, .sample-button, .add-secondary-button, .color-slot-heading button, .tag-input-row button, .save-bar__discard, .save-bar__save):focus-visible,
+    [data-skin="neumorphic"] :where(.save-bar__discard),
+    [data-skin="neumorphic"] :where(.save-bar__save) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.viewer-toolbar__button):focus-visible,
+    [data-skin="neumorphic"] :where(.palette button):focus-visible,
+    [data-skin="neumorphic"] :where(.selected-color-control input):focus-visible,
+    [data-skin="neumorphic"] :where(.sample-button):focus-visible,
+    [data-skin="neumorphic"] :where(.add-secondary-button):focus-visible,
+    [data-skin="neumorphic"] :where(.color-slot-heading button):focus-visible,
+    [data-skin="neumorphic"] :where(.tag-input-row button):focus-visible,
+    [data-skin="neumorphic"] :where(.save-bar__discard):focus-visible,
+    [data-skin="neumorphic"] :where(.save-bar__save):focus-visible,
     [data-skin="neumorphic"] :where(.variant-strip__tile):focus-visible :where(.variant-strip__art),
     [data-skin="neumorphic"] :where(.item-outfits__card):focus-visible :where(.item-outfits__art),
     [data-skin="neumorphic"] :where(.detail-row):focus-visible { outline-color: Highlight; }

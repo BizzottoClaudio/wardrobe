@@ -73,7 +73,8 @@
   }
 
   /* ── Small round buttons: clear search, drop filter, close selection ───── */
-  [data-skin="neumorphic"] :where(.overview-search__clear, .overview-active-filter button) {
+  [data-skin="neumorphic"] :where(.overview-search__clear),
+  [data-skin="neumorphic"] :where(.overview-active-filter button) {
     background: transparent;
     transition: var(--neu-move);
   }
@@ -83,7 +84,8 @@
     transition: var(--neu-move);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.overview-search__clear, .overview-active-filter button):hover {
+    [data-skin="neumorphic"] :where(.overview-search__clear):hover,
+    [data-skin="neumorphic"] :where(.overview-active-filter button):hover {
       background: var(--neu-panel);
       color: var(--brand);
     }
@@ -92,11 +94,15 @@
       color: var(--brand);
     }
   }
-  [data-skin="neumorphic"] :where(.overview-search__clear, .overview-active-filter button, .overview-selection__header > button):active {
+  [data-skin="neumorphic"] :where(.overview-search__clear):active,
+  [data-skin="neumorphic"] :where(.overview-active-filter button):active,
+  [data-skin="neumorphic"] :where(.overview-selection__header > button):active {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
   }
-  [data-skin="neumorphic"] :where(.overview-search__clear, .overview-active-filter button, .overview-selection__header > button):focus-visible {
+  [data-skin="neumorphic"] :where(.overview-search__clear):focus-visible,
+  [data-skin="neumorphic"] :where(.overview-active-filter button):focus-visible,
+  [data-skin="neumorphic"] :where(.overview-selection__header > button):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 1px;
   }
@@ -154,16 +160,20 @@
   }
   /* Checked: the ring on the card, in every state; the tick is the checkbox itself.
      A sheet open on a card (.selected) keeps its ring from wardrobe.css the same way. */
-  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item__art, .overview-card .gallery-item.selected .gallery-item__art) {
+  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item__art),
+  [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected .gallery-item__art) {
     border-color: transparent;
     box-shadow: var(--neu-selected-card), var(--neu-raised-1);
   }
-  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item, .overview-card .gallery-item.selected):focus-visible :where(.gallery-item__art),
-  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item, .overview-card .gallery-item.selected):active :where(.gallery-item__art) {
+  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):focus-visible :where(.gallery-item__art),
+  [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):focus-visible :where(.gallery-item__art),
+  [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):active :where(.gallery-item__art),
+  [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):active :where(.gallery-item__art) {
     box-shadow: var(--neu-selected-card), var(--neu-raised-1);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item, .overview-card .gallery-item.selected):hover :where(.gallery-item__art) {
+    [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):hover :where(.gallery-item__art),
+    [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):hover :where(.gallery-item__art) {
       box-shadow: var(--neu-selected-card), var(--neu-raised-2);
     }
   }
@@ -329,24 +339,43 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.overview-subnav button, .overview-evidence button, .overview-no-results button, .overview-tag-form__controls > button):active { transform: none; }
+    [data-skin="neumorphic"] :where(.overview-subnav button):active,
+    [data-skin="neumorphic"] :where(.overview-evidence button):active,
+    [data-skin="neumorphic"] :where(.overview-no-results button):active,
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls > button):active { transform: none; }
   }
 
   /* The tokens turn relief into 1px edges, but the insets go: tracks and wells get an
      edge back, and the chosen tab the ring of a choice. */
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.overview-subnav, .overview-active-filter, .overview-evidence button:not(.is-active), .overview-card__select, .overview-selection__header > button) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.overview-subnav),
+    [data-skin="neumorphic"] :where(.overview-active-filter),
+    [data-skin="neumorphic"] :where(.overview-evidence button:not(.is-active)),
+    [data-skin="neumorphic"] :where(.overview-card__select),
+    [data-skin="neumorphic"] :where(.overview-selection__header > button) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.overview-subnav button.is-active) { box-shadow: var(--neu-selected); }
-    [data-skin="neumorphic"] :where(.overview-section__heading > span, .overview-selection__eyebrow, .overview-selection__summary span) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.overview-section__heading > span),
+    [data-skin="neumorphic"] :where(.overview-selection__eyebrow),
+    [data-skin="neumorphic"] :where(.overview-selection__summary span) { color: var(--ink-soft); }
   }
 
   /* No shadow survives: real borders, and Highlight for every choice. */
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.overview-subnav, .overview-search, .overview-active-filter, .overview-selection--desktop, .overview-drawer) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.overview-subnav),
+    [data-skin="neumorphic"] :where(.overview-search),
+    [data-skin="neumorphic"] :where(.overview-active-filter),
+    [data-skin="neumorphic"] :where(.overview-selection--desktop),
+    [data-skin="neumorphic"] :where(.overview-drawer) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.overview-subnav button.is-active) { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.overview-subnav button.is-active)::after { forced-color-adjust: none; background: Highlight; }
     [data-skin="neumorphic"] :where(.overview-search):focus-within { border-color: Highlight; }
-    [data-skin="neumorphic"] :where(.overview-evidence button, .overview-no-results button, .overview-selection__header > button, .overview-tag-form__controls input, .overview-tag-form__controls > button, .overview-card__select, .overview-card__check) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.overview-evidence button),
+    [data-skin="neumorphic"] :where(.overview-no-results button),
+    [data-skin="neumorphic"] :where(.overview-selection__header > button),
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls input),
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls > button),
+    [data-skin="neumorphic"] :where(.overview-card__select),
+    [data-skin="neumorphic"] :where(.overview-card__check) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.overview-evidence button.is-active) {
       forced-color-adjust: none;
       border-color: Highlight;
@@ -367,10 +396,20 @@
       background: Highlight;
       color: HighlightText;
     }
-    [data-skin="neumorphic"] :where(.overview-tag-form__controls input, .overview-tag-form__controls > button):disabled { border-color: GrayText; color: GrayText; }
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls input):disabled,
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls > button):disabled { border-color: GrayText; color: GrayText; }
     [data-skin="neumorphic"] :where(.overview-tag-row__remove):disabled { color: GrayText; }
     [data-skin="neumorphic"] :where(.overview-drawer__grab) { forced-color-adjust: none; background: CanvasText; }
-    [data-skin="neumorphic"] :where(.overview-subnav button, .overview-search__clear, .overview-active-filter button, .overview-selection__header > button, .overview-evidence button, .overview-no-results button, .overview-tag-row__remove, .overview-tag-form__controls > button, .overview-tag-form__controls input, .overview-drawer__toggle):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.overview-subnav button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-search__clear):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-active-filter button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-selection__header > button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-evidence button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-no-results button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-tag-row__remove):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls > button):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-tag-form__controls input):focus-visible,
+    [data-skin="neumorphic"] :where(.overview-drawer__toggle):focus-visible { outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.overview-search:has(input:focus)) { outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.overview-card__select input):focus-visible + :where(.overview-card__check) { outline-color: Highlight; }
     /* The focus ring wins over the checked one on the same card. */

@@ -31,7 +31,8 @@
     box-shadow: var(--neu-inset-2);
   }
   /* A warning and a wait take no files: the same recess without the dashes. */
-  [data-skin="neumorphic"] :where(.import-setup-warning, .import-loading-target) {
+  [data-skin="neumorphic"] :where(.import-setup-warning),
+  [data-skin="neumorphic"] :where(.import-loading-target) {
     border-color: transparent;
     border-style: solid;
   }
@@ -78,7 +79,8 @@
 
   /* The cutout stands straight on its row, its own contact shadow parts it (D6): a filled
      box would throw that shadow as a rectangle. */
-  [data-skin="neumorphic"] :where(.import-card__image, .import-editor__preview) {
+  [data-skin="neumorphic"] :where(.import-card__image),
+  [data-skin="neumorphic"] :where(.import-editor__preview) {
     background: transparent;
   }
 
@@ -99,21 +101,28 @@
   [data-skin="neumorphic"] :where(.import-icon-button):disabled { opacity: 1; }
 
   /* ─── Editors ────────────────────────────────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.import-field input, .import-field select, .import-field textarea) {
+  [data-skin="neumorphic"] :where(.import-field input),
+  [data-skin="neumorphic"] :where(.import-field select),
+  [data-skin="neumorphic"] :where(.import-field textarea) {
     border-color: var(--neu-edge);
     background: var(--neu-well);
     box-shadow: var(--neu-inset-1);
   }
-  [data-skin="neumorphic"] :where(.import-field input, .import-field textarea)::placeholder {
+  [data-skin="neumorphic"] :where(.import-field input)::placeholder,
+  [data-skin="neumorphic"] :where(.import-field textarea)::placeholder {
     color: var(--ink-muted);
     opacity: 1;
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.import-field input, .import-field select, .import-field textarea):hover:not(:focus) {
+    [data-skin="neumorphic"] :where(.import-field input):hover:not(:focus),
+    [data-skin="neumorphic"] :where(.import-field select):hover:not(:focus),
+    [data-skin="neumorphic"] :where(.import-field textarea):hover:not(:focus) {
       border-color: var(--ink-muted);
     }
   }
-  [data-skin="neumorphic"] :where(.import-field input, .import-field select, .import-field textarea):focus {
+  [data-skin="neumorphic"] :where(.import-field input):focus,
+  [data-skin="neumorphic"] :where(.import-field select):focus,
+  [data-skin="neumorphic"] :where(.import-field textarea):focus {
     border-color: var(--neu-mark);
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
@@ -209,14 +218,20 @@
 
   /* The recesses are all shadow, and the shadows are gone: real edges. */
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.import-setup-warning, .import-loading-target, .import-card) { border-color: var(--neu-edge); }
-    [data-skin="neumorphic"] :where(.import-card__detail, .import-field label) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.import-setup-warning),
+    [data-skin="neumorphic"] :where(.import-loading-target),
+    [data-skin="neumorphic"] :where(.import-card) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.import-card__detail),
+    [data-skin="neumorphic"] :where(.import-field label) { color: var(--ink-soft); }
     [data-skin="neumorphic"] :where(.import-card__detail--status[data-tone="error"]) { color: var(--error); }
     [data-skin="neumorphic"] :where(.import-card__detail--status[data-tone="complete"]) { color: var(--success); }
   }
 
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.import-popover, .import-drop-target, .import-card, .import-progress__track) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.import-popover),
+    [data-skin="neumorphic"] :where(.import-drop-target),
+    [data-skin="neumorphic"] :where(.import-card),
+    [data-skin="neumorphic"] :where(.import-progress__track) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.import-progress__bar) {
       forced-color-adjust: none;
       background: Highlight;
@@ -228,7 +243,8 @@
       outline-offset: -3px;
     }
     /* A white cutout must not land on a white Canvas. */
-    [data-skin="neumorphic"] :where(.import-card__image, .import-editor__preview) {
+    [data-skin="neumorphic"] :where(.import-card__image),
+    [data-skin="neumorphic"] :where(.import-editor__preview) {
       forced-color-adjust: none;
       background: var(--neu-well);
     }
@@ -239,8 +255,12 @@
       background-color: var(--neu-panel);
     }
     [data-skin="neumorphic"] :where(.import-card__detail--status)::before { background: CanvasText; }
-    [data-skin="neumorphic"] :where(.import-field input, .import-field select, .import-field textarea) { border-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.import-field input, .import-field select, .import-field textarea):focus {
+    [data-skin="neumorphic"] :where(.import-field input),
+    [data-skin="neumorphic"] :where(.import-field select),
+    [data-skin="neumorphic"] :where(.import-field textarea) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.import-field input):focus,
+    [data-skin="neumorphic"] :where(.import-field select):focus,
+    [data-skin="neumorphic"] :where(.import-field textarea):focus {
       border-color: Highlight;
       outline-color: Highlight;
     }

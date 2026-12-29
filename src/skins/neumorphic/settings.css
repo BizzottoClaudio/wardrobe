@@ -86,7 +86,8 @@
   [data-skin="neumorphic"] :where(.provider-switch__list) { gap: 10px; }
 
   /* Rest: rows 10px apart, so raised-1 (reach 6px). */
-  [data-skin="neumorphic"] :where(.provider-switch__option, .onboarding-provider) {
+  [data-skin="neumorphic"] :where(.provider-switch__option),
+  [data-skin="neumorphic"] :where(.onboarding-provider) {
     border-color: transparent;
     background: var(--neu-face) border-box;
     color: var(--ink);
@@ -95,23 +96,28 @@
   }
   /* Hover is one step more relief and never a border: today it looks like the choice. */
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, .is-busy, :disabled), .onboarding-provider:not(.is-selected)):hover {
+    [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, .is-busy, :disabled)):hover,
+    [data-skin="neumorphic"] :where(.onboarding-provider:not(.is-selected)):hover {
       border-color: transparent;
       box-shadow: var(--neu-raised-2);
     }
   }
-  [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, :disabled), .onboarding-provider:not(.is-selected)):active {
+  [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active, :disabled)):active,
+  [data-skin="neumorphic"] :where(.onboarding-provider:not(.is-selected)):active {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
     transform: scale(.985);
   }
-  [data-skin="neumorphic"] :where(.provider-switch__option.is-active, .onboarding-provider.is-selected) {
+  [data-skin="neumorphic"] :where(.provider-switch__option.is-active),
+  [data-skin="neumorphic"] :where(.onboarding-provider.is-selected) {
     border-color: transparent;
     background: var(--neu-well);
     box-shadow: var(--neu-selected-card);
   }
-  [data-skin="neumorphic"] :where(.is-active .provider-switch__name, .is-selected .onboarding-provider__label) { color: var(--brand); }
-  [data-skin="neumorphic"] :where(.provider-switch__option, .onboarding-provider):focus-visible {
+  [data-skin="neumorphic"] :where(.is-active .provider-switch__name),
+  [data-skin="neumorphic"] :where(.is-selected .onboarding-provider__label) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.provider-switch__option):focus-visible,
+  [data-skin="neumorphic"] :where(.onboarding-provider):focus-visible {
     border-color: transparent;
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
@@ -146,7 +152,8 @@
     box-shadow: var(--neu-disabled);
     opacity: 1;
   }
-  [data-skin="neumorphic"] :where(.provider-switch__option:disabled:not(.is-active) .provider-switch__tagline, .provider-switch__option:disabled:not(.is-active) .provider-switch__state) {
+  [data-skin="neumorphic"] :where(.provider-switch__option:disabled:not(.is-active) .provider-switch__tagline),
+  [data-skin="neumorphic"] :where(.provider-switch__option:disabled:not(.is-active) .provider-switch__state) {
     color: var(--neu-ink-disabled);
   }
   /* Read-only, not unavailable: the texts of the list stay readable. */
@@ -183,7 +190,8 @@
     [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):hover { color: var(--brand); }
   }
   [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):active { transform: scale(.97); }
-  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button, .onboarding-lede a):focus-visible {
+  [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):focus-visible,
+  [data-skin="neumorphic"] :where(.onboarding-lede a):focus-visible {
     border-radius: var(--r-xs);
     outline: var(--neu-focus-outline);
     outline-offset: 3px;
@@ -231,7 +239,8 @@
   [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over svg) { color: var(--neu-mark); }
 
   /* ─── Photo guide: a flat disclosure under each dropzone ─────────────────── */
-  [data-skin="neumorphic"] :where(.photo-guide-card, .photo-guide-card.is-open) {
+  [data-skin="neumorphic"] :where(.photo-guide-card),
+  [data-skin="neumorphic"] :where(.photo-guide-card.is-open) {
     border-color: var(--line);
     background: transparent;
   }
@@ -258,7 +267,11 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.settings-tab, .provider-switch__option, .onboarding-provider, .onboarding-storage-shortcut button, .photo-guide-toggle):active { transform: none; }
+    [data-skin="neumorphic"] :where(.settings-tab):active,
+    [data-skin="neumorphic"] :where(.provider-switch__option):active,
+    [data-skin="neumorphic"] :where(.onboarding-provider):active,
+    [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):active,
+    [data-skin="neumorphic"] :where(.photo-guide-toggle):active { transform: none; }
   }
 
   /* The tokens drop the shade: what was only a recess gets an edge. */
@@ -268,12 +281,17 @@
   }
 
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.settings-tabs, .provider-switch__option, .onboarding-provider, .onboarding-field input, .onboarding-dropzone) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.settings-tabs),
+    [data-skin="neumorphic"] :where(.provider-switch__option),
+    [data-skin="neumorphic"] :where(.onboarding-provider),
+    [data-skin="neumorphic"] :where(.onboarding-field input),
+    [data-skin="neumorphic"] :where(.onboarding-dropzone) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.settings-tab.is-active) { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.settings-tab.is-active)::after { forced-color-adjust: none; background: Highlight; }
     /* The chosen card: a double-width ring, drawn as an inner outline so focus can still
        replace it, plus the tick (or "In use"). */
-    [data-skin="neumorphic"] :where(.provider-switch__option.is-active, .onboarding-provider.is-selected) {
+    [data-skin="neumorphic"] :where(.provider-switch__option.is-active),
+    [data-skin="neumorphic"] :where(.onboarding-provider.is-selected) {
       border-color: Highlight;
       outline: 2px solid Highlight;
       outline-offset: -3px;
@@ -284,8 +302,16 @@
       color: HighlightText;
     }
     [data-skin="neumorphic"] :where(.provider-switch__option:not(.is-active)):disabled { border-color: GrayText; }
-    [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over, .onboarding-field input:focus) { border-color: Highlight; }
-    [data-skin="neumorphic"] :where(.settings-tab, .provider-switch__option, .onboarding-provider, .onboarding-storage-shortcut button, .onboarding-lede a, .onboarding-field input, .onboarding-dropzone, .photo-guide-toggle):focus-visible {
+    [data-skin="neumorphic"] :where(.onboarding-dropzone.is-over),
+    [data-skin="neumorphic"] :where(.onboarding-field input:focus) { border-color: Highlight; }
+    [data-skin="neumorphic"] :where(.settings-tab):focus-visible,
+    [data-skin="neumorphic"] :where(.provider-switch__option):focus-visible,
+    [data-skin="neumorphic"] :where(.onboarding-provider):focus-visible,
+    [data-skin="neumorphic"] :where(.onboarding-storage-shortcut button):focus-visible,
+    [data-skin="neumorphic"] :where(.onboarding-lede a):focus-visible,
+    [data-skin="neumorphic"] :where(.onboarding-field input):focus-visible,
+    [data-skin="neumorphic"] :where(.onboarding-dropzone):focus-visible,
+    [data-skin="neumorphic"] :where(.photo-guide-toggle):focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }

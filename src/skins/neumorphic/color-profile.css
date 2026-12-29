@@ -121,13 +121,18 @@
   }
 
   /* Text links: flat, but their focus must show (today they have none of their own). */
-  [data-skin="neumorphic"] :where(.color-more-actions button, .palette-edit-toggle, .drape-disclosure):focus-visible {
+  [data-skin="neumorphic"] :where(.color-more-actions button):focus-visible,
+  [data-skin="neumorphic"] :where(.palette-edit-toggle):focus-visible,
+  [data-skin="neumorphic"] :where(.drape-disclosure):focus-visible {
     border-radius: var(--r-xs);
     outline: var(--neu-focus-outline);
     outline-offset: 3px;
   }
-  [data-skin="neumorphic"] :where(.color-more-actions button, .palette-edit-toggle, .drape-disclosure):active:not(:disabled) { color: var(--brand); }
-  [data-skin="neumorphic"] :where(.palette-edit-toggle, .drape-disclosure)[aria-expanded="true"] {
+  [data-skin="neumorphic"] :where(.color-more-actions button):active:not(:disabled),
+  [data-skin="neumorphic"] :where(.palette-edit-toggle):active:not(:disabled),
+  [data-skin="neumorphic"] :where(.drape-disclosure):active:not(:disabled) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.palette-edit-toggle)[aria-expanded="true"],
+  [data-skin="neumorphic"] :where(.drape-disclosure)[aria-expanded="true"] {
     color: var(--brand);
     font-weight: 600;
   }
@@ -143,7 +148,8 @@
     background: var(--neu-well);
     box-shadow: var(--neu-inset-2);
   }
-  [data-skin="neumorphic"] :where(.palette-swatch, .palette-candidate) { box-shadow: inset 0 0 0 1px var(--wash-3); }
+  [data-skin="neumorphic"] :where(.palette-swatch),
+  [data-skin="neumorphic"] :where(.palette-candidate) { box-shadow: inset 0 0 0 1px var(--wash-3); }
   /* ✕ on a colour nobody can foresee: solid, with an edge and a light gap for focus. */
   /* No padding: the browser's own pushes the ✕ off the centre of a 16px disc. */
   [data-skin="neumorphic"] :where(.palette-swatch button) {
@@ -159,7 +165,8 @@
     background: var(--neu-well);
     color: var(--error);
   }
-  [data-skin="neumorphic"] :where(.palette-swatch button, .palette-candidate):focus-visible {
+  [data-skin="neumorphic"] :where(.palette-swatch button):focus-visible,
+  [data-skin="neumorphic"] :where(.palette-candidate):focus-visible {
     box-shadow: 0 0 0 2px var(--neu-panel);
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
@@ -246,7 +253,8 @@
     outline-offset: 2px;
   }
   /* Outside the colours: an inset ring would sit under the spans. */
-  [data-skin="neumorphic"] :where(.drape-fabric-chip, .certified-strip) { box-shadow: 0 0 0 1px var(--line); }
+  [data-skin="neumorphic"] :where(.drape-fabric-chip),
+  [data-skin="neumorphic"] :where(.certified-strip) { box-shadow: 0 0 0 1px var(--line); }
 
   /* A second opinion is information: flat. */
   [data-skin="neumorphic"] :where(.drape-verdict) {
@@ -257,7 +265,8 @@
   /* ─── Rows and cards that open something ─────────────────────────────────── */
   [data-skin="neumorphic"] :where(.drape-test-list) { gap: 12px; }
   [data-skin="neumorphic"] :where(.certified-grid) { gap: 14px; }
-  [data-skin="neumorphic"] :where(.drape-test-link, .certified-card) {
+  [data-skin="neumorphic"] :where(.drape-test-link),
+  [data-skin="neumorphic"] :where(.certified-card) {
     border-color: transparent;
     background: var(--neu-face) border-box;
     color: var(--ink-soft);
@@ -265,19 +274,22 @@
     transition: var(--neu-move);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.drape-test-link, .certified-card):hover {
+    [data-skin="neumorphic"] :where(.drape-test-link):hover,
+    [data-skin="neumorphic"] :where(.certified-card):hover {
       border-color: transparent;
       color: var(--brand);
       box-shadow: var(--neu-raised-1);
     }
     [data-skin="neumorphic"] :where(.certified-card):hover :where(.certified-card-name) { color: var(--brand); }
   }
-  [data-skin="neumorphic"] :where(.drape-test-link, .certified-card):active {
+  [data-skin="neumorphic"] :where(.drape-test-link):active,
+  [data-skin="neumorphic"] :where(.certified-card):active {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
     transform: scale(.97);
   }
-  [data-skin="neumorphic"] :where(.drape-test-link, .certified-card):focus-visible {
+  [data-skin="neumorphic"] :where(.drape-test-link):focus-visible,
+  [data-skin="neumorphic"] :where(.certified-card):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
@@ -296,22 +308,50 @@
       opacity: .4;
       animation: none;
     }
-    [data-skin="neumorphic"] :where(.color-quiz-options button, .color-open-question, .palette-extract, .palette-candidate, .palette-swatch button, .drape-option-stage, .drape-fabric-dot, .drape-test-link, .certified-card):active { transform: none; }
-    [data-skin="neumorphic"] :where(.palette-candidate, .palette-swatches.is-editing .palette-swatch):hover { transform: none; }
+    [data-skin="neumorphic"] :where(.color-quiz-options button):active,
+    [data-skin="neumorphic"] :where(.color-open-question):active,
+    [data-skin="neumorphic"] :where(.palette-extract):active,
+    [data-skin="neumorphic"] :where(.palette-candidate):active,
+    [data-skin="neumorphic"] :where(.palette-swatch button):active,
+    [data-skin="neumorphic"] :where(.drape-option-stage):active,
+    [data-skin="neumorphic"] :where(.drape-fabric-dot):active,
+    [data-skin="neumorphic"] :where(.drape-test-link):active,
+    [data-skin="neumorphic"] :where(.certified-card):active { transform: none; }
+    [data-skin="neumorphic"] :where(.palette-candidate):hover,
+    [data-skin="neumorphic"] :where(.palette-swatches.is-editing .palette-swatch):hover { transform: none; }
   }
 
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.season-dot, .color-pigment-dot, .drape-fabric-chip, .certified-strip) { box-shadow: 0 0 0 1px var(--ink); }
-    [data-skin="neumorphic"] :where(.palette-swatch, .palette-candidate) { box-shadow: inset 0 0 0 1px var(--ink); }
+    [data-skin="neumorphic"] :where(.season-dot),
+    [data-skin="neumorphic"] :where(.color-pigment-dot),
+    [data-skin="neumorphic"] :where(.drape-fabric-chip),
+    [data-skin="neumorphic"] :where(.certified-strip) { box-shadow: 0 0 0 1px var(--ink); }
+    [data-skin="neumorphic"] :where(.palette-swatch),
+    [data-skin="neumorphic"] :where(.palette-candidate) { box-shadow: inset 0 0 0 1px var(--ink); }
     [data-skin="neumorphic"] :where(.palette-swatches) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.drape-option-stage)[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--ink); }
-    [data-skin="neumorphic"] :where(.color-season-description, .color-quiz-intro, .drape-hint, .certified-card-sub, .drape-option-sub) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.color-season-description),
+    [data-skin="neumorphic"] :where(.color-quiz-intro),
+    [data-skin="neumorphic"] :where(.drape-hint),
+    [data-skin="neumorphic"] :where(.certified-card-sub),
+    [data-skin="neumorphic"] :where(.drape-option-sub) { color: var(--ink-soft); }
   }
 
   /* Forced colours: shadows go, so real borders; the colours that are data stay. */
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.season-dot, .color-pigment-dot, .palette-swatch, .palette-candidate, .drape-fabric-chip span, .certified-strip span, .drape-portrait) { forced-color-adjust: none; }
-    [data-skin="neumorphic"] :where(.season-dot, .color-pigment-dot, .palette-swatch, .palette-candidate, .drape-fabric-chip, .certified-strip) {
+    [data-skin="neumorphic"] :where(.season-dot),
+    [data-skin="neumorphic"] :where(.color-pigment-dot),
+    [data-skin="neumorphic"] :where(.palette-swatch),
+    [data-skin="neumorphic"] :where(.palette-candidate),
+    [data-skin="neumorphic"] :where(.drape-fabric-chip span),
+    [data-skin="neumorphic"] :where(.certified-strip span),
+    [data-skin="neumorphic"] :where(.drape-portrait) { forced-color-adjust: none; }
+    [data-skin="neumorphic"] :where(.season-dot),
+    [data-skin="neumorphic"] :where(.color-pigment-dot),
+    [data-skin="neumorphic"] :where(.palette-swatch),
+    [data-skin="neumorphic"] :where(.palette-candidate),
+    [data-skin="neumorphic"] :where(.drape-fabric-chip),
+    [data-skin="neumorphic"] :where(.certified-strip) {
       border: 1px solid CanvasText;
       box-shadow: 0 0 transparent;
     }
@@ -320,7 +360,11 @@
       forced-color-adjust: auto;
       border: 1px solid ButtonText;
     }
-    [data-skin="neumorphic"] :where(.color-quiz-options button, .color-open-question, .palette-extract, .drape-test-link, .certified-card) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.color-quiz-options button),
+    [data-skin="neumorphic"] :where(.color-open-question),
+    [data-skin="neumorphic"] :where(.palette-extract),
+    [data-skin="neumorphic"] :where(.drape-test-link),
+    [data-skin="neumorphic"] :where(.certified-card) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.palette-extract):disabled { border-color: GrayText; color: GrayText; }
     [data-skin="neumorphic"] :where(.color-more-actions button):disabled { color: GrayText; }
     [data-skin="neumorphic"] :where(.color-quiz-options button.active) {
@@ -336,7 +380,10 @@
       color: HighlightText;
       box-shadow: 0 0 transparent;
     }
-    [data-skin="neumorphic"] :where(.color-scanner-pulse, .color-pigment-chip, .drape-verdict, .color-quiz-alert) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.color-scanner-pulse),
+    [data-skin="neumorphic"] :where(.color-pigment-chip),
+    [data-skin="neumorphic"] :where(.drape-verdict),
+    [data-skin="neumorphic"] :where(.color-quiz-alert) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.drape-option-stage) { border: 1px solid ButtonText; }
     [data-skin="neumorphic"] :where(.drape-option-stage)[aria-pressed="true"] { border: 3px solid Highlight; }
     [data-skin="neumorphic"] :where(.drape-picked-flag) {
@@ -354,6 +401,17 @@
       forced-color-adjust: none;
       border-top-color: ButtonText;
     }
-    [data-skin="neumorphic"] :where(.color-quiz-options button, .color-open-question, .color-more-actions button, .palette-edit-toggle, .palette-extract, .palette-candidate, .palette-swatch button, .drape-option-stage, .drape-fabric-dot, .drape-disclosure, .drape-test-link, .certified-card):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.color-quiz-options button):focus-visible,
+    [data-skin="neumorphic"] :where(.color-open-question):focus-visible,
+    [data-skin="neumorphic"] :where(.color-more-actions button):focus-visible,
+    [data-skin="neumorphic"] :where(.palette-edit-toggle):focus-visible,
+    [data-skin="neumorphic"] :where(.palette-extract):focus-visible,
+    [data-skin="neumorphic"] :where(.palette-candidate):focus-visible,
+    [data-skin="neumorphic"] :where(.palette-swatch button):focus-visible,
+    [data-skin="neumorphic"] :where(.drape-option-stage):focus-visible,
+    [data-skin="neumorphic"] :where(.drape-fabric-dot):focus-visible,
+    [data-skin="neumorphic"] :where(.drape-disclosure):focus-visible,
+    [data-skin="neumorphic"] :where(.drape-test-link):focus-visible,
+    [data-skin="neumorphic"] :where(.certified-card):focus-visible { outline-color: Highlight; }
   }
 }

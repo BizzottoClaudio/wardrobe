@@ -148,7 +148,8 @@
     opacity: 1;
     filter: none;
   }
-  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name, .piece-picker__card.is-blocked .piece-picker__type) {
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name),
+  [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) {
     color: var(--neu-ink-disabled);
   }
 
@@ -222,14 +223,17 @@
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.piece-picker__card-button):hover :where(.piece-picker__art),
     [data-skin="neumorphic"] :where(.piece-picker__card-button):active :where(.piece-picker__art),
-    [data-skin="neumorphic"] :where(.piece-picker__chip, .piece-picker__variants button):active {
+    [data-skin="neumorphic"] :where(.piece-picker__chip):active,
+    [data-skin="neumorphic"] :where(.piece-picker__variants button):active {
       transform: none;
     }
   }
 
   /* More contrast: the tokens turn relief into edges; secondary text gets darker ink. */
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.piece-picker__type, .piece-picker__count, .piece-picker__chip:not(.is-active)) {
+    [data-skin="neumorphic"] :where(.piece-picker__type),
+    [data-skin="neumorphic"] :where(.piece-picker__count),
+    [data-skin="neumorphic"] :where(.piece-picker__chip:not(.is-active)) {
       color: var(--ink-soft);
     }
     [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) { color: var(--neu-ink-disabled); }
@@ -265,9 +269,13 @@
       background: Highlight;
       color: HighlightText;
     }
-    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__art, .piece-picker__card.is-blocked .piece-picker__check) { border-color: GrayText; }
-    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name, .piece-picker__card.is-blocked .piece-picker__type) { color: GrayText; }
-    [data-skin="neumorphic"] :where(.piece-picker__search, .piece-picker__chip, .piece-picker__variants button) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__art),
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__check) { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__name),
+    [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) { color: GrayText; }
+    [data-skin="neumorphic"] :where(.piece-picker__search),
+    [data-skin="neumorphic"] :where(.piece-picker__chip),
+    [data-skin="neumorphic"] :where(.piece-picker__variants button) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.piece-picker__search):focus { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.piece-picker__chip.is-active) {
       forced-color-adjust: none;
@@ -285,6 +293,9 @@
     [data-skin="neumorphic"] :where(.piece-picker__variants button.is-active) {
       border: 3px solid Highlight;
     }
-    [data-skin="neumorphic"] :where(.piece-picker__search, .piece-picker__chip, .piece-picker__variants button, .piece-picker__tray-toggle):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.piece-picker__search):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__chip):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__variants button):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):focus-visible { outline-color: Highlight; }
   }
 }

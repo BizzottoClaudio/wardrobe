@@ -20,7 +20,8 @@
     box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-brand-raised);
   }
   /* Ghost, destructive: flat, no face */
-  [data-skin="neumorphic"] :where([class~="group/button"]):where([data-variant="ghost"], [data-variant="destructive"]) {
+  [data-skin="neumorphic"] :where([class~="group/button"]):where([data-variant="ghost"]),
+  [data-skin="neumorphic"] :where([class~="group/button"]):where([data-variant="destructive"]) {
     background: transparent;
     box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
   }
@@ -71,7 +72,8 @@
   }
 
   /* Chosen: an open menu or a pressed toggle sinks, brand text, lit lower edge (D7) */
-  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"], [aria-pressed="true"]) {
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"]),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-pressed="true"]) {
     background: var(--neu-well);
     color: var(--brand);
     box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-selected);
@@ -97,16 +99,22 @@
   }
 
   /* Disabled: flat, a hairline only, readable text, no opacity */
-  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where(:disabled, [data-disabled], [aria-disabled="true"]) {
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])):where([aria-disabled="true"]) {
     background: transparent;
     color: var(--neu-ink-disabled);
     opacity: 1;
     box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-disabled);
   }
-  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where(:disabled, [data-disabled], [aria-disabled="true"]) {
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="default"]):where([aria-disabled="true"]) {
     background: var(--neu-well);
   }
-  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where(:disabled, [data-disabled], [aria-disabled="true"]) {
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where(:disabled),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where([data-disabled]),
+  [data-skin="neumorphic"] :where([class~="group/button"][data-variant="link"]):where([aria-disabled="true"]) {
     color: var(--neu-ink-disabled);
     opacity: 1;
   }
@@ -175,14 +183,17 @@
 
   /* ── Field, Label ─────────────────────────────────────────────────────────
      Disabled: the readable warm grey, never opacity. */
-  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="field-label"], [data-slot="field"][data-disabled="true"] [data-slot="label"]) {
+  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="field-label"]),
+  [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="label"]) {
     color: var(--neu-ink-disabled);
     opacity: 1;
   }
   [data-skin="neumorphic"] :where([data-slot="field"][data-disabled="true"] [data-slot="field-description"]) {
     color: var(--neu-ink-disabled);
   }
-  [data-skin="neumorphic"] :where(:disabled ~ [data-slot="label"], :disabled ~ [data-slot="field-label"], [data-disabled] ~ [data-slot="field-label"]) {
+  [data-skin="neumorphic"] :where(:disabled ~ [data-slot="label"]),
+  [data-skin="neumorphic"] :where(:disabled ~ [data-slot="field-label"]),
+  [data-skin="neumorphic"] :where([data-disabled] ~ [data-slot="field-label"]) {
     color: var(--neu-ink-disabled);
     opacity: 1;
   }
@@ -315,13 +326,15 @@
   [data-skin="neumorphic"] :where([data-slot="field-label"] [data-slot="radio-group-item"]):focus-visible {
     outline-style: none;
   }
-  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):where(:disabled, [data-disabled]) {
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):where(:disabled),
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):where([data-disabled]) {
     background: transparent;
     border-color: var(--line);
     opacity: 1;
     box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), 0 0 transparent;
   }
-  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]):where(:disabled, [data-disabled]) {
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]):where(:disabled),
+  [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]):where([data-disabled]) {
     background: var(--line);
   }
 
@@ -362,23 +375,28 @@
     [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"])) {
       border-color: ButtonText;
     }
-    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"], [aria-pressed="true"]) {
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-expanded="true"]),
+    [data-skin="neumorphic"] :where([class~="group/button"]:not([data-variant="link"], [data-variant="default"])):where([aria-pressed="true"]) {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
       border-color: Highlight;
     }
-    [data-skin="neumorphic"] :where([class~="group/button"]):where(:disabled, [data-disabled], [aria-disabled="true"]) {
+    [data-skin="neumorphic"] :where([class~="group/button"]):where(:disabled),
+    [data-skin="neumorphic"] :where([class~="group/button"]):where([data-disabled]),
+    [data-skin="neumorphic"] :where([class~="group/button"]):where([aria-disabled="true"]) {
       color: GrayText;
       border-color: GrayText;
     }
     [data-skin="neumorphic"] :where([class~="group/button"]):focus-visible {
       outline-color: Highlight;
     }
-    [data-skin="neumorphic"] :where([data-slot="alert"], [data-slot="alert"][data-variant="destructive"]) {
+    [data-skin="neumorphic"] :where([data-slot="alert"]),
+    [data-skin="neumorphic"] :where([data-slot="alert"][data-variant="destructive"]) {
       border-color: CanvasText;
     }
-    [data-skin="neumorphic"] :where([data-slot="dialog-content"], [data-slot="tooltip-content"]) {
+    [data-skin="neumorphic"] :where([data-slot="dialog-content"]),
+    [data-skin="neumorphic"] :where([data-slot="tooltip-content"]) {
       border: 1px solid CanvasText;
     }
     [data-skin="neumorphic"] :where([data-slot="field-label"]:has(> [data-slot="field"])) {
@@ -389,13 +407,16 @@
       outline: 2px solid Highlight;
       outline-offset: -3px;
     }
-    [data-skin="neumorphic"] :where([data-slot="switch"], [data-slot="switch-thumb"], [data-slot="radio-group-item"]) {
+    [data-skin="neumorphic"] :where([data-slot="switch"]),
+    [data-skin="neumorphic"] :where([data-slot="switch-thumb"]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]) {
       border-color: ButtonText;
     }
     [data-skin="neumorphic"] :where([data-slot="switch-thumb"]) {
       background: ButtonText;
     }
-    [data-skin="neumorphic"] :where([data-slot="switch"][data-checked], [data-slot="radio-group-item"][data-checked]) {
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-checked]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-checked]) {
       forced-color-adjust: none;
       background: Highlight;
       border-color: Highlight;
@@ -409,12 +430,17 @@
       forced-color-adjust: none;
       background: HighlightText;
     }
-    [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled], [data-slot="switch"][data-disabled] [data-slot="switch-thumb"], [data-slot="radio-group-item"]:disabled, [data-slot="radio-group-item"][data-disabled]) {
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled]),
+    [data-skin="neumorphic"] :where([data-slot="switch"][data-disabled] [data-slot="switch-thumb"]),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]:disabled),
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"][data-disabled]) {
       forced-color-adjust: auto;
       background: Canvas;
       border-color: GrayText;
     }
-    [data-skin="neumorphic"] :where([data-slot="switch"], [data-slot="radio-group-item"], [data-slot="field-label"]):focus-visible {
+    [data-skin="neumorphic"] :where([data-slot="switch"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="radio-group-item"]):focus-visible,
+    [data-skin="neumorphic"] :where([data-slot="field-label"]):focus-visible {
       outline-color: Highlight;
     }
     [data-skin="neumorphic"] :where([data-slot="progress-track"]) {

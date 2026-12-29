@@ -103,7 +103,8 @@
     transform: scale(.94);
   }
 
-  [data-skin="neumorphic"] :where(.declutter-tabs button, .declutter-icon-btn):focus-visible {
+  [data-skin="neumorphic"] :where(.declutter-tabs button):focus-visible,
+  [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
@@ -111,15 +112,20 @@
 
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
-    [data-skin="neumorphic"] :where(.declutter-tabs button, .declutter-icon-btn):active { transform: none; }
+    [data-skin="neumorphic"] :where(.declutter-tabs button):active,
+    [data-skin="neumorphic"] :where(.declutter-icon-btn):active { transform: none; }
   }
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.declutter-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.declutter-tabs button.active) { box-shadow: var(--neu-selected); }
-    [data-skin="neumorphic"] :where(.declutter-tabs button:not(.active), .declutter-card__reason, .declutter-pile__meta, .declutter-hint) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.declutter-tabs button:not(.active)),
+    [data-skin="neumorphic"] :where(.declutter-card__reason),
+    [data-skin="neumorphic"] :where(.declutter-pile__meta),
+    [data-skin="neumorphic"] :where(.declutter-hint) { color: var(--ink-soft); }
   }
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.declutter-tabs, .declutter-icon-btn) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.declutter-tabs),
+    [data-skin="neumorphic"] :where(.declutter-icon-btn) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.declutter-tabs button.active) { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.declutter-tabs button.active)::after { background: Highlight; }
     [data-skin="neumorphic"] :where(.declutter-progress__track) { border-color: CanvasText; }
@@ -128,11 +134,13 @@
       background: Highlight;
     }
     /* The stage keeps its ground: a white garment must not land on white Canvas. */
-    [data-skin="neumorphic"] :where(.declutter-card__art, .declutter-thumb) {
+    [data-skin="neumorphic"] :where(.declutter-card__art),
+    [data-skin="neumorphic"] :where(.declutter-thumb) {
       forced-color-adjust: none;
       background: var(--neu-well);
     }
     [data-skin="neumorphic"] :where(.declutter-card__art)::after { border-color: CanvasText; }
-    [data-skin="neumorphic"] :where(.declutter-tabs button, .declutter-icon-btn):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.declutter-tabs button):focus-visible,
+    [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible { outline-color: Highlight; }
   }
 }

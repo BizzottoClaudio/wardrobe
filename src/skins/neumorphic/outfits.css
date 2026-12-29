@@ -36,7 +36,8 @@
   }
 
   /* The card and the sheet's stage are the surface already: a stack inside is bare. */
-  [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack, .outfit-viewer-art .outfit-stack) {
+  [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+  [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) {
     border-color: transparent;
     background: none;
     box-shadow: 0 0 transparent;
@@ -155,8 +156,12 @@
   }
 
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art, .outfit-viewer-piece-tile, .nudge-banner, .outfit-outdated) { border-color: var(--neu-edge); }
-    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack, .outfit-viewer-art .outfit-stack) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art),
+    [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile),
+    [data-skin="neumorphic"] :where(.nudge-banner),
+    [data-skin="neumorphic"] :where(.outfit-outdated) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
     [data-skin="neumorphic"] :where(.outfit-card-status) { color: var(--ink-soft); }
   }
 
@@ -170,7 +175,8 @@
       box-shadow: 0 0 transparent;   /* not dropped once the adjustment is off */
     }
     [data-skin="neumorphic"] :where(.outfit-card):focus-visible :where(.outfit-card-art) { outline-color: Highlight; }
-    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack, .outfit-viewer-art .outfit-stack) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
     [data-skin="neumorphic"] :where(.outfit-worn-btn) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.outfit-worn-btn):focus-visible { outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.outfit-worn-btn):disabled { border-color: GrayText; color: GrayText; }
@@ -185,14 +191,17 @@
     /* The stage turns Canvas: the generate pill and the close button stand on it, clear and
        with CanvasText on them. The light ground goes behind each garment instead. */
     [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art) { border-color: CanvasText; }
-    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-card-hover-piece, .outfit-viewer-piece-tile) {
+    [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-card-hover-piece),
+    [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) {
       forced-color-adjust: none;
       background: var(--neu-well);
       box-shadow: 0 0 transparent;
     }
     [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-card-hover-piece) { border-radius: var(--r-md); }
     [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) { border-color: CanvasText; }
-    [data-skin="neumorphic"] :where(.outfit-style-tag, .outfit-outdated, .nudge-banner) { border: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.outfit-style-tag),
+    [data-skin="neumorphic"] :where(.outfit-outdated),
+    [data-skin="neumorphic"] :where(.nudge-banner) { border: 1px solid CanvasText; }
     [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible { outline-color: Highlight; }
   }
 }

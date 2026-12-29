@@ -5,7 +5,8 @@
    the dark half of a shadow only, never the white light of a raised control. */
 @layer skin.shared {
   /* ── Stage status and chip: glass becomes a solid face ──────────────── */
-  [data-skin="neumorphic"] :where(.stage-status, .stage-chip) {
+  [data-skin="neumorphic"] :where(.stage-status),
+  [data-skin="neumorphic"] :where(.stage-chip) {
     border-color: transparent;
     background: var(--neu-panel);
     color: var(--ink-soft);
@@ -43,13 +44,16 @@
   [data-skin="neumorphic"] :where(.stage-action .generate-button__pill) {
     box-shadow: var(--neu-float-1);
   }
-  [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier) {
+  [data-skin="neumorphic"] :where(.generate-button__main),
+  [data-skin="neumorphic"] :where(.generate-button__tier) {
     transition: var(--neu-move);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):hover:not(:disabled) { background: var(--brand-warm); }
+    [data-skin="neumorphic"] :where(.generate-button__main):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.generate-button__tier):hover:not(:disabled) { background: var(--brand-warm); }
   }
-  [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):active:not(:disabled) {
+  [data-skin="neumorphic"] :where(.generate-button__main):active:not(:disabled),
+  [data-skin="neumorphic"] :where(.generate-button__tier):active:not(:disabled) {
     background: var(--brand);
     box-shadow: var(--neu-brand-pressed);
   }
@@ -68,14 +72,16 @@
     background: var(--neu-panel);
     box-shadow: var(--neu-disabled), var(--neu-float-1);
   }
-  [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):disabled {
+  [data-skin="neumorphic"] :where(.generate-button__main):disabled,
+  [data-skin="neumorphic"] :where(.generate-button__tier):disabled {
     opacity: 1;
     color: inherit;
   }
   [data-skin="neumorphic"] :where(.generate-button__pill:has(.generate-button__main:disabled)):not(:has(.modeled-photo-spinner)) :where(.generate-button__divider) {
     background: var(--line);
   }
-  [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):focus-visible {
+  [data-skin="neumorphic"] :where(.generate-button__main):focus-visible,
+  [data-skin="neumorphic"] :where(.generate-button__tier):focus-visible {
     outline: 2px solid var(--paper);
     outline-offset: -5px;
   }
@@ -84,7 +90,8 @@
   }
 
   /* ── Quality menu and ⋯ menu: floating, opaque, with the light rim ── */
-  [data-skin="neumorphic"] :where(.tier-menu, .sheet-menu) {
+  [data-skin="neumorphic"] :where(.tier-menu),
+  [data-skin="neumorphic"] :where(.sheet-menu) {
     border-color: transparent;
     background: var(--neu-panel);
     box-shadow: var(--neu-float-1);
@@ -92,7 +99,8 @@
   [data-skin="neumorphic"] :where(.sheet-menu__divider) { background: var(--line); }
 
   /* Items: flat at rest, the chosen one sinks with brand text and a lit edge. */
-  [data-skin="neumorphic"] :where(.tier-menu__option, .sheet-menu__item) {
+  [data-skin="neumorphic"] :where(.tier-menu__option),
+  [data-skin="neumorphic"] :where(.sheet-menu__item) {
     background: transparent;
     box-shadow: 0 0 transparent;
   }
@@ -108,7 +116,8 @@
     [data-skin="neumorphic"] :where(.tier-menu__option):hover:not(:disabled):not([aria-checked="true"]) { background: var(--neu-well); }
     [data-skin="neumorphic"] :where(.sheet-menu__item):hover:not(:disabled):not(.is-confirming) { background: var(--neu-well); }
   }
-  [data-skin="neumorphic"] :where(.tier-menu__option, .sheet-menu__item):active:not(:disabled):not(.is-confirming) {
+  [data-skin="neumorphic"] :where(.tier-menu__option):active:not(:disabled):not(.is-confirming),
+  [data-skin="neumorphic"] :where(.sheet-menu__item):active:not(:disabled):not(.is-confirming) {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
   }
@@ -116,7 +125,9 @@
     opacity: 1;
     color: var(--neu-ink-disabled);
   }
-  [data-skin="neumorphic"] :where(.tier-menu__option):disabled :where(.tier-menu__text > span, .tier-menu__text small, .tier-menu__price) {
+  [data-skin="neumorphic"] :where(.tier-menu__option):disabled :where(.tier-menu__text > span),
+  [data-skin="neumorphic"] :where(.tier-menu__option):disabled :where(.tier-menu__text small),
+  [data-skin="neumorphic"] :where(.tier-menu__option):disabled :where(.tier-menu__price) {
     color: var(--neu-ink-disabled);
   }
   /* The second tap of a delete: a solid error fill, rewritten over the rest state. */
@@ -130,7 +141,8 @@
     color: var(--neu-ink-disabled);
   }
   [data-skin="neumorphic"] :where(.sheet-menu__item.is-confirming):disabled { color: var(--paper); }
-  [data-skin="neumorphic"] :where(.tier-menu__option, .sheet-menu__item):focus-visible {
+  [data-skin="neumorphic"] :where(.tier-menu__option):focus-visible,
+  [data-skin="neumorphic"] :where(.sheet-menu__item):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: -2px;
   }
@@ -182,22 +194,36 @@
     [data-skin="neumorphic"] :where(.stage-chip):active { transform: none; }
   }
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.tier-menu__option, .sheet-menu__item):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.tier-menu__option):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.sheet-menu__item):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.tier-menu__option)[aria-checked="true"] { box-shadow: var(--neu-selected); }
     [data-skin="neumorphic"] :where(.refine-composer__surface) { box-shadow: 0 0 0 2px var(--ink-soft); }
   }
   /* Forced colours: no shadow survives; real borders and system colours. */
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.stage-status, .stage-chip, .generate-button__pill, .tier-menu, .sheet-menu, .refine-composer__surface) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.stage-status),
+    [data-skin="neumorphic"] :where(.stage-chip),
+    [data-skin="neumorphic"] :where(.generate-button__pill),
+    [data-skin="neumorphic"] :where(.tier-menu),
+    [data-skin="neumorphic"] :where(.sheet-menu),
+    [data-skin="neumorphic"] :where(.refine-composer__surface) { border-color: CanvasText; }
     /* Over a photo a transparent pill disappears: a solid Canvas behind it. */
-    [data-skin="neumorphic"] :where(.stage-status, .stage-chip, .generate-button__pill) { background: Canvas; }
+    [data-skin="neumorphic"] :where(.stage-status),
+    [data-skin="neumorphic"] :where(.stage-chip),
+    [data-skin="neumorphic"] :where(.generate-button__pill) { background: Canvas; }
     [data-skin="neumorphic"] :where(.stage-chip):disabled { border-color: GrayText; color: GrayText; }
-    [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):disabled { color: GrayText; }
+    [data-skin="neumorphic"] :where(.generate-button__main):disabled,
+    [data-skin="neumorphic"] :where(.generate-button__tier):disabled { color: GrayText; }
     [data-skin="neumorphic"] :where(.generate-button__divider) { background: CanvasText; }
     [data-skin="neumorphic"] :where(.tier-menu__option)[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     [data-skin="neumorphic"] :where(.sheet-menu__item.is-confirming) { border: 2px solid Highlight; }
     [data-skin="neumorphic"] :where(.refine-composer__input) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.refine-composer__input):focus { border-color: Highlight; outline-color: Highlight; }
-    [data-skin="neumorphic"] :where(.stage-chip, .generate-button__main, .generate-button__tier, .tier-menu__option, .sheet-menu__item, .refine-composer__close):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.stage-chip):focus-visible,
+    [data-skin="neumorphic"] :where(.generate-button__main):focus-visible,
+    [data-skin="neumorphic"] :where(.generate-button__tier):focus-visible,
+    [data-skin="neumorphic"] :where(.tier-menu__option):focus-visible,
+    [data-skin="neumorphic"] :where(.sheet-menu__item):focus-visible,
+    [data-skin="neumorphic"] :where(.refine-composer__close):focus-visible { outline-color: Highlight; }
   }
 }
