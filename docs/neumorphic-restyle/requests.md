@@ -6,7 +6,7 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | --- | --- | --- | --- |
 | N03 | N20 (`tokens.css`) | Token `--neu-float-0`: ombra galleggiante corta, entro 16px. Oggi il composer usa `0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade)` | aperta |
 | N03 | N04 | `.viewer-icon-close` prende fondo e ombra da `.icon-button` (N03): N04 ne decide solo posizione e misura | aperta |
-| N03 | N12 | `.viewer-toolbar__button` (⋯ e ✕ sulla foto del capo) è ancora vetro: rialzato sul palco, galleggiante su fondo pieno sopra una foto | aperta |
+| N03 | N12 | `.viewer-toolbar__button` (⋯ e ✕ sulla foto del capo) è ancora vetro: rialzato sul palco, galleggiante su fondo pieno sopra una foto | chiusa da N12 |
 | N03 | N09, N10, N14 | Il disabilitato di base mette `opacity: 1` e batte `.45` di `google-drive-storage.css:47`: un trattamento diverso va in `backup.css`. "+ Outfit" è di N03, N14 non lo tocca | aperta |
 | N03 | N20 (JSX) | Facoltativa: `aria-busy` su `.generate-button__main`; oggi il CSS riconosce l'attesa da `:has(.modeled-photo-spinner)` | aperta |
 | N07 | N05 | Tooltip della sidebar compressa ancora scuro; in `forced-colors` il pulsante fantasma di apertura mostra un bordo tondo che viene da Button | aperta |
@@ -35,3 +35,9 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N19 | N20 (`ui/radio-group.jsx`) | Valutare di portare nel componente la correzione `forced-colors` del radio (puntini invisibili nel Classic), oggi solo nella scheda Appearance | aperta |
 | N19 | N25 (`settings.css`) | Verificare in `forced-colors` la scheda attiva di Settings anche a 360px (a 390px si vede: bordo evidenziato) e che le quattro schede restino su una riga a 360px | aperta |
 | N19 | N26 (`AGENTS.md`, `README.md`) | Settings ha quattro schede e l'aspetto si sceglie in Appearance; oggi i documenti citano tre schede e solo `localStorage` e `?skin=` | aperta |
+| N13 | N20 (JSX) | `aria-pressed` su `.palette button`, `.sample-button` e `.color-quiz-options button`: la scelta esiste solo come classe | aperta |
+| N13 | N20 (JSX) | `aria-busy` su `.drape-second-opinion` durante l'analisi: oggi sembra solo disabilitato | aperta |
+| N13 | N20 o utente (JSX), difetto attuale | `.certified-group-title`: i colori in linea di Spring `#FF6F59` e Summer `#7E93AC` hanno poco contrasto sul pannello, anche nel Classic | aperta |
+| N12 | N20 (JS), difetto attuale | Nella scheda del capo scorsa, Tab dall'ultimo comando torna su ✕ senza portarlo in vista; anche nel Classic | aperta |
+| N13 | facoltativa | Titoli del test dei drappi e di "Pick your season" stretti sotto il titolo del pannello, anche nel Classic | aperta |
+| N12, N13 | facoltativa | Bersagli piccoli su telefono: ✕ dei tag modificabili (18px) e dei campioni di tavolozza (16px) | aperta |
