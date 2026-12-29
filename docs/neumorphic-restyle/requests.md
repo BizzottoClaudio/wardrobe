@@ -7,11 +7,11 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N03 | N20 (`tokens.css`) | Token `--neu-float-0`: ombra galleggiante corta, entro 16px. Oggi il composer usa `0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade)` | aperta |
 | N03 | N04 | `.viewer-icon-close` prende fondo e ombra da `.icon-button` (N03): N04 ne decide solo posizione e misura | aperta |
 | N03 | N12 | `.viewer-toolbar__button` (⋯ e ✕ sulla foto del capo) è ancora vetro: rialzato sul palco, galleggiante su fondo pieno sopra una foto | chiusa da N12 |
-| N03 | N09, N10, N14 | Il disabilitato di base mette `opacity: 1` e batte `.45` di `google-drive-storage.css:47`: un trattamento diverso va in `backup.css`. "+ Outfit" è di N03, N14 non lo tocca | aperta |
+| N03 | N09, N10, N14 | Il disabilitato di base mette `opacity: 1` e batte `.45` di `google-drive-storage.css:47`: un trattamento diverso va in `backup.css`. "+ Outfit" è di N03, N14 non lo tocca | chiusa da N09, N10, N14 |
 | N03 | N20 (JSX) | Facoltativa: `aria-busy` su `.generate-button__main`; oggi il CSS riconosce l'attesa da `:has(.modeled-photo-spinner)` | aperta |
 | N07 | N05 | Tooltip della sidebar compressa ancora scuro; in `forced-colors` il pulsante fantasma di apertura mostra un bordo tondo che viene da Button | aperta |
 | N07 | Checkpoint A (utente) | Sidebar e pagina hanno lo stesso colore (`--paper` → `--neu-ground`): le separa solo un filo. Alternativa: un tono appena diverso per la sidebar | aperta |
-| N06 | N14 | `overview.css:209` `.overview-card.is-checked .gallery-item__art` è battuta dalla skin: la card spuntata in Overview perde l'anello. Riscriverla come `.gallery-item.selected`: `--neu-selected-card` su `::before` più spunta | aperta |
+| N06 | N14 | `overview.css:209` `.overview-card.is-checked .gallery-item__art` è battuta dalla skin: la card spuntata in Overview perde l'anello. Riscriverla come `.gallery-item.selected`: `--neu-selected-card` su `::before` più spunta | chiusa da N14 |
 | N06 | N17 | `.piece-picker__art` copia la card di N06: solo `raised-2`, senza pedana (D6 rivista) | aperta |
 | N06 | N20 (`tokens.css`) | Facoltativa: `--neu-stage-inset: 7px`, margine di pedana e cornice comune a N06, N14, N17 | superata: la card dei capi non ha più pedana (D6 rivista) |
 | N06 | N20 (test) | `--hot-card-accent` (definito in `hot-cards.css`) non è tra i token noti al test: la skin non lo può nominare | superata: le hot card sono state tolte con `a1715c1` |
@@ -48,3 +48,14 @@ Tenuto dal COORDINATOR. N20 le applica per file; le voci per un'altra area vanno
 | N16 | N20 (`src/hooks/useDeckGesture.js:230`), difetto attuale | Quando una carta trascinata torna al suo posto la console dice "Cannot read properties of undefined (reading 'remove')"; forse `onComplete: clearPose` riceve un argomento (non verificato) | aperta |
 | N16 | N20 (`suggestions.css` o disposizione del mazzo), difetto attuale | Le carte inferiori del mazzo coprono la parte alta del pulsante ♥; anche nel Classic | aperta |
 | N16 | N17 (`piece-picker.css`) | `.piece-picker__notice` come `.outfit-outdated`: `color-mix` di `--brand-warm` al 7% su `--neu-panel` | aperta |
+| N10 | N20 (JSX) | Mettere i due avvisi offline in un solo contenitore che li impila: gli scostamenti fissi della skin presumono due righe su desktop e tre su telefono. Nel Classic si sovrappongono esattamente e coprono le azioni in alto, anche col fuoco | aperta |
+| N10 | N20 (`src/cloudflare-r2-storage.css:116`), difetto attuale | Su telefono il chip R2 copre "Inspo" nella barra in basso nel Classic; corretto solo nella skin | aperta |
+| N14 | N20 (`src/overview.css:75`), difetto attuale | Usare `box-shadow: var(--ring-focus)`: il token è già un'ombra intera, quindi la regola attuale non è valida e la ricerca nel Classic non ha anello di fuoco | aperta |
+| N14 | N20 (`src/overview.css`), difetto attuale | Abbassare il `top` sticky del pannello di selezione su desktop sotto la testata: scorrendo titolo e chiusura ci finiscono sotto, anche nel Classic | aperta |
+| N14 | N20 (JSX) | Cassetto di selezione su telefono: tenere in vista le card col fuoco o rendere inerte la pagina dietro; oggi Tab raggiunge card nascoste dal cassetto | aperta |
+| N10 | N20 (`chrome.css` / testata telefono), difetto attuale | La pillola Declutter tocca la rotella a 390px su Wardrobe, anche nel Classic | aperta |
+| N10 | N20 (`src/google-drive-storage.css`), difetto attuale | Aggiungere un colore per `.drive-dot.is-error`: nel Classic gli errori R2 mostrano un punto grigio | aperta |
+| N10 | N20 (JSX) | Icona sugli avvisi Drive e R2: la ricetta Errore chiede bordo, icona e testo, e quasi tutti non hanno icona | aperta |
+| N10 | N25 (`shared-controls.css`) / utente | Decidere se i pulsanti secondari dentro le card del backup vanno piatti: oggi sono rialzati dentro card rialzate, contro "mai sporgente dentro sporgente" | aperta |
+| N10 | N20 (`tokens.css`) / utente | Separare `--error` dal colore brand: pulsanti distruttivi e primari sembrano quasi uguali | aperta |
+| N10 | N20 (JSX) | Togliere le opzioni Drive "quale copia tenere" se sono ritirate: hanno stile ma non si raggiungono | aperta |
