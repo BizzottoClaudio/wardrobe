@@ -1,5 +1,439 @@
+/* N10 · Backup: Google Drive, Cloudflare R2 and local backup, inside Settings, plus the
+   three pieces that float over the app (.drive-offline-notice, .r2-offline-notice,
+   .r2-activity-chip). Inventory: inventory-shell.md §7.
+
+   Relief alternates level by level, never twice in a row:
+     panel › card (raised-1) › field, comparison, option tray (inset)
+     panel › local backup card (raised-1) › import preview (inset-2)
+           › settings fieldset (raised-1) › passphrase field (inset-1)
+   Messages, badges and the migration note are flat: they are read, not pressed.
+   Buttons belong to shared-controls.css; only is-danger is written here. */
 @layer skin.areas {
+  /* ── Sections: a carved line, dark rule and lit lip ────────────────────── */
+  [data-skin="neumorphic"] :where(.drive-account, .drive-backup, .drive-restore, .r2-backup-slot) {
+    border-top-color: var(--line);
+    box-shadow: inset 0 1px 0 var(--neu-rim);
+  }
+
+  /* Right under a row of raised buttons: room for their shadow above the line. */
+  [data-skin="neumorphic"] :where(.r2-backup-slot) { margin-top: 18px; }
+
+  /* ── Provider picker: no visible radio, so ring and tick when chosen (D7) ─ */
+  [data-skin="neumorphic"] :where(.archive-providers) { gap: 14px; }
+  [data-skin="neumorphic"] :where(.archive-provider) {
+    position: relative;
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.archive-provider.is-selected) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected-card);
+  }
+  [data-skin="neumorphic"] :where(.archive-provider.is-selected strong) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.archive-provider.is-selected)::after {
+    content: "\2713";
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    display: grid;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: var(--r-full);
+    background: var(--brand);
+    color: var(--paper-warm);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.archive-provider:not(.is-selected)):hover {
+      border-color: transparent;
+      color: var(--brand);
+    }
+  }
+  [data-skin="neumorphic"] :where(.archive-provider:not(.is-selected)):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.archive-provider):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  /* ── Badges: always flat, the text carries the state ───────────────────── */
+  [data-skin="neumorphic"] :where(.r2-badge) { border-color: var(--line); }
+  [data-skin="neumorphic"] :where(.r2-badge.is-ok, .r2-badge.is-warn, .r2-badge.is-error) { border-color: currentColor; }
+
+  /* ── Cards on the panel ────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.drive-account__card, .r2-card, .local-backup-card, .drive-preview, .r2-preview, .drive-operation) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+  }
+  /* A failed restore: error edge, on top of the title and the message. */
+  [data-skin="neumorphic"] :where(.drive-operation.is-error) { border-color: var(--error); }
+  /* The R2 preview takes focus when it opens: a container, so the ring stays off for a
+     script's focus and shows only when the browser calls it visible. */
+  [data-skin="neumorphic"] :where(.r2-preview):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* Third level: the import preview sits inside a raised card, so it sinks. */
+  [data-skin="neumorphic"] :where(.local-backup-preview) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+
+  /* ── Which copy to keep: raised rows in a tray, the state in the radio ─── */
+  [data-skin="neumorphic"] :where(.drive-preview__options) {
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--r-md);
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label.is-picked) {
+    border-color: transparent;
+    box-shadow: var(--neu-raised-1);
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label.is-picked strong) { color: var(--brand); }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.drive-preview__options label:not(:has(input:disabled))):hover :where(strong) { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label:not(:has(input:disabled))):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label:has(input:focus-visible)) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label input):focus-visible { outline-style: none; }
+  [data-skin="neumorphic"] :where(.drive-preview__options label:has(input:disabled)) {
+    background: transparent;
+    box-shadow: var(--neu-disabled);
+    color: var(--neu-ink-disabled);
+    cursor: not-allowed;
+  }
+  [data-skin="neumorphic"] :where(.drive-preview__options label:has(input:disabled)) :where(strong, small) { color: var(--neu-ink-disabled); }
+
+  /* ── Local copy against remote copy: two wells that hold a value ───────── */
+  [data-skin="neumorphic"] :where(.r2-compare > div) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+
+  /* ── Confirmation: a well on the panel, its buttons stand out ──────────── */
+  [data-skin="neumorphic"] :where(.drive-confirm) {
+    padding: 16px;
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-2);
+  }
+
+  /* ── Messages: flat, a real edge. Error is its colour, its edge and the text;
+     success stays neutral, because --brand and --error are nearly the same hue. ── */
+  [data-skin="neumorphic"] :where(.drive-alert) {
+    border-color: var(--error);
+    background: var(--neu-well);
+  }
+  [data-skin="neumorphic"] :where(.drive-success) {
+    border-color: var(--line);
+    background: var(--neu-well);
+  }
+  /* Announced, not failed: Drive's sync is about to be replaced. */
+  [data-skin="neumorphic"] :where(.r2-replaces-drive) {
+    border-color: var(--line);
+    color: var(--ink-soft);
+  }
+  [data-skin="neumorphic"] :where(.r2-migration) { border-color: var(--line); }
+
+  /* ── R2 fields and the passphrase: recessed, with a real edge (D13) ────── */
+  [data-skin="neumorphic"] :where(.r2-field input, .local-backup-passphrase input) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.r2-field input)::placeholder { color: var(--ink-muted); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.r2-field input:not(:read-only), .local-backup-passphrase input:not(:disabled)):hover:not(:focus) { border-color: var(--ink-muted); }
+  }
+  [data-skin="neumorphic"] :where(.r2-field input, .local-backup-passphrase input):focus {
+    border-color: var(--neu-mark);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* Read only (desktop app, process environment, a running action): a value, not a control. */
+  [data-skin="neumorphic"] :where(.r2-field input:read-only) {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: 0 0 transparent;
+  }
+  [data-skin="neumorphic"] :where(.r2-field input)[aria-invalid="true"] { border-color: var(--error); }
+  [data-skin="neumorphic"] :where(.local-backup-passphrase input):disabled {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: 0 0 transparent;
+  }
+
+  /* ── Jurisdiction: pills inside a raised card, so flat, and sunk when chosen ─ */
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label) {
+    border-color: var(--line);
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label.is-selected) {
+    border-color: transparent;
+    background: var(--neu-well);
+    color: var(--brand);
+    font-weight: 600;
+    box-shadow: var(--neu-selected);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label:not(.is-selected)):hover {
+      background: var(--neu-well);
+      color: var(--ink-soft);
+    }
+  }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label:not(.is-selected)):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label:has(input:focus-visible)) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label input):focus-visible { outline-style: none; }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction:disabled label) {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: 0 0 transparent;
+    opacity: 1;
+  }
+  /* The value still has to be read when it cannot be changed. */
+  [data-skin="neumorphic"] :where(.r2-jurisdiction:disabled label.is-selected) {
+    border-color: var(--line);
+    color: var(--ink-soft);
+  }
+
+  /* ── Native checkbox, radio and file input: colour and focus only ──────── */
+  [data-skin="neumorphic"] :where(.r2-jurisdiction input, .r2-mode input, .r2-confirm-check input, .local-backup-option input, .drive-preview__options input) {
+    accent-color: var(--brand);
+  }
+  [data-skin="neumorphic"] :where(.r2-mode input, .r2-confirm-check input, .local-backup-option input):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.r2-mode label:has(input:checked)) { color: var(--ink-soft); font-weight: 600; }
+  [data-skin="neumorphic"] :where(.r2-mode:disabled label) { color: var(--neu-ink-disabled); }
+  [data-skin="neumorphic"] :where(.local-backup-option:has(input:disabled)) {
+    color: var(--neu-ink-disabled);
+    opacity: 1;
+  }
+  [data-skin="neumorphic"] :where(.local-backup-blocked) { color: var(--ink-muted); }
+  [data-skin="neumorphic"] :where(.local-backup-file input):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
+  }
+  [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button {
+    margin: 3px 10px 5px 3px;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    background: var(--neu-face) border-box;
+    color: var(--ink-soft);
+    font: inherit;
+    box-shadow: var(--neu-raised-1);
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.local-backup-file input:not(:disabled))::file-selector-button:hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.local-backup-file input:not(:disabled))::file-selector-button:active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.local-backup-file input:disabled) { color: var(--neu-ink-disabled); }
+  [data-skin="neumorphic"] :where(.local-backup-file input:disabled)::file-selector-button {
+    background: transparent;
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    cursor: not-allowed;
+  }
+
+  /* ── Settings found in a backup: fourth level, raised again ────────────── */
+  [data-skin="neumorphic"] :where(.local-backup-settings) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+  }
+  /* Floated, the legend is an ordinary line inside the card: left on the edge it would
+     cut the raised border in two. */
+  [data-skin="neumorphic"] :where(.local-backup-settings legend) {
+    float: left;
+    width: 100%;
+    padding: 0;
+  }
+
+  /* ── Danger: the error colour, solid; every other state is the primary's ─ */
+  [data-skin="neumorphic"] :where(.drive-settings .primary-button.is-danger:not(:disabled:not([aria-busy="true"]))) {
+    border-color: transparent;
+    background: var(--error);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.drive-settings .primary-button.is-danger):hover:not(:disabled) {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--error) 82%, var(--ink));
+    }
+  }
+  [data-skin="neumorphic"] :where(.drive-settings .primary-button.is-danger):active:not(:disabled) {
+    background: color-mix(in srgb, var(--error) 70%, var(--ink));
+  }
+
+  /* ── State dot and native progress bars ────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.drive-dot) { background: var(--neu-edge); }
+  [data-skin="neumorphic"] :where(.drive-dot.is-on, .drive-dot.is-busy) { background: var(--brand); }
+  [data-skin="neumorphic"] :where(.drive-dot.is-warn, .drive-dot.is-error) { background: var(--error); }
+  [data-skin="neumorphic"] :where(.drive-dot.is-ok) { background: var(--success); }
+  [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress)::-webkit-progress-bar { background: transparent; }
+  [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress)::-webkit-progress-value {
+    background: var(--neu-brand-fill);
+    box-shadow: var(--neu-brand-glow);
+  }
+  [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress)::-moz-progress-bar { background: var(--neu-brand-fill); }
+
+  /* ── Links ─────────────────────────────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.link-button, .drive-settings__footer a):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+    border-radius: var(--r-xs);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.link-button, .drive-settings__footer a):hover { color: var(--brand); }
+  }
+
+  /* ── Over the app, outside Settings: floating, opaque ──────────────────── */
+  [data-skin="neumorphic"] :where(.drive-offline-notice) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-1);
+  }
+  /* The brand edge of today, as the lit bar of a chosen sidebar entry. */
+  [data-skin="neumorphic"] :where(.drive-offline-notice)::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 6px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--neu-mark);
+    pointer-events: none;
+  }
+  /* Both offline at once: R2's notice goes under Drive's, which is two lines tall here
+     and three on a phone. */
+  [data-skin="neumorphic"] :where(.drive-offline-notice:not(.r2-offline-notice) ~ .r2-offline-notice) { top: 78px; }
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.drive-offline-notice:not(.r2-offline-notice) ~ .r2-offline-notice) { top: 90px; }
+    /* Above the tab bar, which it would cover. */
+    [data-skin="neumorphic"] :where(.r2-activity-chip) { bottom: calc(var(--nav-inset) + 8px); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.drive-offline-notice button):hover { background: var(--neu-well); color: var(--ink); }
+  }
+  [data-skin="neumorphic"] :where(.drive-offline-notice button):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.drive-offline-notice button):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+
+  [data-skin="neumorphic"] :where(.r2-activity-chip) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-float-1);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.r2-activity-chip):hover { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.r2-activity-chip):active {
+    background: var(--neu-well);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.r2-activity-chip):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 4px;   /* past the rim and hairline of the floating shadow */
+  }
 }
 
 @layer skin.a11y {
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin="neumorphic"] :where(.archive-provider:not(.is-selected), .r2-activity-chip):active { transform: none; }
+  }
+
+  /* The tokens turn relief into 1px edges, but the insets go: give the wells an edge. */
+  @media (prefers-contrast: more) {
+    [data-skin="neumorphic"] :where(.local-backup-preview, .drive-confirm, .drive-preview__options, .r2-compare > div) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.drive-preview__options) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.r2-badge, .drive-success, .r2-replaces-drive, .r2-migration, .r2-jurisdiction label:not(.is-selected)) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+  }
+
+  /* No shadow survives: every edge is a border, every choice a Highlight. */
+  @media (forced-colors: active) {
+    [data-skin="neumorphic"] :where(.drive-account__card, .r2-card, .local-backup-card, .drive-preview, .drive-operation, .local-backup-settings, .drive-confirm, .r2-compare > div, .drive-offline-notice) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.archive-provider, .r2-activity-chip, .drive-preview__options label, .r2-jurisdiction label) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.archive-provider.is-selected, .drive-preview__options label.is-picked, .r2-jurisdiction label.is-selected) {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    [data-skin="neumorphic"] :where(.archive-provider.is-selected)::after {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.archive-provider, .r2-activity-chip, .link-button, .drive-settings__footer a, .drive-offline-notice button):focus-visible,
+    [data-skin="neumorphic"] :where(.drive-preview__options label:has(input:focus-visible), .r2-jurisdiction label:has(input:focus-visible)) {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+    [data-skin="neumorphic"] :where(.drive-preview__options label:has(input:disabled), .r2-jurisdiction:disabled label) { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.r2-field input, .local-backup-passphrase input) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.r2-field input:read-only, .local-backup-passphrase input:disabled) { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.r2-field input, .local-backup-passphrase input):focus { border-color: Highlight; outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.local-backup-file input:disabled)::file-selector-button { border-color: GrayText; }
+    [data-skin="neumorphic"] :where(.drive-offline-notice)::before { forced-color-adjust: none; background: Highlight; }
+    [data-skin="neumorphic"] :where(.drive-dot, .drive-pending span) { forced-color-adjust: none; background: CanvasText; }
+    [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress) { border: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress)::-webkit-progress-value { forced-color-adjust: none; background: Highlight; }
+    [data-skin="neumorphic"] :where(.drive-backup progress, .drive-operation progress)::-moz-progress-bar { forced-color-adjust: none; background: Highlight; }
+  }
 }
