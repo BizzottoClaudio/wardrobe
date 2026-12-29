@@ -232,6 +232,8 @@
     [data-skin="neumorphic"] :where(.import-drop-target),
     [data-skin="neumorphic"] :where(.import-card),
     [data-skin="neumorphic"] :where(.import-progress__track) { border-color: CanvasText; }
+    /* An icon keeps the colour it is given: the skin's dark red would stay. */
+    [data-skin="neumorphic"] :where(.import-setup-warning > svg) { color: CanvasText; }
     [data-skin="neumorphic"] :where(.import-progress__bar) {
       forced-color-adjust: none;
       background: Highlight;
