@@ -447,7 +447,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N18 "Add a way" e Declutter | A | fatto | 1ce5373 | figlio E. Capo in revisione di Declutter su pedana incavata (non si preme). Non visti: spunta "copied" nelle pile, telefono vero |
 | N19 Selettore in Settings | N01, N05 | fatto | d57f473 | figlio F. Scheda Appearance (quarta, `sidebar: false`) con Soft predefinito e Classic, anteprime statiche fresche (dopo D6). Su telefono, sotto 640px, padding delle schede a 7px in entrambi gli aspetti per farne stare quattro su una riga. Vista a ramo unito con lo stile di N09: le quattro schede stanno su una riga a 390px anche nel neumorfico. Non visti: app desktop vera, telefono vero, prova senza ombre |
 | N20 Integrazione | N09–N19 | fatto | de0fea8 | Decisioni D15–D18 dall'utente. Applicate le richieste di token, CSS condiviso e aree, più tre ritocchi JSX senza effetto visivo (`aria-pressed`, `aria-busy`, `tabIndex`). Test: `--error` ammesso in `tokens.css` (D15), `opacity` ammessa su `.top-action*:disabled` (D18). I difetti dell'app attuale sono in una tabella a parte di `requests.md`: non si correggono qui. `contrast.mjs` tutto in regola (errore 5,55 sul fondo), giro completo 103/103, CSS 70,7 kB gzip |
-| N21–N24 Verifiche | N20 | da fare | | |
+| N21–N24 Verifiche | N20 | in corso |  | quattro figli in sola lettura da `c141187`: N21, N22, N23 Claude Opus 5.6; N24 Codex `gpt-6-luna` per un secondo occhio |
 | N25 Correzioni | N21–N24 | da fare | | |
 | ◆ Checkpoint B | N25 | da fare | | utente |
 | N26 Documentazione | B | da fare | | |
