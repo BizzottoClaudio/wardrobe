@@ -82,25 +82,20 @@
     }
   }
 
-  /* ─── Phone: the actions float over the grid, so float, opaque (R12) ─── */
+  /* ─── Phone: the actions sit in the title row beside the gear, on the page,
+     so they are raised round buttons like the gear, not floating ones ─── */
   @media (max-width: 860px) {
     [data-skin="neumorphic"] :where(.top-actions .top-action--secondary) {
       border-color: transparent;
-      background: var(--neu-ground);
-      color: var(--ink);
-      box-shadow: var(--neu-float-1);
+      background: var(--neu-face) border-box;
+      color: var(--ink-soft);
+      box-shadow: var(--neu-raised-2);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
     [data-skin="neumorphic"] :where(.top-actions .top-action--secondary):active {
       background: var(--neu-well);
       box-shadow: var(--neu-pressed);
-    }
-    [data-skin="neumorphic"] :where(.top-actions .top-action--primary) {
-      box-shadow: var(--neu-float-1);
-    }
-    [data-skin="neumorphic"] :where(.top-actions .top-action--primary):active {
-      box-shadow: var(--neu-brand-pressed);
     }
 
     /* ─── Gear: a raised round button on the page ─── */

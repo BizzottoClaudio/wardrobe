@@ -1,5 +1,6 @@
-/* N06 · Wardrobe: grid, garment card and its frame, category pills, colour filter,
-   hot cards. Recipes "Card che si apre" and "Card azione" of the plan.
+/* N06 · Wardrobe: grid, garment card and its frame, category pills, colour filter.
+   Recipe "Card che si apre" of the plan. (The hot cards are gone: My colours and
+   Declutter are top actions now, styled in chrome.css.)
 
    Budget, because the grid repeats up to 300 times: the frame carries --neu-raised-2
    (3 layers, blur 10 on desktop; 2 layers, blur 7 on a phone), the stage on ::before
@@ -151,67 +152,6 @@
   [data-skin="neumorphic"] :where(.category-nav__divider) {
     background: var(--line);
   }
-
-  /* ─── Hot cards ──────────────────────────────────────────────────────────── */
-  /* The rail clips (R11): 14px above instead of 8, so the lit top-left half and
-     the focus outline survive; the wrapper gives the extra 6px back. */
-  [data-skin="neumorphic"] :where(.hot-cards) {
-    margin-top: calc(var(--s-5) - 14px);
-  }
-  [data-skin="neumorphic"] :where(.hot-cards__rail) {
-    padding-top: 14px;
-  }
-
-  /* Action card: raised face, icon in a recessed square well. */
-  [data-skin="neumorphic"] :where(.hot-card) {
-    grid-template-columns: 40px 1fr;
-    border-color: transparent;
-    background: var(--neu-face) border-box;
-    box-shadow: var(--neu-raised-2);
-    transform: none;
-    transition: var(--neu-move);
-  }
-
-  /* Keeps its tint: colour still comes from --hot-card-accent (legacy rule). */
-  [data-skin="neumorphic"] :where(.hot-card__icon) {
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--r-sm);
-    background: var(--neu-well);
-    box-shadow: var(--neu-inset-2);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.hot-card):hover {
-      transform: translateY(-1px);
-      border-color: transparent;
-      background: var(--neu-face) border-box;
-      box-shadow: var(--neu-raised-2);
-    }
-  }
-
-  /* Pressed: the card sinks and the well disappears into it. */
-  [data-skin="neumorphic"] :where(.hot-card):active {
-    transform: scale(.97);
-    background: var(--neu-well);
-    box-shadow: var(--neu-pressed);
-  }
-  [data-skin="neumorphic"] :where(.hot-card):active :where(.hot-card__icon) {
-    background: transparent;
-    box-shadow: 0 0 transparent;
-  }
-
-  [data-skin="neumorphic"] :where(.hot-card):focus-visible {
-    outline: var(--neu-focus-outline);
-    outline-offset: 2px;
-  }
-
-  /* Progress: a recessed track; the fill keeps the card's accent. */
-  [data-skin="neumorphic"] :where(.hot-card__track) {
-    block-size: 6px;
-    background: var(--neu-well);
-    box-shadow: var(--neu-inset-1);
-  }
 }
 
 @layer skin.a11y {
@@ -220,9 +160,7 @@
     [data-skin="neumorphic"] :where(.gallery-item):hover :where(.gallery-item__art),
     [data-skin="neumorphic"] :where(.gallery-item):focus-visible :where(.gallery-item__art),
     [data-skin="neumorphic"] :where(.gallery-item):active :where(.gallery-item__art),
-    [data-skin="neumorphic"] :where(.category-nav button):active,
-    [data-skin="neumorphic"] :where(.hot-card):hover,
-    [data-skin="neumorphic"] :where(.hot-card):active {
+    [data-skin="neumorphic"] :where(.category-nav button):active {
       transform: none;
     }
   }
@@ -232,16 +170,14 @@
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.gallery-item__type),
     [data-skin="neumorphic"] :where(.piece-count),
-    [data-skin="neumorphic"] :where(.category-nav button:not(.active)),
-    [data-skin="neumorphic"] :where(.hot-card__desc) {
+    [data-skin="neumorphic"] :where(.category-nav button:not(.active)) {
       color: var(--ink-soft);
     }
   }
 
   /* Forced colours: every shadow is gone, so real borders carry the shapes. */
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.gallery-item__art),
-    [data-skin="neumorphic"] :where(.hot-card) {
+    [data-skin="neumorphic"] :where(.gallery-item__art) {
       border-color: CanvasText;
     }
     /* The stage keeps its colour: a white garment must not land on white Canvas. */
@@ -271,14 +207,6 @@
     [data-skin="neumorphic"] :where(.category-nav button):disabled {
       border-color: GrayText;
       color: GrayText;
-    }
-    [data-skin="neumorphic"] :where(.hot-card__icon),
-    [data-skin="neumorphic"] :where(.hot-card__track) {
-      border: 1px solid CanvasText;
-    }
-    [data-skin="neumorphic"] :where(.hot-card__fill) {
-      forced-color-adjust: none;
-      background: Highlight;
     }
   }
 }

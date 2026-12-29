@@ -363,6 +363,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
 | N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
 | ◆ Checkpoint A | N03–N08 | in corso | | utente: schermate in `docs/screenshots/neumorphic/checkpoint-a/` (sinistra Classic, destra Soft); suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
+| Allineamento a `a1715c1` | A | fatto | | Unito `origin/feat/shadcn-migration` (My colours e Declutter come pulsanti accanto a "How do I look?", HotCards tolte, azioni del telefono nella riga del titolo, Tags più in alto nei dettagli, vetro scuro più opaco). Skin: regole `hot-card*` tolte da `wardrobe.css` e dalla mappa dei proprietari; su telefono le azioni ora poggiano sulla pagina come la rotella (`raised-2`, non più `float-1`); `surfaces.mjs` apre quiz e Declutter dai nuovi pulsanti. Le schermate del checkpoint A sono di prima |
 | N09 Settings e procedura guidata | A | da fare | | |
 | N10 Backup | A | da fare | | |
 | N11 Import e Mirror | A | da fare | | |

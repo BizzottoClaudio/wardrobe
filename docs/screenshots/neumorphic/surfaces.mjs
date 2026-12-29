@@ -70,19 +70,19 @@ export const FAKES = {
 const ONBOARDING = (page) => page.addInitScript(() => sessionStorage.setItem("open-wardrobe-onboarding-resume-v1", "1"));
 
 export async function open(page, ctx, view, { server = "demo" } = {}) {
-  // Hot cards and counts arrive with later requests: act on the settled page.
+  // Shortcuts and counts arrive with later requests: act on the settled page.
   // Under load a catalog read can fail once (busy archive): reload then.
   for (let attempt = 0; ; attempt++) {
     await page.goto(ctx.url(server));
     await page.settled();
-    // The demo archive always unlocks Declutter, but at 1498277 its hot card
+    // The demo archive always unlocks Declutter, but at 1498277 its shortcut
     // shows on about half the loads (App.jsx fetches /api/preferences/wear twice
     // at start and one answer can be dropped): reload until it is there, or two
     // loads of the same commit differ.
     const problem = await page.evaluate((demo) => {
       if (document.querySelector("[data-page-status=error]")) return "a page loading error";
-      const cards = [...document.querySelectorAll(".hot-card")];
-      if (demo && cards.length && !cards.some((card) => card.textContent.includes("Declutter"))) return "a missing Declutter hot card";
+      const shortcuts = [...document.querySelectorAll(".top-actions .top-action--secondary:not(.ai-action)")];
+      if (demo && shortcuts.length && !shortcuts.some((button) => button.getAttribute("aria-label") === "Declutter")) return "a missing Declutter shortcut";
       return null;
     }, server === "demo");
     if (!problem) break;
@@ -153,8 +153,8 @@ export const SURFACES = [
   s("item-viewer-add-variant", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click(p.button("Add a way to wear it")); await p.wait(c.settle(1200)); }),
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards
-  s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click(p.css(".hot-card", "colours")); await p.wait(c.settle(1800)); }),
-  s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick(p.css(".hot-card", "Declutter")); await p.wait(c.settle(1800)); }),
+  s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click(".top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
+  s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('.top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
   // Global actions
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
   // Chip in the ready state ("Add clothes"); clicking it would only open the file picker.
