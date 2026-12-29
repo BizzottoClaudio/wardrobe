@@ -74,6 +74,8 @@
   [data-skin="neumorphic"] :where(.r2-badge.is-ok),
   [data-skin="neumorphic"] :where(.r2-badge.is-warn),
   [data-skin="neumorphic"] :where(.r2-badge.is-error) { border-color: currentColor; }
+  /* All is well: one green, here, in the dots and on the tick of a passed test. */
+  [data-skin="neumorphic"] :where(.r2-badge.is-ok) { color: var(--success); }
 
   /* ── Cards on the panel ────────────────────────────────────────────────── */
   [data-skin="neumorphic"] :where(.drive-account__card),
@@ -166,6 +168,7 @@
     border-color: var(--line);
     background: var(--neu-well);
   }
+  [data-skin="neumorphic"] :where(.drive-success.r2-verification svg) { color: var(--success); }
   /* Announced, not failed: Drive's sync is about to be replaced. */
   [data-skin="neumorphic"] :where(.r2-replaces-drive) {
     border-color: var(--line);
@@ -207,26 +210,18 @@
     box-shadow: 0 0 transparent;
   }
 
-  /* ── Jurisdiction: pills inside a raised card, so flat, and sunk when chosen ─ */
-  [data-skin="neumorphic"] :where(.r2-jurisdiction label) {
+  /* ── Jurisdiction: flat pills inside a raised card. The state is in the radio alone
+     (D7), so the chosen pill keeps the edge and the ground of the other one. ── */
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label),
+  [data-skin="neumorphic"] :where(.r2-jurisdiction label.is-selected) {
     border-color: var(--line);
-    color: var(--ink-muted);
+    color: var(--ink-soft);
     transition: var(--neu-move);
   }
-  [data-skin="neumorphic"] :where(.r2-jurisdiction label.is-selected) {
-    border-color: transparent;
-    background: var(--neu-well);
-    color: var(--brand);
-    font-weight: 600;
-    box-shadow: var(--neu-selected);
-  }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label:not(.is-selected)):hover {
-      background: var(--neu-well);
-      color: var(--ink-soft);
-    }
+    [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label):hover { background: var(--neu-well); }
   }
-  [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label:not(.is-selected)):active {
+  [data-skin="neumorphic"] :where(.r2-jurisdiction:not(:disabled) label):active {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
   }
@@ -242,18 +237,106 @@
     opacity: 1;
   }
   /* The value still has to be read when it cannot be changed. */
-  [data-skin="neumorphic"] :where(.r2-jurisdiction:disabled label.is-selected) {
-    border-color: var(--line);
-    color: var(--ink-soft);
-  }
+  [data-skin="neumorphic"] :where(.r2-jurisdiction:disabled label.is-selected) { color: var(--ink-soft); }
 
-  /* ── Native checkbox, radio and file input: colour and focus only ──────── */
-  [data-skin="neumorphic"] :where(.r2-jurisdiction input),
-  [data-skin="neumorphic"] :where(.r2-mode input),
+  /* ── Checkbox and radio: a small well with a real edge, brand and a mark when on.
+     Forced colours keep the browser's own drawing, which already follows the palette. ── */
   [data-skin="neumorphic"] :where(.r2-confirm-check input),
   [data-skin="neumorphic"] :where(.local-backup-option input),
+  [data-skin="neumorphic"] :where(.r2-jurisdiction input),
+  [data-skin="neumorphic"] :where(.r2-mode input),
   [data-skin="neumorphic"] :where(.drive-preview__options input) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
     accent-color: var(--brand);
+  }
+  /* Beside text that may wrap: centred on its first line. */
+  [data-skin="neumorphic"] :where(.r2-confirm-check input),
+  [data-skin="neumorphic"] :where(.local-backup-option input),
+  [data-skin="neumorphic"] :where(.drive-preview__options input) { margin-top: 1px; }
+  @media (forced-colors: none) {
+    [data-skin="neumorphic"] :where(.r2-confirm-check input),
+    [data-skin="neumorphic"] :where(.local-backup-option input),
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input),
+    [data-skin="neumorphic"] :where(.r2-mode input),
+    [data-skin="neumorphic"] :where(.drive-preview__options input) {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      border: 1.5px solid var(--neu-edge);
+      background: var(--neu-well);
+      box-shadow: var(--neu-inset-1);
+    }
+    [data-skin="neumorphic"] :where(.r2-confirm-check input),
+    [data-skin="neumorphic"] :where(.local-backup-option input) { border-radius: 4px; }
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input),
+    [data-skin="neumorphic"] :where(.r2-mode input),
+    [data-skin="neumorphic"] :where(.drive-preview__options input) { border-radius: 50%; }
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):checked,
+    [data-skin="neumorphic"] :where(.local-backup-option input):checked,
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):checked,
+    [data-skin="neumorphic"] :where(.r2-mode input):checked,
+    [data-skin="neumorphic"] :where(.drive-preview__options input):checked {
+      border-color: var(--brand);
+      background: var(--neu-brand-face) border-box;
+      box-shadow: 0 0 transparent;
+    }
+    /* The tick: two sides of a small box, turned. */
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):checked::after,
+    [data-skin="neumorphic"] :where(.local-backup-option input):checked::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 4px;
+      width: 5px;
+      height: 9px;
+      border: solid var(--neu-panel);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):checked::after,
+    [data-skin="neumorphic"] :where(.r2-mode input):checked::after,
+    [data-skin="neumorphic"] :where(.drive-preview__options input):checked::after {
+      content: "";
+      position: absolute;
+      inset: 3.5px;
+      border-radius: 50%;
+      background: var(--neu-panel);
+    }
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.local-backup-option input):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-mode input):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.drive-preview__options input):active:not(:disabled) { box-shadow: var(--neu-pressed); }
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):checked:active:not(:disabled),
+    [data-skin="neumorphic"] :where(.local-backup-option input):checked:active:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):checked:active:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-mode input):checked:active:not(:disabled),
+    [data-skin="neumorphic"] :where(.drive-preview__options input):checked:active:not(:disabled) { box-shadow: var(--neu-brand-pressed); }
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):disabled,
+    [data-skin="neumorphic"] :where(.local-backup-option input):disabled,
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):disabled,
+    [data-skin="neumorphic"] :where(.r2-mode input):disabled,
+    [data-skin="neumorphic"] :where(.drive-preview__options input):disabled {
+      border-color: var(--line);
+      background: transparent;
+      box-shadow: 0 0 transparent;
+    }
+    /* Locked but on: the mark still has to be read. */
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):disabled:checked::after,
+    [data-skin="neumorphic"] :where(.local-backup-option input):disabled:checked::after { border-color: var(--neu-ink-disabled); }
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):disabled:checked::after,
+    [data-skin="neumorphic"] :where(.r2-mode input):disabled:checked::after,
+    [data-skin="neumorphic"] :where(.drive-preview__options input):disabled:checked::after { background: var(--neu-ink-disabled); }
+    @media (hover: hover) and (pointer: fine) {
+      [data-skin="neumorphic"] :where(.r2-confirm-check input):hover:not(:disabled):not(:checked),
+      [data-skin="neumorphic"] :where(.local-backup-option input):hover:not(:disabled):not(:checked),
+      [data-skin="neumorphic"] :where(.r2-jurisdiction input):hover:not(:disabled):not(:checked),
+      [data-skin="neumorphic"] :where(.r2-mode input):hover:not(:disabled):not(:checked),
+      [data-skin="neumorphic"] :where(.drive-preview__options input):hover:not(:disabled):not(:checked) { border-color: var(--ink-muted); }
+    }
   }
   [data-skin="neumorphic"] :where(.r2-mode input):focus-visible,
   [data-skin="neumorphic"] :where(.r2-confirm-check input):focus-visible,
@@ -268,20 +351,24 @@
     opacity: 1;
   }
   [data-skin="neumorphic"] :where(.local-backup-blocked) { color: var(--ink-muted); }
+  /* ── File input: a flat secondary (D16), in the app's font like the name beside it ─ */
+  [data-skin="neumorphic"] :where(.local-backup-file input) { font-family: inherit; }
   [data-skin="neumorphic"] :where(.local-backup-file input):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
     border-radius: var(--r-sm);
   }
   [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button {
-    margin: 3px 10px 5px 3px;
-    padding: 7px 14px;
+    margin: 0 10px 0 0;
+    padding: 9px 14px;
     border: 1px solid transparent;
     border-radius: var(--r-full);
-    background: var(--neu-face) border-box;
+    background: transparent;
     color: var(--ink-soft);
     font: inherit;
-    box-shadow: var(--neu-raised-1);
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: var(--neu-flat);
     cursor: pointer;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -327,13 +414,16 @@
   [data-skin="neumorphic"] :where(.drive-settings .primary-button.is-danger):active:not(:disabled) {
     background: color-mix(in srgb, var(--error) 70%, var(--ink));
   }
+  /* D20: inside a raised card no outer relief, like the brand primary. */
+  [data-skin="neumorphic"] :where(:is(.drive-account__card, .r2-card, .local-backup-card, .drive-preview, .r2-preview, .drive-operation) .primary-button.is-danger:not(:disabled:not([aria-busy="true"]))) { box-shadow: var(--neu-brand-flat); }
+  [data-skin="neumorphic"] :where(:is(.drive-account__card, .r2-card, .local-backup-card, .drive-preview, .r2-preview, .drive-operation) .primary-button.is-danger):active:not(:disabled) { box-shadow: var(--neu-brand-pressed); }
 
   /* ── State dot and native progress bars ────────────────────────────────── */
   [data-skin="neumorphic"] :where(.drive-dot) { background: var(--neu-edge); }
-  [data-skin="neumorphic"] :where(.drive-dot.is-on),
   [data-skin="neumorphic"] :where(.drive-dot.is-busy) { background: var(--brand); }
   [data-skin="neumorphic"] :where(.drive-dot.is-warn),
   [data-skin="neumorphic"] :where(.drive-dot.is-error) { background: var(--error); }
+  [data-skin="neumorphic"] :where(.drive-dot.is-on),
   [data-skin="neumorphic"] :where(.drive-dot.is-ok) { background: var(--success); }
   [data-skin="neumorphic"] :where(.drive-backup progress),
   [data-skin="neumorphic"] :where(.drive-operation progress) {
@@ -437,9 +527,18 @@
     [data-skin="neumorphic"] :where(.drive-success),
     [data-skin="neumorphic"] :where(.r2-replaces-drive),
     [data-skin="neumorphic"] :where(.r2-migration),
-    [data-skin="neumorphic"] :where(.r2-jurisdiction label:not(.is-selected)) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.r2-jurisdiction label) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.drive-backup progress),
     [data-skin="neumorphic"] :where(.drive-operation progress) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+    /* Locked, not gone: a dashed edge, like a disabled button. The mark keeps its ink. */
+    [data-skin="neumorphic"] :where(.r2-confirm-check input):disabled,
+    [data-skin="neumorphic"] :where(.local-backup-option input):disabled,
+    [data-skin="neumorphic"] :where(.r2-jurisdiction input):disabled,
+    [data-skin="neumorphic"] :where(.r2-mode input):disabled,
+    [data-skin="neumorphic"] :where(.drive-preview__options input):disabled {
+      border-color: var(--neu-edge);
+      border-style: dashed;
+    }
   }
 
   /* No shadow survives: every edge is a border, every choice a Highlight. */
@@ -458,8 +557,7 @@
     [data-skin="neumorphic"] :where(.drive-preview__options label),
     [data-skin="neumorphic"] :where(.r2-jurisdiction label) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.archive-provider.is-selected),
-    [data-skin="neumorphic"] :where(.drive-preview__options label.is-picked),
-    [data-skin="neumorphic"] :where(.r2-jurisdiction label.is-selected) {
+    [data-skin="neumorphic"] :where(.drive-preview__options label.is-picked) {
       border-color: Highlight;
       outline: 2px solid Highlight;
       outline-offset: -3px;
@@ -490,6 +588,7 @@
     [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.local-backup-file input:disabled)::file-selector-button { border-color: GrayText; }
     [data-skin="neumorphic"] :where(.drive-offline-notice)::before { forced-color-adjust: none; background: Highlight; }
+    [data-skin="neumorphic"] :where(.drive-success.r2-verification svg) { color: CanvasText; }
     [data-skin="neumorphic"] :where(.drive-dot),
     [data-skin="neumorphic"] :where(.drive-pending span) { forced-color-adjust: none; background: CanvasText; }
     [data-skin="neumorphic"] :where(.drive-backup progress),

@@ -132,8 +132,12 @@
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
-  /* The colour is the datum: at most a neutral 1px ring around it (R16). */
-  [data-skin="neumorphic"] :where(.detail-swatch__dot) { box-shadow: inset 0 0 0 1px var(--wash-3); }
+  /* The colour is the datum: at most a neutral 1px ring around it (R16). A real border,
+     so a near-white dot keeps its edge where shadows are not drawn. */
+  [data-skin="neumorphic"] :where(.detail-swatch__dot) {
+    border: 1px solid var(--neu-edge);
+    box-shadow: 0 0 transparent;
+  }
 
   /* Tags are labels, not buttons: flat. */
   [data-skin="neumorphic"] :where(.detail-row__tag),
@@ -376,6 +380,7 @@
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.viewer-toolbar__button):active,
+    [data-skin="neumorphic"] :where(.palette button):active,
     [data-skin="neumorphic"] :where(.sample-button):active,
     [data-skin="neumorphic"] :where(.add-secondary-button):active,
     [data-skin="neumorphic"] :where(.item-outfits__card):active,
@@ -395,7 +400,6 @@
     [data-skin="neumorphic"] :where(.save-bar__discard) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.palette button),
     [data-skin="neumorphic"] :where(.detail-swatch__dot) { border-color: var(--ink); }
-    [data-skin="neumorphic"] :where(.detail-swatch__dot) { box-shadow: inset 0 0 0 1px var(--ink); }
     [data-skin="neumorphic"] :where(.detail-row__label),
     [data-skin="neumorphic"] :where(.item-meta) { color: var(--ink-soft); }
   }
