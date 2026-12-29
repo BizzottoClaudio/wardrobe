@@ -208,6 +208,7 @@ export const SURFACES = [
   s("inspo-wishlist-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".gallery-item", "Cream trench coat")); await p.wait(c.settle(1600)); }),
   // Settings
   s("settings-ai", "settings", (p, c) => settings(p, c)),
+  s("settings-appearance", "settings", (p, c) => settings(p, c, "Appearance")),
   s("settings-cloud-backup-drive", "backup", (p, c) => cloud(p, c, "Google Drive")),
   s("settings-cloud-backup-drive-connected", "backup", (p, c) => cloud(p, c, "Google Drive"), { fakes: ["drive-connected"] }),
   s("settings-cloud-backup-r2", "backup", (p, c) => cloud(p, c, "Cloudflare R2")),

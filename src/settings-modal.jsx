@@ -3,15 +3,20 @@ import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { CloudflareR2ActivityChip, CloudflareR2BackupSlot, CloudflareR2OfflineNotice, CloudflareR2Settings, R2Badge, useCloudflareR2Storage } from "./cloudflare-r2-storage.jsx";
 import { readR2Resume } from "./cloudflare-r2-storage.js";
 import { ArchiveSettings, GoogleDriveOfflineNotice, useGoogleDriveStorage } from "./google-drive-storage.jsx";
+import { AppearanceSettings } from "./appearance-settings.jsx";
 import { LocalBackupSettings } from "./local-backup.jsx";
 import { AiSettings, useSetupProviders } from "./onboarding.jsx";
 import "./settings-modal.css";
 
-/** The Settings tabs, also listed under the Settings entry of the sidebar (D2). */
+/**
+ * The Settings tabs, also listed under the Settings entry of the sidebar (D2),
+ * except those with `sidebar: false`.
+ */
 export const SETTINGS_TABS = [
   { id: "ai", label: "AI" },
   { id: "archive", label: "Cloud backup" },
   { id: "local", label: "Local backup" },
+  { id: "appearance", label: "Appearance", sidebar: false },
 ];
 
 /** The Google Drive badge in the provider picker. */
@@ -32,8 +37,9 @@ function defaultProvider(driveStatus, r2Status) {
 }
 
 /**
- * Settings behind the gear: one modal, an AI tab, a Cloud backup tab and a
- * Local backup tab (export to a zip file; mounted only while shown).
+ * Settings behind the gear: one modal, an AI tab, a Cloud backup tab, a Local
+ * backup tab (export to a zip file; mounted only while shown) and an
+ * Appearance tab (the look this browser wears; no server call).
  * Always mounted, because it owns the Google Drive and Cloudflare R2
  * controllers, and those keep running while the modal is closed: Drive's
  * drives the offline notice and the archive-maintenance lock the rest of the
@@ -167,7 +173,8 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
           swipeToClose={!snapshot.preview}
           focusTrap
         >
-          <div className="settings-tabs" role="tablist" aria-label="Settings sections" onKeyDown={onTabKeyDown}>
+          {/* Tighter on a phone, so the four tabs keep to one line at 360px. */}
+          <div className="settings-tabs max-sm:flex-wrap max-sm:gap-0" role="tablist" aria-label="Settings sections" onKeyDown={onTabKeyDown}>
             {SETTINGS_TABS.map((item) => {
               const selected = tab === item.id;
               return (
@@ -180,7 +187,7 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
                   aria-controls={`settings-panel-${item.id}`}
                   aria-selected={selected}
                   tabIndex={selected ? 0 : -1}
-                  className={`settings-tab${selected ? " is-active" : ""}`}
+                  className={`max-sm:px-[7px] max-sm:whitespace-nowrap settings-tab${selected ? " is-active" : ""}`}
                   onClick={() => onTabChange(item.id)}
                 >
                   {item.label}
@@ -270,6 +277,10 @@ export function SettingsModal({ open, tab, onTabChange, onClose, aiSetup, aiBadg
           <div id="settings-panel-local" role="tabpanel" aria-labelledby="settings-tab-local" hidden={tab !== "local"} lang="it">
             {/* Mounted only while shown: it polls its status only while visible. */}
             {tab === "local" && <LocalBackupSettings onArchiveChanged={onArchiveChanged} onMaintenanceChange={onLocalMaintenance} />}
+          </div>
+
+          <div id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" hidden={tab !== "appearance"}>
+            {tab === "appearance" && <AppearanceSettings />}
           </div>
         </ViewerPanel>
       )}
