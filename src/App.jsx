@@ -332,12 +332,16 @@ export function App() {
       .map((outfit) => ({ ...outfit, pieces: resolveOutfitPieces(outfit, itemsById) }));
   }, [selectedId, outfitIndex, itemsById]);
 
+  const openOverviewSection = useCallback((section) => {
+    setOverviewSection(section);
+    setView("overview");
+  }, []);
+
   const openOutfit = useCallback((outfitId) => {
     setSelectedId(null);
     setOpenOutfitId(outfitId);
-    setOverviewSection("outfits");
-    setView("overview");
-  }, []);
+    openOverviewSection("outfits");
+  }, [openOverviewSection]);
 
   // Wardrobe shortcuts: My colours and Declutter, as buttons beside "How do I
   // look?" in the top-actions row. The label stays short; the longer sentence
@@ -585,6 +589,8 @@ export function App() {
         <AppSidebar
           view={view}
           onSelectView={setView}
+          overviewSection={overviewSection}
+          onSelectOverviewSection={openOverviewSection}
           aiSetup={aiSetup}
           settingsTab={settingsTab}
           onOpenSettings={openSettingsTab}
@@ -773,7 +779,7 @@ export function App() {
             retiredItems={retiredItems}
             onSetStatus={setItemStatus}
             onClose={() => setShowDeclutter(false)}
-            onGoToOutfits={() => { setShowDeclutter(false); setOverviewSection("outfits"); setView("overview"); }}
+            onGoToOutfits={() => { setShowDeclutter(false); openOverviewSection("outfits"); }}
           />
         )}
 

@@ -16,7 +16,8 @@ const devices = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
 };
 const btn = (p, name, exact = true) => p.getByRole("button", { name, exact }).filter({ visible: true }).first();
-const tab = (p, name) => p.getByRole("tab", { name, exact: true }).filter({ visible: true }).first();
+// Overview's sections: sub-entries of the desktop sidebar, tabs on a phone (and in older commits).
+const tab = (p, name) => p.getByRole("tab", { name, exact: true }).or(p.locator("[data-slot=sidebar-menu-sub-button]", { hasText: name })).filter({ visible: true }).first();
 const settle = (p, ms = 1200) => p.waitForTimeout(ms);
 async function open(p, url, view) {
   await p.goto(url, { waitUntil: "networkidle" });

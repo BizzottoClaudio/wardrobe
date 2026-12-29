@@ -19,13 +19,15 @@ import {
 import { VIEWS } from "./BottomNav.jsx";
 import { aiModeBadge } from "./AiModeBadge.jsx";
 import { SETTINGS_TABS } from "../settings-modal.jsx";
+import { OVERVIEW_SECTIONS } from "../overview-sections.js";
 
 /** Appearance is chosen in the Settings window only (`sidebar: false`). */
 const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
 
 /**
  * The desktop navigation (D1: from 861px; BottomNav below). The three
- * destinations, and Settings at the bottom with its tabs as sub-entries (D2).
+ * destinations, Overview with its sections as sub-entries, and Settings at the
+ * bottom with its tabs as sub-entries (D2).
  * Collapses to an icon rail (D4) with the trigger, the rail or Ctrl/Cmd+B.
  *
  * Navigation only: no archive action lives here, so every entry stays
@@ -34,11 +36,13 @@ const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
  * @param {object} props
  * @param {"wardrobe"|"overview"|"inspo"} props.view
  * @param {(view: string) => void} props.onSelectView
+ * @param {"outfits"|"sheets"|"pieces"} props.overviewSection
+ * @param {(section: string) => void} props.onSelectOverviewSection  Also switches to Overview.
  * @param {object|null} props.aiSetup              For the Gemini T/P badge.
  * @param {"ai"|"archive"|"local"|"appearance"|null} props.settingsTab  The open tab, null when closed.
  * @param {(tab: "ai"|"archive"|"local") => void} props.onOpenSettings
  */
-export function AppSidebar({ view, onSelectView, aiSetup, settingsTab, onOpenSettings }) {
+export function AppSidebar({ view, onSelectView, overviewSection, onSelectOverviewSection, aiSetup, settingsTab, onOpenSettings }) {
   const badge = aiModeBadge(aiSetup);
 
   return (
@@ -64,6 +68,26 @@ export function AppSidebar({ view, onSelectView, aiSetup, settingsTab, onOpenSet
                       <Icon weight={view === id ? "fill" : "regular"} aria-hidden="true" />
                       <span>{label}</span>
                     </SidebarMenuButton>
+                    {id === "overview" && (
+                      <SidebarMenuSub>
+                        {OVERVIEW_SECTIONS.map((section) => {
+                          const active = view === "overview" && overviewSection === section.id;
+                          return (
+                            <SidebarMenuSubItem key={section.id}>
+                              <SidebarMenuSubButton
+                                render={<button type="button" />}
+                                className="w-full"
+                                isActive={active}
+                                aria-current={active ? "true" : undefined}
+                                onClick={() => onSelectOverviewSection(section.id)}
+                              >
+                                <span>{section.label}</span>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          );
+                        })}
+                      </SidebarMenuSub>
+                    )}
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>

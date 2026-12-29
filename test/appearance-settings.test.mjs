@@ -70,6 +70,17 @@ test("Appearance is the last Settings tab and stays out of the sidebar", () => {
   for (const tab of tabs) assert.equal(html.includes(`<span>${tab.label}</span>`), tab.sidebar !== false, tab.label);
 });
 
+test("the sidebar lists Overview's sections and marks the open one only on Overview", () => {
+  const current = (view) => {
+    const html = renderToStaticMarkup(createElement(sidebarUi.SidebarProvider, null,
+      createElement(sidebar.AppSidebar, { view, onSelectView() {}, overviewSection: "pieces", onSelectOverviewSection() {}, aiSetup: null, settingsTab: null, onOpenSettings() {} })));
+    for (const label of ["Outfits", "Cheat sheets", "Pieces"]) assert.ok(html.includes(`<span>${label}</span>`), label);
+    return [...html.matchAll(/<button[^>]*aria-current="true"[^>]*><span>([^<]+)<\/span>/g)].map((match) => match[1]);
+  };
+  assert.deepEqual(current("overview"), ["Pieces"]);
+  assert.deepEqual(current("wardrobe"), []);
+});
+
 test("the options are the known skins, the default first, each with a small preview", () => {
   const { APPEARANCE_OPTIONS } = appearance;
   assert.deepEqual(APPEARANCE_OPTIONS.map(({ id, label }) => [id, label]), [["neumorphic", "Soft"], ["default", "Classic"]]);

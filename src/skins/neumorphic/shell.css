@@ -5,7 +5,7 @@
      INSIDE the sidebar: anything cast to the right would slide under the sticky header
      (z-30, above the fixed sidebar) and stop at its top edge.
    - Items follow the "voce di sidebar" recipe: flat at rest, a 1px ring on hover,
-     pressed while held, sunk with a --neu-mark bar when chosen. Settings sub-entries
+     pressed while held, sunk with a --neu-mark bar when chosen. Overview and Settings sub-entries
      never sink a second time: brand text and a 2px bar only.
    - The header never gets filter, transform, backdrop-filter or z-index: any of them
      would make it the containing block of the fixed Import and Mirror popovers. Its
@@ -94,7 +94,7 @@
     opacity: 1;
   }
 
-  /* ── Settings sub-entries (AI, Cloud backup, Local backup) ───────────────── */
+  /* ── Sub-entries of Overview (its sections) and Settings (its tabs) ──────── */
   [data-skin="neumorphic"] :where([data-slot="sidebar-menu-sub-button"]) {
     position: relative;
     background: transparent;

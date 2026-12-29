@@ -110,7 +110,8 @@ async function cloud(page, ctx, provider) {
 
 async function overviewTab(page, ctx, tabName, server = "demo") {
   await open(page, ctx, "Overview", { server });
-  await page.click(page.tab(tabName));
+  // Desktop: a sub-entry of the sidebar. Phone (and older commits): a tab in the page.
+  await page.click(page.css("[data-slot=sidebar-menu-sub-button], [role=tab]", tabName));
   await page.wait(ctx.settle(1000));
 }
 

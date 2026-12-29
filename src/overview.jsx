@@ -2,16 +2,13 @@ import { useEffect } from "react";
 import { OverviewPieces } from "./overview-pieces.jsx";
 import { OutfitsSection } from "./outfits.jsx";
 import { CheatSheetsArea } from "./cheat-sheets.jsx";
+import { useSidebar } from "@/components/ui/sidebar";
+import { OVERVIEW_SECTIONS as SECTIONS } from "./overview-sections.js";
 import "./overview.css";
 
-const SECTIONS = [
-  { id: "outfits", label: "Outfits" },
-  { id: "sheets", label: "Cheat sheets" },
-  { id: "pieces", label: "Pieces" },
-];
-
-// Overview is the home of everything that groups pieces. The shell owns the
-// page title and the section tabs; App owns which section is active. Inactive
+// Overview is the home of everything that groups pieces. App owns which section
+// is active; it is chosen in the sidebar, or with the tabs here when the sidebar
+// does not list the sections (phone, or collapsed to icons). Inactive
 // sections unmount, except CheatSheetsArea, which stays rendered with an
 // `active` flag so an open editor (and its unsaved draft) survives a switch.
 export function Overview({
@@ -32,6 +29,9 @@ export function Overview({
   onOutfitOpened,
   archiveGeneration,
 }) {
+  const { isMobile, state: sidebarState } = useSidebar();
+  const showTabs = isMobile || sidebarState === "collapsed";
+
   // Only Pieces has a selection. Runs after OverviewPieces unmounts, so the top
   // bar never stays hidden on Outfits or Cheat sheets for a selection that is gone.
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Overview({
   return (
     <main className="overview-page">
       {/* The view's title is PageHeader's <h1> (desktop) or MobileHeadRow's (phone). */}
-      <header className="overview-header">
+      {showTabs && <header className="overview-header">
         <div className="overview-subnav" role="tablist" aria-label="Overview sections" onKeyDown={handleTabKeyDown}>
           {SECTIONS.map(({ id, label }) => {
             const active = id === section;
@@ -77,9 +77,11 @@ export function Overview({
             );
           })}
         </div>
-      </header>
+      </header>}
 
-      <div id="overview-panel" role="tabpanel" aria-labelledby={`overview-tab-${section}`}>
+      {/* One element with or without the tabs: collapsing the sidebar must not
+          remount a section (search, selection, an open draft). */}
+      <div id="overview-panel" {...(showTabs && { role: "tabpanel", "aria-labelledby": `overview-tab-${section}` })}>
         {section === "outfits" && (
           <OutfitsSection
             items={items}
