@@ -5,6 +5,7 @@ import { api } from "./api.js";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { PiecePicker } from "./components/PiecePicker.jsx";
 import { GenerateButton, useRememberedTier } from "./components/ModelPhotoControls.jsx";
+import { isSelectListKey } from "./hooks/usePopover.js";
 import { useIsPhone } from "./hooks/useIsPhone.js";
 import { initialVariantForPiece, variantImage, variantOwnImage } from "../shared/wardrobe-model.mjs";
 import { reconcileSheetPieces } from "../shared/cheat-sheet-pieces.mjs";
@@ -505,6 +506,7 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
     const onEscape = (event) => {
       if (event.key !== "Escape") return;
       if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
+      if (isSelectListKey(event)) return;
       event.preventDefault();
       event.stopPropagation();
       if (fullscreenOpen) {
@@ -673,7 +675,7 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
                         <strong>{item?.name || "Missing wardrobe piece"}</strong>
                         {item && item.variants?.length > 1 ? <label className="sr-only" htmlFor={`cheat-variant-${itemId}`}>Variant for {item.name}</label> : <small>{variant?.name || "Reference missing"}</small>}
                         {item && item.variants?.length > 1 && (
-                          <select id={`cheat-variant-${itemId}`} value={variantId || ""} onChange={(event) => setVariant(itemId, event.target.value)} disabled={controlsDisabled}>
+                          <select className="select-menu" id={`cheat-variant-${itemId}`} value={variantId || ""} onChange={(event) => setVariant(itemId, event.target.value)} disabled={controlsDisabled}>
                             {item.variants.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
                           </select>
                         )}

@@ -578,7 +578,7 @@ function ItemDetails({ draft, setDraft, palette, sampling, setSampling, sampleSt
       <label className="detail-row">
         <span className="detail-row__label">Category</span>
         <select
-          className="detail-row__select"
+          className="detail-row__select select-menu"
           value={draft.part}
           onChange={(event) => setDraft((current) => ({ ...current, part: event.target.value }))}
         >

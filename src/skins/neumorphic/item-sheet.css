@@ -132,6 +132,10 @@
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
+  /* The row draws its own caret. */
+  @supports (appearance: base-select) {
+    [data-skin="neumorphic"] :where(.detail-row__select)::picker-icon { display: none; }
+  }
   /* The colour is the datum: at most a neutral 1px ring around it (R16). A real border,
      so a near-white dot keeps its edge where shadows are not drawn. */
   [data-skin="neumorphic"] :where(.detail-swatch__dot) {

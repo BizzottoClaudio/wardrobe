@@ -15,6 +15,13 @@ export function useDismissOnOutsidePointer(open, rootRef, onDismiss) {
   }, [open, rootRef, onDismiss]);
 }
 
+// The skin draws the list of a <select> in the page (.select-menu), so its keys
+// reach the document: there Escape closes the list, not the panel around it. The
+// system's own list never sends an event from an <option>.
+export function isSelectListKey(event) {
+  return Boolean(event.target?.closest?.("option"));
+}
+
 // Arrow keys walk a menu's enabled entries, wrapping at the ends.
 export function moveMenuFocus(event, menu) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;

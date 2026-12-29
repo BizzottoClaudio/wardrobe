@@ -1,7 +1,7 @@
 // Neumorphic skin: which file may style which selector. Longest pattern wins;
 // a trailing * is a prefix, anything else is an exact class name.
 export const OWNERSHIP = {
-  "shared-controls.css": ["primary-button", "secondary-button", "delete-button", "icon-button", "field", "status", "ai-mode-switch*", "overview-panel-head*", "details-label", "search-error", "action-spacer"],
+  "shared-controls.css": ["primary-button", "secondary-button", "delete-button", "icon-button", "field", "select-menu", "status", "ai-mode-switch*", "overview-panel-head*", "details-label", "search-error", "action-spacer"],
   "shared-panel.css": ["viewer", "viewer-*", "confirm-layer", "confirm-dialog*", "cheat-confirm*", "modeled-hero*", "outfit-stack*", "editable-title*"],
   "shared-photo.css": ["stage-*", "generate-*", "tier-menu*", "sheet-menu*", "refine-composer*", "modeled-photo-spinner"],
   "wardrobe.css": ["gallery-*", "category-nav*", "color-filter-btn", "piece-count"],

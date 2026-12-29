@@ -191,6 +191,60 @@
   }
   [data-skin="neumorphic"] :where(.field input):disabled::placeholder { color: var(--neu-ink-disabled); }
 
+  /* ── The list of a <select>: floating like the quality menu, not the system's.
+     Still a real select. Only with a mouse: on a phone the native picker is better.
+     Browsers without base-select keep their own list. ────────────────── */
+  @supports (appearance: base-select) {
+    @media (hover: hover) and (pointer: fine) {
+      [data-skin="neumorphic"] :where(.select-menu),
+      [data-skin="neumorphic"] :where(.select-menu)::picker(select) { appearance: base-select; }
+      [data-skin="neumorphic"] :where(.select-menu) { align-items: center; }
+      [data-skin="neumorphic"] :where(.select-menu)::picker-icon {
+        width: 8px;
+        height: 8px;
+        margin: -4px 4px 0 auto;
+        border: solid var(--ink-muted);
+        border-width: 0 1.5px 1.5px 0;
+        content: "";
+        rotate: 45deg;
+      }
+      [data-skin="neumorphic"] :where(.select-menu)::picker(select) {
+        margin-block: 8px;
+        padding: 6px;
+        border-color: transparent;
+        border-radius: var(--r-md);
+        background: var(--neu-panel);
+        box-shadow: var(--neu-float-1);
+        color: var(--ink-soft);
+        scrollbar-width: thin;
+      }
+      [data-skin="neumorphic"] :where(.select-menu option) {
+        min-height: 36px;
+        padding: 7px 12px;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--ink-soft);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      [data-skin="neumorphic"] :where(.select-menu option):hover,
+      [data-skin="neumorphic"] :where(.select-menu option):focus-visible { background: var(--neu-well); }
+      [data-skin="neumorphic"] :where(.select-menu option):focus-visible {
+        outline: var(--neu-focus-outline);
+        outline-offset: -2px;
+      }
+      [data-skin="neumorphic"] :where(.select-menu option):checked {
+        color: var(--brand);
+        font-weight: 600;
+      }
+      [data-skin="neumorphic"] :where(.select-menu option)::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--neu-mark);
+      }
+    }
+  }
+
   /* ── Error message: flat on the recess, the error colour on text and edge,
      like the alerts. Margins stay with each surface. ─────────────────── */
   [data-skin="neumorphic"] :where(.status.error) {
@@ -291,6 +345,7 @@
     [data-skin="neumorphic"] :where(.icon-button):disabled { border-color: GrayText; color: GrayText; }
     [data-skin="neumorphic"] :where(.field input),
     [data-skin="neumorphic"] :where(.field select) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.select-menu)::picker(select) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.field input):focus,
     [data-skin="neumorphic"] :where(.field select):focus { border-color: Highlight; outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.ai-mode-switch__pill) { border-color: ButtonText; }
