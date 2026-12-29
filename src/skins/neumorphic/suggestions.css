@@ -4,6 +4,19 @@
    the stamps (R8, R9): only faces, edges and shadows change here. The cards lie on each
    other, so every face below is opaque, in every mode. */
 @layer skin.areas {
+  /* ─── Panel ──────────────────────────────────────────────────────────────── */
+  /* The same colour at 99.9%. Chrome takes a panel it knows to be opaque for a full
+     rectangle: once the deck is in a sheet that scrolls (zoom, short windows) it skips the
+     page behind the rounded corners and leaves them unpainted. */
+  [data-skin="neumorphic"] :where(.suggestion-panel) {
+    background: color-mix(in srgb, var(--paper-warm) 99.9%, transparent);
+  }
+  /* The close disc is raised: what comes under the title starts clear of it. */
+  [data-skin="neumorphic"] :where(.suggestion-body) { padding-top: 24px; }
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.suggestion-body) { padding-top: 28px; }
+  }
+
   /* What the board says: read, not pressed. A shallow recess. */
   [data-skin="neumorphic"] :where(.style-memo) {
     border-color: transparent;
@@ -159,6 +172,7 @@
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.style-memo),
     [data-skin="neumorphic"] :where(.deck-card) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.occasion-picker button:not(.active)) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.deck-card-stack .outfit-stack) { border-color: transparent; }
     [data-skin="neumorphic"] :where(.style-memo),
     [data-skin="neumorphic"] :where(.deck-card-notes),

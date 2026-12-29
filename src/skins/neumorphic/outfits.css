@@ -150,7 +150,8 @@
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.outfit-card):hover :where(.outfit-card-art),
     [data-skin="neumorphic"] :where(.outfit-card):active :where(.outfit-card-art),
-    [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled) {
+    [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
       transform: none;
     }
   }

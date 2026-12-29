@@ -19,6 +19,9 @@
 //   --settle <factor>        multiplies every wait (default 1)
 // Env: CHROME_PATH.
 //
+// Two blank pages are not "identical": a page with too few painted elements, or almost all
+// of one colour, is a surface not reached (MIN_PAINTED, MIN_INK).
+//
 // Exit code 0 = no difference anywhere; 1 = differences (see <out>/style-diff.tsv,
 // <out>/report.json, <out>/<surface>.{a,b,diff}.png); 2 = usage.
 //
@@ -147,6 +150,34 @@ function diff(a, b) {
   return out;
 }
 
+// The emptiest real surface (wardrobe-empty on a phone) has 23 and 0.18; a blank page 0 and 0.
+const MIN_PAINTED = 10;     // elements with a box in view that show text, an image, a fill or a border
+const MIN_INK = 0.005;      // share of the pixels that are not the page's most common colour
+
+// In the page.
+function paintedElements() {
+  const clear = (color) => color === "transparent" || /[,/] ?0\)$/.test(color);
+  let count = 0;
+  for (const el of document.body.querySelectorAll("*")) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.opacity === "0") continue;
+    if (/^(img|svg|canvas|video|input|textarea)$/i.test(el.tagName) || !clear(cs.backgroundColor) || cs.backgroundImage !== "none"
+      || (parseFloat(cs.borderTopWidth) > 0 && !clear(cs.borderTopColor)) || [...el.childNodes].some((node) => node.nodeType === 3 && node.data.trim())) count++;
+  }
+  return count;
+}
+
+async function inkShare(shot) {
+  const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const colours = new Map();
+  for (let i = 0; i < data.length; i += 3) { const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]; colours.set(key, (colours.get(key) || 0) + 1); }
+  let most = 0;
+  for (const n of colours.values()) if (n > most) most = n;
+  return 1 - most / (data.length / 3);
+}
+
 async function pixelDiff(bufA, bufB, file) {
   const [ra, rb] = await Promise.all([bufA, bufB].map((buf) => sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
   const { width, height } = ra.info;
@@ -189,7 +220,10 @@ try {
         const skin = await page.evaluate(freeze);
         if (skin) throw new Error(`${i ? "B" : "A"} has data-skin="${skin}": compare-default measures the page without a skin`);
         if (i && o.inject) { await page.evaluate(inject, o.inject); await page.wait(200); }
-        return { snap: await page.evaluate(snapshot), shot: await page.screenshot() };
+        const painted = await page.evaluate(paintedElements);
+        const snap = await page.evaluate(snapshot), shot = await page.screenshot(), ink = await inkShare(shot);
+        if (painted < MIN_PAINTED || ink < MIN_INK) throw new Error(`${i ? "B" : "A"} is blank: ${painted} painted elements (at least ${MIN_PAINTED}), ${(ink * 100).toFixed(2)}% of the pixels off the background (at least ${MIN_INK * 100}%)`);
+        return { snap, shot, painted, ink };
       }));
     };
     try {
@@ -201,10 +235,12 @@ try {
       const [snapA, snapB] = snaps;
       Object.assign(entry, diff(snapA.snap, snapB.snap));
       entry.elements = snapA.snap.els.length;
+      entry.painted = Math.min(snapA.painted, snapB.painted);
+      entry.ink = Math.round(Math.min(snapA.ink, snapB.ink) * 1000) / 1000;
       entry.pixels = await pixelDiff(snapA.shot, snapB.shot, path.join(o.out, `${entry.surface}.diff.png`));
       if (entry.pixels) { writeFileSync(path.join(o.out, `${entry.surface}.a.png`), snapA.shot); writeFileSync(path.join(o.out, `${entry.surface}.b.png`), snapB.shot); }
       entry.failed = Boolean(entry.domChanged || entry.causes.length || entry.moved.length || (o.strictPixels && entry.pixels));
-      console.log(entry.failed ? "DIFF" : "ok  ", entry.surface, entry.retried ? "(retried)" : "", `elements=${entry.elements}`, `style=${entry.causes.length}`, `moved=${entry.moved.length}`, `px=${entry.pixels}`, entry.domChanged || "");
+      console.log(entry.failed ? "DIFF" : "ok  ", entry.surface, entry.retried ? "(retried)" : "", `elements=${entry.elements}`, `painted=${entry.painted}`, `ink=${entry.ink}`, `style=${entry.causes.length}`, `moved=${entry.moved.length}`, `px=${entry.pixels}`, entry.domChanged || "");
     } catch (error) {
       entry.error = error.message.split("\n")[0];
       console.log("FAIL", entry.surface, entry.error);
