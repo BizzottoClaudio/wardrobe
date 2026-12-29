@@ -94,6 +94,23 @@
       color: var(--brand);
     }
   }
+  /* In the phone drawer it closes a floating sheet: the raised disc of .viewer-icon-close. */
+  @media (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.overview-drawer .overview-selection__header > button) {
+      width: 42px;
+      height: 42px;
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      color: var(--ink-soft);
+      box-shadow: var(--neu-raised-2);
+    }
+  }
+  @media (max-width: 860px) and (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.overview-drawer .overview-selection__header > button):hover {
+      background: var(--neu-face) border-box;
+      color: var(--brand);
+    }
+  }
   [data-skin="neumorphic"] :where(.overview-search__clear):active,
   [data-skin="neumorphic"] :where(.overview-active-filter button):active,
   [data-skin="neumorphic"] :where(.overview-selection__header > button):active {
@@ -158,27 +175,33 @@
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.overview-card .gallery-item):hover :where(.gallery-item__art) { box-shadow: var(--neu-raised-2); }
   }
-  /* Checked: the ring on the card, in every state; the tick is the checkbox itself.
-     A sheet open on a card (.selected) keeps its ring from wardrobe.css the same way. */
+  /* Checked: the checkbox carries the state (D7), the card gets a brand rim in every state.
+     The rim is a real border, its extra pixel taken from the padding: as a shadow it would
+     put the card at five layers, over the N06 limit (4, 3 on a phone).
+     A sheet open on a card (.selected) looks the same. */
   [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item__art),
   [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected .gallery-item__art) {
-    border-color: transparent;
-    box-shadow: var(--neu-selected-card), var(--neu-raised-1);
+    border-width: 2px;
+    border-color: var(--neu-mark);
+    padding: calc(var(--item-pad) - 1px);
+    box-shadow: var(--neu-raised-1);
   }
   [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):focus-visible :where(.gallery-item__art),
   [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):focus-visible :where(.gallery-item__art),
   [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):active :where(.gallery-item__art),
   [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):active :where(.gallery-item__art) {
-    box-shadow: var(--neu-selected-card), var(--neu-raised-1);
+    box-shadow: var(--neu-raised-1);
   }
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.overview-card.is-checked .gallery-item):hover :where(.gallery-item__art),
     [data-skin="neumorphic"] :where(.overview-card .gallery-item.selected):hover :where(.gallery-item__art) {
-      box-shadow: var(--neu-selected-card), var(--neu-raised-2);
+      border-color: var(--neu-mark);
+      box-shadow: var(--neu-raised-2);
     }
   }
 
-  /* Checkbox on the card: a flat disc, opaque because a garment can pass under it. */
+  /* Checkbox on the card: a flat disc, opaque because a garment can pass under it. The box is
+     flat too, edge and well only: an inset on every card would break the N06 limit. */
   [data-skin="neumorphic"] :where(.overview-card__select) {
     border-color: var(--line);
     background: var(--neu-panel);
@@ -187,7 +210,7 @@
   [data-skin="neumorphic"] :where(.overview-card__check) {
     border-color: var(--neu-edge);
     background: var(--neu-well);
-    box-shadow: var(--neu-inset-1);
+    box-shadow: 0 0 transparent;
   }
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.overview-card__select):hover :where(.overview-card__check) { border-color: var(--neu-mark); }
@@ -352,7 +375,7 @@
     [data-skin="neumorphic"] :where(.overview-active-filter),
     [data-skin="neumorphic"] :where(.overview-evidence button:not(.is-active)),
     [data-skin="neumorphic"] :where(.overview-card__select),
-    [data-skin="neumorphic"] :where(.overview-selection__header > button) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.overview-selection--desktop .overview-selection__header > button) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.overview-subnav button.is-active) { box-shadow: var(--neu-selected); }
     [data-skin="neumorphic"] :where(.overview-section__heading > span),
     [data-skin="neumorphic"] :where(.overview-selection__eyebrow),

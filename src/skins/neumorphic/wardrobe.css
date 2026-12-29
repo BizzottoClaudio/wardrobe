@@ -161,13 +161,15 @@
   }
 
   /* More contrast: the tokens already turn every relief into a 1px edge; the
-     text that sits on the page gets the darker ink, as today. */
+     text that sits on the page gets the darker ink, as today, and the flat pills a
+     boundary (the chosen one has the ring of --neu-selected). */
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.gallery-item__type),
     [data-skin="neumorphic"] :where(.piece-count),
     [data-skin="neumorphic"] :where(.category-nav button:not(.active)) {
       color: var(--ink-soft);
     }
+    [data-skin="neumorphic"] :where(.category-nav button:not(.active, :disabled)) { border-color: var(--neu-edge); }
   }
 
   /* Forced colours: every shadow is gone, so real borders carry the shapes. */
