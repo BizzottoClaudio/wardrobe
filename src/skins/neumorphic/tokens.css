@@ -19,6 +19,10 @@
   --neu-edge: #888178;          /* 25% --line + 75% --ink-muted: boundary >= 3:1 */
   --neu-mark: var(--brand-warm);
   --neu-ink-disabled: #989187;  /* 40% --line + 60% --ink-muted */
+  --neu-checker-tone: rgba(46, 42, 38, .045);   /* today's --wash-1: the skin lightens --wash-1, the checkerboard keeps it */
+  /* "Transparent here" checkerboard of the import cleanup: information, same tones as Classic (R16).
+     With background-position 0 0, 0 7px, 7px -7px, -7px 0 and background-size 14px 14px. */
+  --neu-checker: linear-gradient(45deg, var(--neu-checker-tone) 25%, transparent 25%), linear-gradient(-45deg, var(--neu-checker-tone) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--neu-checker-tone) 75%), linear-gradient(-45deg, transparent 75%, var(--neu-checker-tone) 75%);
 
   /* Raised, lit from the top left. Reach = offset + blur: 6, 14, 28px (phone: 6, 10, 22px). */
   --neu-raised-1: -1px -1px 1px var(--neu-rim), -1px -1px 3px var(--neu-light), 2px 2px 4px var(--neu-shade);
@@ -39,7 +43,9 @@
   --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -4px -4px 9px var(--neu-light), 4px 4px 10px rgba(70, 28, 24, .36);
   --neu-brand-pressed: inset 2px 3px 7px rgba(38, 12, 10, .6), inset -1px -1px 3px rgba(255, 226, 212, .2);
   --neu-brand-glow: inset 0 1px 1px rgba(255, 226, 212, .3), 0 0 5px rgba(140, 68, 54, .4);   /* the coloured part of a track */
-  /* Floating: the dark half only, plus the rim. A white glow on a scrim or a photo is a halo. */
+  /* Floating: the dark half only, plus the rim. A white glow on a scrim or a photo is a halo.
+     float-0 is the short one, within 16px: clipped composers, small pills on a card. */
+  --neu-float-0: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade);
   --neu-float-1: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 6px rgba(60, 47, 33, .1), 0 14px 30px rgba(60, 47, 33, .2);
   --neu-float-2: 0 0 0 2px var(--neu-rim), 0 8px 16px rgba(60, 47, 33, .12), 0 32px 72px rgba(60, 47, 33, .3);
   /* Garment stage: one inset layer, repeated hundreds of times. */
@@ -48,6 +54,7 @@
   --neu-move: transform var(--dur-press) var(--ease-out), opacity var(--dur-pop) var(--ease-out), background-color var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out);
 
   /* Existing app tokens, remapped */
+  --error: #b42318;             /* D15: a red of its own, colder than the brand (5.5:1 on the ground) */
   --paper: var(--neu-ground);
   --paper-raised: var(--neu-ground);
   --wash-1: rgba(46, 42, 38, .025);
@@ -117,6 +124,7 @@
     --neu-selected-card: inset 0 0 0 3px var(--neu-mark);
     --neu-brand-raised: 0 0 0 1px var(--ink);
     --neu-brand-pressed: inset 0 0 0 3px var(--ink);
+    --neu-float-0: 0 0 0 2px var(--ink-soft);
     --neu-float-1: 0 0 0 2px var(--ink-soft);
     --neu-float-2: 0 0 0 2px var(--ink-soft);
     --neu-stage: inset 0 0 0 1px var(--neu-edge);

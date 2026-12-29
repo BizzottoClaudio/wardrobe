@@ -56,8 +56,8 @@
     border: 1px solid transparent;
     background: var(--neu-panel);
     color: var(--ink-soft);
-    /* The short float of the refine composer: --neu-float-1 reaches 44px, half a phone card. */
-    box-shadow: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade);
+    /* The short float: --neu-float-1 reaches 44px, half a phone card. */
+    box-shadow: var(--neu-float-0);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

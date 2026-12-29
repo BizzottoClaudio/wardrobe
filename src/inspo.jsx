@@ -140,6 +140,7 @@ function InspoImporter({ onClose, onImported }) {
                 accept="image/*"
                 multiple
                 aria-hidden="true"
+                tabIndex={-1}
                 onChange={(e) => addFiles(e.target.files)}
               />
               <UploadSimple size={28} weight="light" aria-hidden="true" style={{ color: "var(--ink-muted)" }} />

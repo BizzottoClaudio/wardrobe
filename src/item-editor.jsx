@@ -356,6 +356,7 @@ export function ColorControl({ label, field, value, palette, onChange, sampling,
             type="button"
             key={color}
             className={value?.toLowerCase() === color.toLowerCase() ? "active" : ""}
+            aria-pressed={value?.toLowerCase() === color.toLowerCase()}
             style={{ backgroundColor: color }}
             onClick={() => onChange(color)}
             aria-label={`Use ${color} as ${label.toLowerCase()}`}
@@ -365,6 +366,7 @@ export function ColorControl({ label, field, value, palette, onChange, sampling,
       </div>
       <button
         className={`sample-button${sampling === field ? " active" : ""}`}
+        aria-pressed={sampling === field}
         type="button"
         onClick={() => setSampling((current) => current === field ? null : field)}
       >

@@ -42,14 +42,16 @@
     background: var(--error);
   }
 
-  /* Disabled: flat, a hairline only. The legacy opacity stays (R9, see the report). */
+  /* Disabled: flat, a hairline only, disabled ink like every other control. D18 lifts the
+     legacy .45 opacity: the one R9 exception, on :disabled only (no gesture runs there). */
   [data-skin="neumorphic"] :where(.top-action):disabled,
   [data-skin="neumorphic"] :where(.top-action--secondary):disabled,
   [data-skin="neumorphic"] :where(.top-action--primary):disabled {
     border-color: transparent;
     background: transparent;
-    color: var(--ink-muted);
+    color: var(--neu-ink-disabled);
     box-shadow: var(--neu-disabled);
+    opacity: 1;
   }
 
   @media (hover: hover) and (pointer: fine) {

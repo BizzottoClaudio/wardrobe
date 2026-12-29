@@ -16,6 +16,12 @@
     background: transparent;
     box-shadow: var(--neu-flat);
   }
+  /* D16: inside a raised card, flat too (never raised inside raised). Pressed, disabled and
+     focus keep the rules below, which win on specificity. */
+  [data-skin="neumorphic"] :where(:is(.drive-account__card, .r2-card, .local-backup-card, .drive-preview, .r2-preview, .drive-operation) .secondary-button) {
+    background: transparent;
+    box-shadow: var(--neu-flat);
+  }
 
   /* ── Primary and "+ Outfit": brand face ─────────────────────────────── */
   [data-skin="neumorphic"] :where(.primary-button, .overview-panel-head__add) {
@@ -147,6 +153,7 @@
     color: var(--neu-ink-disabled);
     box-shadow: 0 0 transparent;
   }
+  [data-skin="neumorphic"] :where(.field input):disabled::placeholder { color: var(--neu-ink-disabled); }
 
   /* ── Two-way selector: a visible track, so the choice rises (D7) ───── */
   [data-skin="neumorphic"] :where(.ai-mode-switch__pill) {
@@ -208,6 +215,8 @@
   /* Forced colours: no shadow survives, so every edge is a real border. */
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.primary-button, .secondary-button, .overview-panel-head__add, .icon-button.viewer-icon-close) { border-color: ButtonText; }
+    /* The close often sits on a photo (item, outfit, Inspo pin): the face is gone, so a solid ground. */
+    [data-skin="neumorphic"] :where(.icon-button.viewer-icon-close) { background: Canvas; }
     [data-skin="neumorphic"] :where(.primary-button, .secondary-button, .delete-button, .overview-panel-head__add, .icon-button):disabled { border-color: GrayText; color: GrayText; }
     [data-skin="neumorphic"] :where(.field input, .field select) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.field input, .field select):focus { border-color: Highlight; outline-color: Highlight; }

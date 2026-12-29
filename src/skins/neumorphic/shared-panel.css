@@ -171,11 +171,24 @@
     }
     [data-skin="neumorphic"] :where(.viewer-title-input) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.viewer-title-input):focus { border-color: Highlight; }
-    [data-skin="neumorphic"] :where(.outfit-stack) { border-color: CanvasText; }
+    /* A ground that forced colours leave alone: dark garments vanish on a black Canvas. */
+    [data-skin="neumorphic"] :where(.outfit-stack) {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background: var(--neu-well);
+    }
     [data-skin="neumorphic"] :where(.outfit-stack.compact) { border-color: transparent; }
     /* The hero's fade is a gradient into --paper-warm, which forced colours keep while
        the panel turns Canvas: fade into Canvas instead (the mask already does the fade). */
     [data-skin="neumorphic"] :where(.modeled-hero)::after { background: Canvas; }
+  }
+  /* Phone sheet: mobile-chrome.css removes its bottom border with !important (R15) and it
+     runs edge to edge, so an outline draws the edge instead. */
+  @media (forced-colors: active) and (max-width: 860px) {
+    [data-skin="neumorphic"] :where(.viewer) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
   }
   /* Reduced motion and forced colours together: the shake's inset bar is gone too. */
   @media (forced-colors: active) and (prefers-reduced-motion: reduce) {

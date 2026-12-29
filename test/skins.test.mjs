@@ -54,7 +54,8 @@ test("colour literals live in tokens.css only and add no hue", async () => {
     const h = 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
     assert.ok(h <= 50, `${m[0]}: hue ${h.toFixed(0)} is outside the app's warm neutrals`);
   }
-  for (const t of ["--brand", "--brand-warm", "--success", "--error"]) assert.doesNotMatch(css, new RegExp(`(^|[\\s;{])${t}\\s*:`), `${t} is the same in both skins`);
+  // --error is the exception (D15): the skin gives it a red of its own, apart from the brand.
+  for (const t of ["--brand", "--brand-warm", "--success"]) assert.doesNotMatch(css, new RegExp(`(^|[\\s;{])${t}\\s*:`), `${t} is the same in both skins`);
 });
 test("box-shadow on ui/ components keeps Tailwind's ring slots", async () => {
   for (const f of files.filter((f) => /^ui-|^ui\./.test(f))) for (const { sel, body } of rules(await read(f))) {
@@ -141,7 +142,10 @@ test("rules keep the template: constant specificity, right layer, no declaration
       assert.doesNotMatch(body, /(?<![\w-])(white|black|red|blue|green|gray|grey|beige|ivory|linen)(?![\w-])|(?<![\w-])color\(/i, `${f}: ${sel}: use a token`);
       for (const [, v] of body.matchAll(/(?<![\w-])box-shadow\s*:\s*([^;]+)/g)) if (commas(v).length > 1) assert.ok(!commas(v).includes("none"), `${f}: ${sel}: none inside a shadow list`);
       for (const [, v] of body.matchAll(/var\((--[\w-]+)/g)) assert.ok(v.startsWith("--tw-") || tokens.has(v), `${f}: ${sel}: ${v} is not defined`);
-      if (commas(sel).flatMap((s) => branches(s.slice(ATTR.length))).some((b) => { const subject = b.trim().split(/[\s>+~]+/).at(-1); return LOCKED.test(subject) && !subject.includes("::"); })) assert.doesNotMatch(body, /(?<![\w-])(transition|transform|filter|clip-path|opacity|z-index)\s*:/, `${f}: ${sel}: gestures write these`);
+      const locked = commas(sel).flatMap((s) => branches(s.slice(ATTR.length))).map((b) => b.trim().split(/[\s>+~]+/).at(-1)).filter((subject) => LOCKED.test(subject) && !subject.includes("::"));
+      // D18: a disabled top action may reset the legacy opacity; no gesture runs on it.
+      const d18 = locked.length && locked.every((subject) => /^\.top-action[\w-]*:disabled$/.test(subject));
+      if (locked.length) assert.doesNotMatch(body, d18 ? /(?<![\w-])(transition|transform|filter|clip-path|z-index)\s*:/ : /(?<![\w-])(transition|transform|filter|clip-path|opacity|z-index)\s*:/, `${f}: ${sel}: gestures write these`);
     }
   }
 });

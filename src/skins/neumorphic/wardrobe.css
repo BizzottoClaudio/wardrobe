@@ -36,6 +36,9 @@
     width: calc(100% - 14px);
     height: calc(100% - 14px);
     border-radius: var(--r-md);
+    /* A photo fills its frame: no side bands, no contact shadow of a cutout. */
+    object-fit: cover;
+    filter: none;
   }
 
   /* Hover: the lift, the shadow one step deeper (instant, never animated). */
@@ -196,6 +199,7 @@
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+      box-shadow: 0 0 transparent;   /* forced-color-adjust: none would keep the sunk shadow */
     }
     [data-skin="neumorphic"] :where(.category-nav button):disabled {
       border-color: GrayText;

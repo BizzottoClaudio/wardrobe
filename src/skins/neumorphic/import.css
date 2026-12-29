@@ -198,6 +198,8 @@
 
   /* The checkerboard means "transparent here": it stays as it is, no shade over it (R16). */
   [data-skin="neumorphic"] :where(.import-cleanup-comparison figcaption) { background: var(--neu-panel); }
+  /* Same two tones as Classic: the skin's lighter --wash-1 would make it fainter. */
+  [data-skin="neumorphic"] :where(.import-cleanup-comparison figure) { background-image: var(--neu-checker); }
 }
 
 @layer skin.a11y {

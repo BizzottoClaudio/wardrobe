@@ -141,7 +141,7 @@
   [data-skin="neumorphic"] :where(.refine-composer__surface) {
     border-color: transparent;
     background: var(--neu-panel);
-    box-shadow: 0 0 0 2px var(--neu-rim), 0 0 0 3px var(--line), 0 3px 8px var(--neu-shade);
+    box-shadow: var(--neu-float-0);
   }
   [data-skin="neumorphic"] :where(.refine-composer__close)::before { background: transparent; }
   @media (hover: hover) and (pointer: fine) {
@@ -189,6 +189,8 @@
   /* Forced colours: no shadow survives; real borders and system colours. */
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.stage-status, .stage-chip, .generate-button__pill, .tier-menu, .sheet-menu, .refine-composer__surface) { border-color: CanvasText; }
+    /* Over a photo a transparent pill disappears: a solid Canvas behind it. */
+    [data-skin="neumorphic"] :where(.stage-status, .stage-chip, .generate-button__pill) { background: Canvas; }
     [data-skin="neumorphic"] :where(.stage-chip):disabled { border-color: GrayText; color: GrayText; }
     [data-skin="neumorphic"] :where(.generate-button__main, .generate-button__tier):disabled { color: GrayText; }
     [data-skin="neumorphic"] :where(.generate-button__divider) { background: CanvasText; }

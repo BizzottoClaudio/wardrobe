@@ -176,6 +176,7 @@ function QuizStep({ question, value, onAnswer }) {
             key={option.value}
             type="button"
             className={value === option.value ? "active" : ""}
+            aria-pressed={value === option.value}
             onClick={() => onAnswer(option.value)}
           >
             {option.label}
@@ -433,6 +434,7 @@ function DrapeTest({ initialSetId = "sisterDeep", onApply, onBack }) {
             className="secondary-button drape-second-opinion"
             type="button"
             disabled={analyzing}
+            aria-busy={analyzing || undefined}
             onClick={askForSecondOpinion}
           >
             {analyzing ? (

@@ -46,6 +46,10 @@ Valgono come predefinite: il lavoro può partire così. L'utente può cambiarle;
 | D12 | Accento | Arancio e verde dei riferimenti diventano il brand: pulsante primario `--neu-brand-face`, parti piene delle piste `--neu-brand-fill` con un alone minimo. **Niente card colorate** (turchese, viola, arancio): sarebbero colori nuovi e ruberebbero la scena ai capi | Checkpoint A |
 | D13 | Bordo dei campi | Resta il filo grigio `--neu-edge`, che nei riferimenti non c'è: senza, il campo si riconosce solo dall'ombra, che non arriva a 3:1 | Checkpoint A |
 | D14 | Aspetto ufficiale | **Deciso dall'utente (2026-12-29):** il neumorfico è il predefinito, il Classic resta scegliibile. Gli id non cambiano: `"default"` è il Classic (`CLASSIC_SKIN`, nessun attributo), `DEFAULT_SKIN` è `"neumorphic"`. Il cambio è fatto prima di finire le aree N09–N18: fino ad allora quelle pagine hanno solo i controlli comuni nuovi | – |
+| D15 | Colore di errore | **Deciso dall'utente (2026-12-29):** nella skin `--error` diventa un rosso suo, più freddo e acceso del brand, usato da pulsanti distruttivi, bordi di errore e avvisi. Eccezione a D10 | N20 |
+| D16 | Secondari dentro card | **Deciso dall'utente (2026-12-29):** dentro una card rialzata i pulsanti secondari sono piatti (ricetta "Secondario dentro dialogo o menu"); fuori restano rialzati | N20 |
+| D17 | Sidebar | **Deciso dall'utente (2026-12-29):** stesso colore della pagina, separata dal solo filo | – |
+| D18 | Azioni in alto disabilitate | **Deciso dall'utente (2026-12-29):** nella skin `opacity: 1` sui `.top-action*` disabilitati, come gli altri disabilitati. Eccezione a R9 limitata a `:disabled` | N20 |
 
 **Da sbloccare dall'utente:** su questa macchina `npm` e `npx` sono fermati dal controllo di fiducia di NVM (`NVM4306`; il messaggio indica `nvm reshim` dopo un'installazione fidata). Test e build girano comunque chiamando `node` direttamente (vedi "Comandi"). Serve invece `npm` per installare Playwright, usato da N02 per le schermate.
 
