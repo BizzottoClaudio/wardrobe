@@ -362,7 +362,7 @@ Aggiornata solo dal COORDINATOR. Valori: `da fare`, `in corso`, `bloccato`, `fat
 | N06 Wardrobe | N01, N02 | fatto | 836ec21 | Filtro colore e card scelta visti solo simulati nel DOM. 300 card: nessuna differenza misurabile in headless |
 | N07 Shell | N01, N02 | fatto | b9a6f3a | Linea della testata con scroll-driven animation (`neu-header-edge`). Non visti: voci disabilitate (non esistono) |
 | N08 Telefono e azioni | N01, N02 | fatto | f8fc7b4 | Non visti: badge in Settings, morph chip→pannello, telefono vero |
-| ◆ Checkpoint A | N03–N08 | da fare | | utente |
+| ◆ Checkpoint A | N03–N08 | in corso | | utente: schermate in `docs/screenshots/neumorphic/checkpoint-a/` (sinistra Classic, destra Soft); suite 808/810 (2 saltati), CSS 59,98 kB gzip (+6,1) |
 | N09 Settings e procedura guidata | A | da fare | | |
 | N10 Backup | A | da fare | | |
 | N11 Import e Mirror | A | da fare | | |
