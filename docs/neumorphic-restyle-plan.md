@@ -50,6 +50,10 @@ Valgono come predefinite: il lavoro può partire così. L'utente può cambiarle;
 | D16 | Secondari dentro card | **Deciso dall'utente (2026-12-29):** dentro una card rialzata i pulsanti secondari sono piatti (ricetta "Secondario dentro dialogo o menu"); fuori restano rialzati | N20 |
 | D17 | Sidebar | **Deciso dall'utente (2026-12-29):** stesso colore della pagina, separata dal solo filo | – |
 | D18 | Azioni in alto disabilitate | **Deciso dall'utente (2026-12-29):** nella skin `opacity: 1` sui `.top-action*` disabilitati, come gli altri disabilitati. Eccezione a R9 limitata a `:disabled` | N20 |
+| D19 | Secondari nei pannelli | **Deciso dall'utente (2026-12-29), da N24:** nei pannelli e nei dialoghi i secondari sono rialzati; piatti solo nei dialoghi di conferma e dentro le card rialzate (D16) | N25 |
+| D20 | Primario dentro card | **Deciso dall'utente (2026-12-29), da N24:** dentro una card rialzata il primario tiene il pieno brand ma perde il rilievo esterno (`--neu-brand-flat`) | N25 |
+| D21 | Contenitori di gruppo | **Deciso dall'utente (2026-12-29), da N24:** le card che raggruppano campi e comandi senza premersi (backup, pannello Selezione) restano rialzate di un livello (`raised-1`) | – |
+| D22 | Regole raggruppate | **Deciso dall'utente (2026-12-29), da N23:** ogni `:where(.a, .b)` al primo livello del selettore si divide in selettori separati, perché Chrome non smista per classe gli argomenti multipli di `:where()` (ricalcolo completo 35–45% più lento). Specificità invariata, circa 1 kB gzip in più | N25 |
 
 **Da sbloccare dall'utente:** su questa macchina `npm` e `npx` sono fermati dal controllo di fiducia di NVM (`NVM4306`; il messaggio indica `nvm reshim` dopo un'installazione fidata). Test e build girano comunque chiamando `node` direttamente (vedi "Comandi"). Serve invece `npm` per installare Playwright, usato da N02 per le schermate.
 

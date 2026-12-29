@@ -41,6 +41,7 @@
   --neu-focus-ring: 0 0 0 2px var(--neu-ground), 0 0 0 4px var(--neu-mark);
   /* Brand-filled button */
   --neu-brand-raised: inset 1px 1px 2px rgba(255, 226, 212, .34), -4px -4px 9px var(--neu-light), 4px 4px 10px rgba(70, 28, 24, .36);
+  --neu-brand-flat: inset 1px 1px 2px rgba(255, 226, 212, .34);   /* D20: brand inside a raised card, no outer relief */
   --neu-brand-pressed: inset 2px 3px 7px rgba(38, 12, 10, .6), inset -1px -1px 3px rgba(255, 226, 212, .2);
   --neu-brand-glow: inset 0 1px 1px rgba(255, 226, 212, .3), 0 0 5px rgba(140, 68, 54, .4);   /* the coloured part of a track */
   /* Floating: the dark half only, plus the rim. A white glow on a scrim or a photo is a halo.
@@ -113,7 +114,7 @@
     --neu-brand-glow: 0 0 transparent;
     --neu-edge: var(--ink-soft);
     --neu-mark: var(--brand);
-    --neu-ink-disabled: var(--ink-muted);
+    --neu-ink-disabled: #6d675f;   /* today's --ink-muted: 4.7:1, clearly lighter than enabled ink (13:1) */
     --ink-muted: #4d4741;
     --line: #6d675f;
     --neu-raised-1: 0 0 0 1px var(--neu-edge);
@@ -123,6 +124,7 @@
     --neu-selected: inset 0 0 0 3px var(--neu-mark);
     --neu-selected-card: inset 0 0 0 3px var(--neu-mark);
     --neu-brand-raised: 0 0 0 1px var(--ink);
+    --neu-brand-flat: 0 0 0 1px var(--ink);
     --neu-brand-pressed: inset 0 0 0 3px var(--ink);
     --neu-float-0: 0 0 0 2px var(--ink-soft);
     --neu-float-1: 0 0 0 2px var(--ink-soft);
