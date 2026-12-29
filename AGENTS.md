@@ -2,6 +2,10 @@
 
 This page covers everything an agent (Codex, Claude Code, or otherwise) needs to set up or operate this repo hands-off, plus the full environment variable reference for manual/advanced configuration. For the human-facing overview and the in-browser quick start, see [README.md](README.md). Google Drive archive setup, portability, scope, and recovery are documented in [docs/google-drive-operations.md](docs/google-drive-operations.md).
 
+## Always commit and push
+
+Everything must always be committed and pushed. Never end a task with uncommitted changes or unpushed commits: once the work is checked, commit it and push the branch without waiting to be asked. If you find leftover work from an earlier session, commit and push it too, or say explicitly why you did not. The repo is public, so never commit secrets, `.env` or anything under `data/`. This rule does not cover releases: a version tag still needs an explicit request.
+
 ## Import with Codex
 
 This repo includes two Codex skills: one imports clothes and generates modeled item photos; the other styles complete outfits and generates a modeled lookbook.
