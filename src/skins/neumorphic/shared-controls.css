@@ -32,6 +32,14 @@
     box-shadow: var(--neu-brand-raised);
     transition: var(--neu-move);
   }
+  /* D20: inside a raised card the primary keeps its fill and loses the outer relief. Pressed,
+     disabled and focus keep the rules below. */
+  [data-skin="neumorphic"] :where(.drive-account__card .primary-button),
+  [data-skin="neumorphic"] :where(.r2-card .primary-button),
+  [data-skin="neumorphic"] :where(.local-backup-card .primary-button),
+  [data-skin="neumorphic"] :where(.drive-preview .primary-button),
+  [data-skin="neumorphic"] :where(.r2-preview .primary-button),
+  [data-skin="neumorphic"] :where(.drive-operation .primary-button) { box-shadow: var(--neu-brand-flat); }
   /* "+ Outfit" has no border today: a transparent one, so forced colours can draw it. */
   [data-skin="neumorphic"] :where(.overview-panel-head__add) { border: 1px solid transparent; }
 
@@ -53,6 +61,13 @@
       background: var(--brand-warm);
       box-shadow: var(--neu-brand-raised);
     }
+    /* D20: no relief on hover either. */
+    [data-skin="neumorphic"] :where(.drive-account__card .primary-button):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-card .primary-button):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.local-backup-card .primary-button):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.drive-preview .primary-button):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.r2-preview .primary-button):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.drive-operation .primary-button):hover:not(:disabled) { box-shadow: var(--neu-brand-flat); }
     [data-skin="neumorphic"] :where(.delete-button):hover:not(:disabled) { background: var(--neu-well); }
   }
 
@@ -107,7 +122,9 @@
     background: var(--neu-face) border-box;
     box-shadow: var(--neu-raised-2);
   }
-  [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close) {
+  /* The Inspo pin viewer shows its photo without .has-modeled-image: the hero tells. */
+  [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close),
+  [data-skin="neumorphic"] :where(.viewer:has(> .modeled-hero) .icon-button.viewer-icon-close) {
     background: var(--neu-panel);
     box-shadow: var(--neu-float-1);
   }
@@ -117,7 +134,8 @@
       background: var(--neu-face) border-box;
       color: var(--brand);
     }
-    [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close):hover:not(:disabled) { background: var(--neu-panel); }
+    [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.viewer:has(> .modeled-hero) .icon-button.viewer-icon-close):hover:not(:disabled) { background: var(--neu-panel); }
   }
   [data-skin="neumorphic"] :where(.icon-button):active:not(:disabled) {
     background: var(--neu-well);
@@ -132,7 +150,8 @@
     transform: none;
   }
   [data-skin="neumorphic"] :where(.icon-button.viewer-icon-close):disabled { box-shadow: var(--neu-disabled); }
-  [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close):disabled { background: var(--neu-panel); }
+  [data-skin="neumorphic"] :where(.has-modeled-image .icon-button.viewer-icon-close):disabled,
+  [data-skin="neumorphic"] :where(.viewer:has(> .modeled-hero) .icon-button.viewer-icon-close):disabled { background: var(--neu-panel); }
   [data-skin="neumorphic"] :where(.icon-button):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
@@ -171,6 +190,19 @@
     box-shadow: 0 0 transparent;
   }
   [data-skin="neumorphic"] :where(.field input):disabled::placeholder { color: var(--neu-ink-disabled); }
+
+  /* ── Error message: flat on the recess, the error colour on text and edge,
+     like the alerts. Margins stay with each surface. ─────────────────── */
+  [data-skin="neumorphic"] :where(.status.error) {
+    padding: 10px 14px;
+    border: 1px solid var(--error);
+    border-radius: var(--r-md);
+    background: var(--neu-well);
+    color: var(--error);
+    box-shadow: 0 0 transparent;
+  }
+  /* In a panel the page gutter would indent the box from the fields around it. */
+  [data-skin="neumorphic"] :where(.viewer .status.error) { margin-inline: 0; }
 
   /* ── Two-way selector: a visible track, so the choice rises (D7) ───── */
   [data-skin="neumorphic"] :where(.ai-mode-switch__pill) {
@@ -231,6 +263,16 @@
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where([role="alertdialog"] .secondary-button) { box-shadow: 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.delete-button) { text-decoration: underline; text-underline-offset: 3px; }
+    [data-skin="neumorphic"] :where(.icon-button:not(.viewer-icon-close)) { border-color: var(--neu-edge); }
+    /* Disabled: a dashed edge, never the solid one of an enabled button. */
+    [data-skin="neumorphic"] :where(.primary-button:not([aria-busy="true"])):disabled,
+    [data-skin="neumorphic"] :where(.secondary-button:not([aria-busy="true"])):disabled,
+    [data-skin="neumorphic"] :where(.delete-button:not([aria-busy="true"])):disabled,
+    [data-skin="neumorphic"] :where(.overview-panel-head__add:not([aria-busy="true"])):disabled,
+    [data-skin="neumorphic"] :where(.icon-button):disabled {
+      border: 1px dashed var(--neu-edge);
+      box-shadow: 0 0 transparent;
+    }
     [data-skin="neumorphic"] :where(.ai-mode-switch__pill) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.ai-mode-switch__pill button.active) { box-shadow: var(--neu-selected); }
   }
