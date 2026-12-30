@@ -246,7 +246,6 @@ export const GalleryItem = memo(function GalleryItem({ item, index, selected, on
               src={photo.image}
               alt=""
               sizes="(max-width: 520px) calc(50vw - 16px), (max-width: 860px) calc(33vw - 18px), 220px"
-              breakpoints={[120, 180, 240, 320, 480]}
             />
           ))}
         </span>
@@ -397,7 +396,7 @@ function OutfitsWithItem({ outfits, onOpen }) {
           >
             <span className="item-outfits__art">
               {outfit.modeledImage ? (
-                <OptimizedImage src={outfit.modeledImage} alt="" sizes="76px" breakpoints={[76, 152]} />
+                <OptimizedImage src={outfit.modeledImage} alt="" sizes="76px" />
               ) : (
                 // No model photo yet — the pieces themselves read well enough at
                 // this size, and they are already loaded for the grid behind.
@@ -513,7 +512,7 @@ function VariantStrip({ item, selectedVariantId, onSelect, onAdd, canAdd }) {
               {processing
                 ? <SpinnerGap size={20} className="modeled-photo-spinner" aria-hidden="true" />
                 : image
-                  ? <OptimizedImage src={image} alt="" sizes="64px" breakpoints={[64, 128]} />
+                  ? <OptimizedImage src={image} alt="" sizes="64px" />
                   : <Sparkle size={18} aria-hidden="true" />}
               {isCover && <Star className="variant-strip__cover" size={13} weight="fill" aria-hidden="true" />}
             </span>
@@ -1114,7 +1113,6 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
         src={selectedImage}
         alt={`Selected ${type.toLowerCase()}`}
         sizes="(max-width: 520px) 40vw, 300px"
-        breakpoints={[160, 240, 320, 480, 640]}
         priority
         onLoad={handleImageLoad}
         onClick={handleImageClick}

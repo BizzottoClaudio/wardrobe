@@ -208,7 +208,7 @@ function PackedProgress({ packed, total }) {
 function Thumbnail({ item, className, sizes }) {
   return (
     <span className={cn("block shrink-0 overflow-hidden rounded-md bg-muted", className)}>
-      <OptimizedImage data-slot="suitcase-thumbnail" className="size-full object-contain p-1.5" src={variantImage(item)} alt="" sizes={sizes} breakpoints={[80, 160, 240]} />
+      <OptimizedImage data-slot="suitcase-thumbnail" className="size-full object-contain p-1.5" src={variantImage(item)} alt="" sizes={sizes} />
     </span>
   );
 }
