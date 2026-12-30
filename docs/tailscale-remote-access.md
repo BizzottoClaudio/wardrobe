@@ -37,11 +37,8 @@ The address has the form `https://<machine>.<tailnet>.ts.net/`, for example `htt
 | Browse the wardrobe, pieces, outfits, Overview, Inspo, Mirror, My Colors | Yes |
 | Import a photo (also from the camera roll), generate images, create outfits | Yes |
 | Gemini TEST/PROD switch | Yes. The computer sees the change after a reload: the mode is stored by the server. |
-| Settings › Archive: status, backup on/off, restore, check access, disconnect | Yes |
-| Settings › Archive: **connect** a Google account | No. Connect Google Drive on the computer; the phone then uses that connection. The tab says *"Collega Google Drive dal computer su cui è in esecuzione Wardrobe."* |
+| Settings › Esporta e importa | With `npm run start`, yes. In the desktop app, no: exports and imports are in its Settings window on the computer. |
 | API keys, provider, port, data folder, any other setting | No. They exist only in the desktop app's Settings window on the computer. In Wardrobe › Settings › AI the phone sees the same read-only state the desktop shows. |
-
-Why Google Drive connect is excluded: Google sends the sign-in back to `http://localhost:5173/…`, and on the phone `localhost` is the phone itself. A phone sign-in flow is a later decision.
 
 Your preferences (the server-side browser state) are shared: a filter or sort chosen on the phone is the same on the computer.
 
@@ -99,5 +96,4 @@ On Windows PowerShell, set the variable first: `$env:WARDROBE_ALLOWED_HOSTS = "<
 
 - Shell side: `desktop/src-tauri/src/tailscale.rs` (CLI location, `status --json` and `serve status --json` parsing, `serve` arguments, the health poll) and the `tailscale_*` commands in `commands.rs`. The CLI is looked up at `/Applications/Tailscale.app/Contents/MacOS/Tailscale` (macOS) or `%ProgramFiles%\Tailscale\tailscale.exe` (Windows), then on `PATH`; `WARDROBE_DESKTOP_TAILSCALE=<path>` overrides it.
 - Server side: `scripts/same-origin.mjs` accepts an Origin that matches `Host` or the first `X-Forwarded-Host`; the host allow-list (`scripts/host-allowlist.mjs`) gets the name through `--allowed-hosts`.
-- Web app: `isRemoteHostname()` in `src/google-drive-storage.js` hides Drive's connect button when the page is not opened on `localhost`, `127.0.0.1` or `[::1]`.
 - Design and decisions: [desktop-app-feature-07.md](desktop-app-feature-07.md).

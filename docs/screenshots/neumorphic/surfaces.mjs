@@ -17,29 +17,6 @@ export const FAKES = {
     { match: /\/api\/setup\/providers(\?|$)/, stage: "Response", handle: ({ json }) => json && ({ ...json, provider: "openrouter", configured: { ...(json.configured || {}), openrouter: true } }) }],
   // An AI key but no reference photo: the setup wizard opens on the photos step.
   "has-key": [{ match: /\/api\/import\/config(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, ready: false, hasApiKey: true, hasModelReference: false, provider: "openrouter", keyName: "OPENROUTER_API_KEY" }) }],
-  // Google Drive connected, synchronised a minute ago.
-  "drive-connected": [
-    { match: /\/api\/google-drive\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({
-      ...json, configured: true, state: "connected", connected: true, reconnectRequired: false,
-      account: { name: "Demo Person", email: "demo@example.com" }, folder: { id: "demo-folder", name: "Wardrobe backup", readable: true, writable: true },
-      backupEnabled: true, syncState: "idle", pendingChanges: false, syncPaused: false, syncError: null,
-      lastCompletedBackup: { completedAt: new Date(Date.now() - 60_000).toISOString(), fileCount: 42, totalBytes: 18_400_000 },
-    }) },
-  ],
-  // Cloudflare R2 saved and verified.
-  "r2-configured": [
-    { match: /\/api\/cloudflare-r2\/config(\?|$)/, method: "GET", stage: "Response", handle: ({ json }) => ({
-      ...json, state: "configured", missing: [], invalid: [],
-      values: { accountId: "0123456789abcdef0123456789abcdef", jurisdiction: "default", bucket: "wardrobe-demo", prefix: "bench" },
-      endpoint: "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com",
-      credentials: { accessKeyId: { present: true, hint: "1a2b" }, secretAccessKey: { present: true, hint: "9z8y" } },
-    }) },
-    { match: /\/api\/cloudflare-r2\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({
-      ...json, configured: true, state: "configured", missing: [], invalid: [],
-      target: { bucket: "wardrobe-demo", prefix: "bench", jurisdiction: "default", endpointHost: "0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com" },
-      verification: { ok: true, current: true, checkedAt: new Date(Date.now() - 120_000).toISOString(), capabilities: { list: true, write: true, delete: true }, error: null },
-    }) },
-  ],
   // Three suggestions built from the demo pieces (no AI call).
   suggestions: [{ match: /\/api\/suggestions\/generate(\?|$)/, method: "POST", handle: async ({ url }) => {
     const items = await (await fetch(new URL("/api/import/wardrobe", url))).json();
@@ -99,13 +76,6 @@ async function settings(page, ctx, tabName) {
   await page.click(page.button(/^(Open settings|Settings)$/));
   await page.wait(ctx.settle(1200));
   if (tabName) { await page.click(page.css(".settings-tab", tabName)); await page.wait(ctx.settle(1000)); }
-}
-
-// Settings › Cloud backup, then the provider card ("Google Drive" / "Cloudflare R2").
-async function cloud(page, ctx, provider) {
-  await settings(page, ctx, "Cloud backup");
-  await page.click(page.css("button, [role=tab], [role=radio]", new RegExp(`^${provider}`)));
-  await page.wait(ctx.settle(1000));
 }
 
 async function overviewTab(page, ctx, tabName, server = "demo") {
@@ -210,11 +180,7 @@ export const SURFACES = [
   // Settings
   s("settings-ai", "settings", (p, c) => settings(p, c)),
   s("settings-appearance", "settings", (p, c) => settings(p, c, "Appearance")),
-  s("settings-cloud-backup-drive", "backup", (p, c) => cloud(p, c, "Google Drive")),
-  s("settings-cloud-backup-drive-connected", "backup", (p, c) => cloud(p, c, "Google Drive"), { fakes: ["drive-connected"] }),
-  s("settings-cloud-backup-r2", "backup", (p, c) => cloud(p, c, "Cloudflare R2")),
-  s("settings-cloud-backup-r2-configured", "backup", (p, c) => cloud(p, c, "Cloudflare R2"), { fakes: ["r2-configured"] }),
-  s("settings-local-backup", "backup", (p, c) => settings(p, c, "Local backup")),
+  s("settings-local-backup", "backup", (p, c) => settings(p, c, "Esporta e importa")),
   // Onboarding
   s("onboarding-welcome", "onboarding", (p, c) => onboarding(p, c)),
   s("onboarding-provider", "onboarding", (p, c) => onboarding(p, c, ["Get started"])),

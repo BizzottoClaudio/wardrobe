@@ -3,9 +3,9 @@
 //
 //   node docs/screenshots/neumorphic/serve.mjs --port 5504 --data <demoDir> [--root <checkout>] [--cache <dir>]
 //
-// --root defaults to the current directory. Provider keys, cloud credentials and
-// WARDROBE_* overrides are removed from the child's environment, so nothing can
-// call an AI provider or a cloud backup even if the shell has them set; the
+// --root defaults to the current directory. Provider keys and WARDROBE_*
+// overrides are removed from the child's environment, so nothing can call an AI
+// provider even if the shell has them set; the
 // checkout's `.env` is still read by the repo config (the bench worktrees have none).
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -24,7 +24,7 @@ const cache = path.resolve(opt("cache", path.join(tmpdir(), `wardrobe-bench-cach
 mkdirSync(cache, { recursive: true });
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
-  !/(_API_KEY(_TEST|_PROD)?|^AI_PROVIDER|^GOOGLE_DRIVE_|^CLOUDFLARE_R2_|^WARDROBE_|^OPENAI_|^GEMINI_|^OPENROUTER_|^MINIMAX_)/.test(name)));
+  !/(_API_KEY(_TEST|_PROD)?|^AI_PROVIDER|^WARDROBE_|^OPENAI_|^GEMINI_|^OPENROUTER_|^MINIMAX_)/.test(name)));
 Object.assign(env, {
   WARDROBE_DATA_DIR: path.resolve(data),
   WARDROBE_CACHE_DIR: cache,

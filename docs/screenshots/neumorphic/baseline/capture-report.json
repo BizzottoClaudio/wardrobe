@@ -325,30 +325,6 @@
       ]
     },
     {
-      "file": "desktop-settings-cloud-backup-drive",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
-      "file": "desktop-settings-cloud-backup-drive-connected",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
-      "file": "desktop-settings-cloud-backup-r2",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
-      "file": "desktop-settings-cloud-backup-r2-configured",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
       "file": "desktop-settings-local-backup",
       "area": "backup",
       "ok": true,
@@ -718,34 +694,6 @@
         "reloaded after a missing Declutter hot card",
         "reloaded after a missing Declutter hot card"
       ]
-    },
-    {
-      "file": "phone-settings-cloud-backup-drive",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
-      "file": "phone-settings-cloud-backup-drive-connected",
-      "area": "backup",
-      "ok": true,
-      "skin": null
-    },
-    {
-      "file": "phone-settings-cloud-backup-r2",
-      "area": "backup",
-      "ok": true,
-      "skin": null,
-      "log": [
-        "reloaded after a missing Declutter hot card",
-        "reloaded after a missing Declutter hot card"
-      ]
-    },
-    {
-      "file": "phone-settings-cloud-backup-r2-configured",
-      "area": "backup",
-      "ok": true,
-      "skin": null
     },
     {
       "file": "phone-settings-local-backup",

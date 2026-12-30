@@ -1,6 +1,6 @@
 # Via il cloud, export e import locali
 
-Piano del 2026-12-30, scritto su `main` a `5427f5f`. Sostituisce il piano "Via il cloud, backup completo in una cartella sul Desktop" del 29 dicembre. Rivisto in due giri da un agente avversario (Opus 5.6, effort high); le obiezioni accolte sono già nel testo. Stato: **approvato il 2026-12-30**, con i default delle domande in fondo; in lavorazione su `feat/local-export-import`.
+Piano del 2026-12-30, scritto su `main` a `5427f5f`. Sostituisce il piano "Via il cloud, backup completo in una cartella sul Desktop" del 29 dicembre. Rivisto in due giri da un agente avversario (Opus 5.6, effort high); le obiezioni accolte sono già nel testo. Stato: **approvato il 2026-12-30**, con i default delle domande in fondo; **realizzato** (F1–F7) su `feat/local-export-import`.
 
 ## Richiesta
 

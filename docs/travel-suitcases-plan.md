@@ -24,7 +24,7 @@ What the user gets out of it:
 | Shared piece picker | `src/components/PiecePicker.jsx`, `shared/piece-selection.mjs` | Full-screen, search + category + tag chips. `minPieces` defaults to 1; unknown items are dropped from the starting selection; errors live in the caller's `footer`; no side panel without `renderPreview`/`footer`. Tracks a `variantId` per piece. |
 | Pieces in the client | `src/App.jsx` l. 235-236, 304-305 | `items` = active pieces; `retiredItems` = status `sell`, `donate`, `archived` (`ITEM_STATUSES`, `scripts/import-job-api.mjs` l. 33). |
 | Closest API analogue | `scripts/cheat-sheets-api.mjs` | Vite middleware plugin, serialized mutation queue, `atomicJson`, `createArchiveRequestHandler` (per-request lease + recovery). |
-| Archive boundary | `scripts/archive-store.mjs` `ARCHIVE_CATALOGS`, shape validator (~l. 588), `isAllowedArchivePath`, `buildArchiveInventory` (l. 117) | Local backup, R2, Google Drive and `import-data` all go through this list. |
+| Archive boundary | `scripts/archive-store.mjs` `ARCHIVE_CATALOGS`, shape validator (~l. 588), `isAllowedArchivePath`, `buildArchiveInventory` (l. 117) | The local backup and `import-data` go through this list. |
 | Archive maintenance | `scripts/archive-coordinator.mjs` l. 390-395 | `503 { error: { code: "archive_maintenance", retryable: true } }`. |
 | Desktop import guard | `desktop/src-tauri/src/storage.rs` `USER_CATALOGS` (l. 135) | Decides whether importing existing data asks before replacing. |
 | Deleted pieces | `DELETE /api/wardrobe/items/:id` (`scripts/variant-api.mjs`) | Removes the record; other catalogs keep dangling ids. Outfits: notice in the picker, "will be removed when you save" (`src/outfits.jsx` l. 203-206). |
@@ -98,13 +98,13 @@ The list returns full records (worst case 200 × 1000 small objects) so cards ca
 
 - `ARCHIVE_CATALOGS` gets `"suitcases.json"`; the validator gets a `suitcases.json` branch: array of records, `id` valid id, `title` string ≤120, `createdAt`/`updatedAt` strings, `pieces` array ≤1000 of `{ itemId: valid id, packed: boolean }` with unique `itemId`s, no other keys.
 - `desktop/src-tauri/src/storage.rs` `USER_CATALOGS` gets it (array type `[&str; 4]` → `[&str; 5]`). It changes nothing today, since the guard already stops on a non-empty `library.json`, but keeps the list complete.
-- Everything that iterates `ARCHIVE_CATALOGS` (Local backup export/import, R2 sync/restore/export, Google Drive sync/restore, `import-data`, `isSemanticallyEmpty`, which already treats `[]` as empty) picks it up with no further code.
-- After any restore (local, R2, Drive) the Travel view remounts through the existing archive key, and its `sessionStorage` suitcase id is dropped with the generation change.
+- Everything that iterates `ARCHIVE_CATALOGS` (Local backup export/import, `import-data`, `isSemanticallyEmpty`, which already treats `[]` as empty) picks it up with no further code.
+- After any restore the Travel view remounts through the existing archive key, and its `sessionStorage` suitcase id is dropped with the generation change.
 
 ### Compatibility with older builds
 
-- An older build **refuses** a local `.zip` or an R2 manifest that contains `suitcases.json` ("outside the archive allowlist", shown as an invalid backup). Safe, but the message is not explicit.
-- An older build working on a data folder that **already holds** `suitcases.json` **silently drops it**: its inventory lists only the catalogs it knows, so its own local backups, its R2/Drive snapshots and its `import-data` (which the desktop app's **Import existing data…** runs) do not carry suitcases.
+- An older build **refuses** a local `.zip` that contains `suitcases.json` ("outside the archive allowlist", shown as an invalid backup). Safe, but the message is not explicit.
+- An older build working on a data folder that **already holds** `suitcases.json` **silently drops it**: its inventory lists only the catalogs it knows, so its own local backups and its `import-data` (which the desktop app's **Import existing data…** runs) do not carry suitcases.
 - Mitigations: the file exists only for users who created a suitcase; the desktop app ships in the same release as the web feature; the release note says "suitcases are kept only by this version and newer; do not back up or import this data folder with an older build".
 
 ## UI
@@ -145,7 +145,7 @@ Built on `ui/` components, Travel inherits both skins' rules for them. Remaining
 ## Implementation phases
 
 1. **Backend + archive**: `suitcases-api.mjs`, allowlist and validator, `USER_CATALOGS`.
-   Tests: `test/suitcases-api.test.mjs` (CRUD, title rules, diff semantics and no-ops, toggle idempotence and its minimal response, deleted and retired items, limits, ticks racing a diff, maintenance `503`, file created on first write only); validator cases; local backup and R2 round-trip with a suitcase (fixtures that test it add the file, the others do not); `storage.rs` unit test.
+   Tests: `test/suitcases-api.test.mjs` (CRUD, title rules, diff semantics and no-ops, toggle idempotence and its minimal response, deleted and retired items, limits, ticks racing a diff, maintenance `503`, file created on first write only); validator cases; local backup round-trip with a suitcase (fixtures that test it add the file, the others do not); `storage.rs` unit test.
 2. **UI**: tab wiring, four-column nav, list, suitcase view, picker prop, client API and per-suitcase queue, `sessionStorage` + history entry, refresh on focus. Manual check at desktop and phone widths, both skins.
 3. **Docs and release**: README feature list, AGENTS.md (catalog and API in one line), release note on compatibility, desktop build in the same release.
 
@@ -157,7 +157,7 @@ Built on `ui/` components, Travel inherits both skins' rules for them. Remaining
 - Tick on the phone while the desktop picker is open, then add 2 pieces on desktop: both the tick and the additions survive.
 - Mark a packed piece "donate": it stays, ticked, with its badge. Delete another piece: the notice appears, the counts exclude it, saving the picker removes it.
 - Without any AI key configured, a suitcase can be created and used.
-- Local backup export → import into an empty data folder: suitcases and ticks identical. Same for an R2 restore.
+- Local backup export → import into an empty data folder: suitcases and ticks identical.
 - An archive with no suitcases produces no `suitcases.json`.
 - Outfits and cheat sheets pickers unchanged.
 
