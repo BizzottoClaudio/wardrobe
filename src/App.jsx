@@ -194,18 +194,19 @@ export function App() {
       .catch(() => {});
   }, []);
 
+  // Opened by the page, not by a click: no later click may cancel these.
   useEffect(() => {
     if (!aiSetup || loading) return;
     // A provider switch reloads the page mid-Settings; bring Settings back so
     // the switch can be confirmed where it was made. The picker clears the key.
     if (sessionStorage.getItem(PROVIDER_SWITCHED_KEY)) {
-      whenLoaded(SettingsPanel, () => setSettingsTab("ai"));
+      SettingsPanel.preload().then(() => setSettingsTab("ai"), () => {});
       return;
     }
     if (aiSetup.ready) return;
     const resuming = sessionStorage.getItem(ONBOARDING_RESUME_KEY) === "1";
     const dismissed = browserState?.onboardingDismissed === true;
-    if (resuming || (!dismissed && items.length === 0)) whenLoaded(Onboarding, () => setShowOnboarding(true));
+    if (resuming || (!dismissed && items.length === 0)) Onboarding.preload().then(() => setShowOnboarding(true), () => {});
   }, [aiSetup, loading, items.length, browserState]);
 
   const setAiMode = useCallback(async (mode) => {
