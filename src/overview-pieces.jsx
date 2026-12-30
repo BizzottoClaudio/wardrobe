@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, MagnifyingGlass, Plus, SpinnerGap, X } from "@phosphor-icons/react";
 import { api } from "./api.js";
-import { GalleryItem } from "./item-editor.jsx";
+import { GalleryItem } from "./gallery-item.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { buildOverviewIndex, buildOverviewSections, commonOverviewTags, filterOverviewIndex, overviewSuggestions } from "../shared/overview-index.mjs";
 

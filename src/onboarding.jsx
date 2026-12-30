@@ -2,16 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CaretDown, CaretUp, Check, CheckCircle, Info, SpinnerGap, UploadSimple, WarningCircle, X } from "@phosphor-icons/react";
 import { api } from "./api.js";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
+import { DISMISS_KEY, RESUME_KEY, SWITCHED_KEY } from "./onboarding-keys.js";
 import "./onboarding.css";
 
 const CONFIG_API = "/api/import/config";
-export const DISMISS_KEY = "open-wardrobe-onboarding-dismissed-v1";
-export const RESUME_KEY = "open-wardrobe-onboarding-resume-v1";
-// Set to the provider being switched to. Switching rewrites .env, Vite restarts
-// and the page reloads under you, so App reopens Settings when it finds this and
-// the provider picker reads it back to confirm the switch landed.
-export const SWITCHED_KEY = "open-wardrobe-provider-switched-v1";
-
 const STEPS = ["welcome", "provider", "keys", "photos", "done"];
 // With WARDROBE_MANAGED_CONFIG on, the desktop app owns keys: no key step.
 const MANAGED_STEPS = ["welcome", "provider", "photos", "done"];
