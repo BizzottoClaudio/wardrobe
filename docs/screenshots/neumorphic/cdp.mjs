@@ -73,7 +73,9 @@ export async function launch({ chromePath = process.env.CHROME_PATH || DEFAULT_C
     "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync",
     "--disable-background-networking", "--disable-component-update", "--disable-default-apps",
     "--hide-scrollbars", "--mute-audio", "--force-color-profile=srgb", "--font-render-hinting=none",
-    "--disable-features=Translate,MediaRouter,OptimizationHints",
+    // Several pages at once: the ones behind would be drawn once a second.
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+    "--disable-features=Translate,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion",
     ...args, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   open.set(profile, proc);
@@ -206,8 +208,10 @@ class Page {
   //   Request stage: handle({ url, method, postData }) -> { status, json } | { status, body, contentType } | null (continue)
   //   Response stage: handle({ url, method, status, json }) -> patched json | null (continue)
   // blockWrites: every non-GET /api/ request that no route answers is refused with 409.
-  async setRoutes(routes, { blockWrites = true, allowWrites = [] } = {}) {
-    this.routes = routes; this.blockWrites = blockWrites; this.allowWrites = allowWrites;
+  // images: a Map shared by many pages: each archive image is asked of the server once
+  // (the server reads them one at a time, and twenty pages would queue behind it).
+  async setRoutes(routes, { blockWrites = true, allowWrites = [], images = null } = {}) {
+    this.routes = routes; this.blockWrites = blockWrites; this.allowWrites = allowWrites; this.images = images;
     await this.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }, { urlPattern: "*/api/*", requestStage: "Response" }] });
   }
 
@@ -223,6 +227,12 @@ class Page {
       if (writing && this.blockWrites && !this.allowWrites.some((re) => re.test(request.url))) {
         this.blocked.push(`${request.method} ${new URL(request.url).pathname}`);
         return this.fulfill(requestId, { status: 409, json: { error: "Blocked by the neumorphic test bench (read-only capture)", code: "capture_read_only" } });
+      }
+      if (this.images && request.method === "GET" && /\/api\/([\w-]+\/)?(library|assets)\//.test(request.url)) {
+        if (!this.images.has(request.url)) this.images.set(request.url, fetch(request.url).then(async (r) => (r.ok ? { contentType: r.headers.get("content-type"), body: Buffer.from(await r.arrayBuffer()) } : null)).catch(() => null));
+        const image = await this.images.get(request.url);
+        if (image) return this.fulfill(requestId, image);
+        this.images.delete(request.url);
       }
       return this.send("Fetch.continueRequest", { requestId });
     }
