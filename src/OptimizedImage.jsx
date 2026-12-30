@@ -4,6 +4,14 @@ import { archiveImageSource } from "./archive-image-source.js";
 
 export { archiveImageSource } from "./archive-image-source.js";
 
+// PROTOTYPE (not to be merged): thumbnails for the small boxes of known size.
+const WIDTHS = [96, 144, 216, 320, 480, 720, 1080];
+const thumbnails = (src, sizes) => (/^\/api\/import\/library\/[^?]+\?/.test(src || "") && !sizes.includes("100vw") ? {
+  srcSet: `${WIDTHS.map((w) => `${src}&w=${w} ${w}w`).join(", ")}, ${src} 1254w`,
+  // Chrome picks with the geometric mean of two candidates: ask for a little more.
+  sizes: sizes.split(/,\s*/).map((part) => part.replace(/^(\([^)]*\) )?(.*)$/, "$1calc(($2) * 1.23)")).join(", "),
+} : { sizes });
+
 export const OptimizedImage = forwardRef(function OptimizedImage({
   src,
   alt = "",
@@ -38,7 +46,7 @@ export const OptimizedImage = forwardRef(function OptimizedImage({
       ref={markIfCached}
       src={generationSource}
       alt={alt}
-      sizes={sizes}
+      {...thumbnails(generationSource, sizes)}
       loading={loading || (priority ? "eager" : "lazy")}
       decoding={decoding || "async"}
       data-loaded={loaded || undefined}

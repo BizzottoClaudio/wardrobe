@@ -275,6 +275,25 @@ export async function startServer(options = {}) {
     });
   });
 
+  // PROTOTYPE (not to be merged): thumbnails kept in memory, measured for the report.
+  const thumbs = new Map();
+  app.use(async (req, res, next) => {
+    const url = new URL(req.url, "http://localhost"), w = Number(url.searchParams.get("w"));
+    const name = /^\/api\/import\/library\/([\w.-]+)$/.exec(url.pathname)?.[1];
+    if (!name || ![96, 144, 216, 320, 480, 720, 1080].includes(w)) return next();
+    const key = `${name}:${w}`;
+    if (!thumbs.has(key)) thumbs.set(key, (async () => {
+      const { default: sharp } = await import("sharp");
+      const image = sharp(path.join(dataDir, "imported", name)).rotate();
+      if ((await image.metadata()).width <= w) return null;
+      return image.resize(w).webp({ nearLossless: true, quality: 60 }).toBuffer();
+    })().catch(() => null));
+    const body = await thumbs.get(key);
+    if (!body) return next();
+    res.setHeader("Content-Type", "image/webp"); res.setHeader("Cache-Control", "private, max-age=31536000, immutable"); res.setHeader("Content-Length", body.length);
+    res.end(body);
+  });
+
   for (const plugin of active) {
     const hook = hookFunction(plugin, "configResolved");
     if (hook) await hook.call(plugin, config);
@@ -291,7 +310,7 @@ export async function startServer(options = {}) {
   app.use(sirv(dist, {
     single: true,
     etag: true,
-    dev: false,
+    dev: false, brotli: true, gzip: true, setHeaders: (res, pathname) => { res.setHeader("Cache-Control", pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"); },
     // API and image routes never fall back to index.html.
     ignores: ["^/api(/|$)", "^/_ipx(/|$)"],
   }));
