@@ -6,10 +6,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ensureArchiveRecovered, withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory, validateArchive } from "../scripts/archive-store.mjs";
-import { readR2SyncState } from "../scripts/cloudflare-r2-sync.mjs";
 import { readLastImportResult } from "../scripts/local-backup-recovery.mjs";
-import { seedPopulated } from "./helpers/r2-archive-fixture.mjs";
-import { activateLocal, fakeS3, makeWorker, r2Env } from "./helpers/r2-sync-harness.mjs";
+import { seedPopulated } from "./helpers/archive-fixture.mjs";
 import { sentinelSettings, tempDir } from "./helpers/local-backup-fixture.mjs";
 import { contentMap, makeBackupZip } from "./helpers/local-backup-import-fixture.mjs";
 
@@ -37,29 +35,24 @@ async function keptBeside(root) {
   return (await readdir(root)).filter((name) => name.startsWith("data.before-import-"));
 }
 
-/** A local archive with the R2 sync on (a snapshot published to the fake S3). */
-async function localWithR2(t, fake) {
+async function localArchive(t) {
   const root = await tempDir(t, "wardrobe-local-import-crash-");
   const dataDir = path.join(root, "data");
   await seedPopulated(dataDir, { count: 2, tag: "local", generation: 5 });
-  const { worker, config } = makeWorker(t, { dataDir, fake });
-  await activateLocal(worker, config);
-  await worker.stop();
   return { root, dataDir };
 }
 
 test("a crash at swap boundaries is resolved by the default recovery, without any plugin: rollback or finalization, never a mixed archive", async (t) => {
-  const fake = await fakeS3(t);
   const settings = sentinelSettings();
   const backup = await makeBackupZip(t, { settings });
   const backupContent = await contentMap(backup.sourceDir);
   const childEnv = (local, crashAt) => ({
     DATA_DIR: local.dataDir, ROOT: local.root, ZIP: backup.zip, CRASH_AT: String(crashAt),
-    R2_ENV_JSON: JSON.stringify(r2Env(fake)), SETTINGS_GROUPS: "ai", PASSPHRASE: settings.passphrase,
+    SETTINGS_GROUPS: "ai", PASSPHRASE: settings.passphrase,
   });
 
   // Count the boundaries of one clean run first.
-  const probe = await localWithR2(t, fake);
+  const probe = await localArchive(t);
   const clean = await runChild(childEnv(probe, 1_000_000));
   assert.match(clean.output, /^complete \d+/, clean.output);
   const total = Number(clean.output.trim().split(" ").at(-1));
@@ -74,7 +67,7 @@ test("a crash at swap boundaries is resolved by the default recovery, without an
   const outcomes = { committed: 0, rolledBackWithJournal: 0 };
   const committedWithJournal = new Set();
   for (const crashAt of points) {
-    const local = await localWithR2(t, fake);
+    const local = await localArchive(t);
     const before = await buildArchiveInventory(local.dataDir);
     const generationBefore = JSON.parse(await readFile(path.join(local.dataDir, "archive-metadata.json"), "utf8")).archiveGeneration;
     const run = await runChild(childEnv(local, crashAt));
@@ -102,12 +95,6 @@ test("a crash at swap boundaries is resolved by the default recovery, without an
       assert.deepEqual(after, before, `crash ${crashAt}: rolled back byte for byte`);
       assert.deepEqual(kept, [], `crash ${crashAt}: nothing kept after a rollback`);
     }
-
-    // The R2 sync stays paused for the user's choice, whatever the outcome.
-    const state = await readR2SyncState(local.dataDir);
-    assert.equal(state.enabled, true, `crash ${crashAt}`);
-    assert.equal(state.paused, true, `crash ${crashAt}`);
-    assert.equal(state.pausedReason, "local_import", `crash ${crashAt}`);
 
     // The settings were never applied; the outcome says so.
     assert.equal(await exists(path.join(local.root, ".env")), false, `crash ${crashAt}: no .env`);

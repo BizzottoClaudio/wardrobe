@@ -12,6 +12,7 @@ import {
   createRawArchiveSnapshot,
   hashArchiveFile,
   isAllowedArchivePath,
+  isSemanticallyEmpty,
   validateArchive,
 } from "./archive-store.mjs";
 import { hasGoogleDrivePrivatePathComponent } from "./google-drive-private-path.mjs";
@@ -381,65 +382,7 @@ async function readJsonFile(client, id, maxBytes = 16 * 1024 * 1024) {
   catch (error) { throw new GoogleDriveSyncError("archive_invalid", "Remote archive metadata is invalid", { cause: error }); }
 }
 
-// Catalog emptiness is asynchronous because catalogs may be large even though media hashing is streamed.
-export async function isSemanticallyEmpty(inventory, directory) {
-  if (inventory.files.some((entry) => !ARCHIVE_CATALOGS.includes(entry.path))) return false;
-  for (const entry of inventory.files) {
-    let value;
-    try { value = JSON.parse(await readFile(path.join(directory, ...entry.path.split("/")), "utf8")); }
-    catch { return false; }
-    if (entry.path === "archive-metadata.json") {
-      if (!value || typeof value !== "object" || Array.isArray(value)
-          || !["schemaVersion", "archiveGeneration", "referenceSources"].every((key) => Object.hasOwn(value, key))
-          || Object.keys(value).some((key) => !["schemaVersion", "archiveGeneration", "referenceSources"].includes(key))
-          || value.schemaVersion !== ARCHIVE_SCHEMA_VERSION || !Number.isSafeInteger(value.archiveGeneration) || value.archiveGeneration < 1
-          || !value.referenceSources || typeof value.referenceSources !== "object" || Array.isArray(value.referenceSources)
-          || Object.keys(value.referenceSources).length > 0) return false;
-      continue;
-    }
-    if (entry.path === "ai-mode.json") {
-      if (!value || typeof value !== "object" || Array.isArray(value) || value.mode !== "prod"
-          || Object.keys(value).some((key) => key !== "mode")) return false;
-      continue;
-    }
-    if (entry.path === "preferences.json") {
-      if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 1 || !Array.isArray(value.signals)) return false;
-      if (value.signals.length) return false;
-      continue;
-    }
-    if (entry.path === "browser-state.json") {
-      const defaults = {
-        declutterKeptIds: [], dismissedNudges: [], modelTier: "standard",
-        onboardingDismissed: false, wornToday: { day: "", ids: [] },
-      };
-      const userState = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-      if (userState.version !== 1 || !Number.isSafeInteger(userState.archiveGeneration) || userState.archiveGeneration < 1
-          || !Number.isSafeInteger(userState.revision) || userState.revision < 0
-          || typeof userState.migrationSealed !== "boolean" || !Array.isArray(userState.migratedFields)
-          || !Array.isArray(userState.declutterKeptIds) || !Array.isArray(userState.dismissedNudges)
-          || typeof userState.modelTier !== "string" || typeof userState.onboardingDismissed !== "boolean"
-          || !userState.wornToday || typeof userState.wornToday !== "object" || Array.isArray(userState.wornToday)
-          || typeof userState.wornToday.day !== "string" || !Array.isArray(userState.wornToday.ids)
-          || JSON.stringify(userState.declutterKeptIds) !== "[]"
-          || JSON.stringify(userState.dismissedNudges) !== "[]"
-          || userState.modelTier !== defaults.modelTier
-          || userState.onboardingDismissed !== defaults.onboardingDismissed
-          || JSON.stringify(userState.wornToday) !== JSON.stringify(defaults.wornToday)) return false;
-      for (const key of ["itemEdits", "deletedIds"]) {
-        const legacy = userState[key];
-        if (legacy && (Array.isArray(legacy) ? legacy.length : Object.keys(legacy).length)) return false;
-      }
-      const known = new Set(["version", "archiveGeneration", "revision", "migrationSealed", "migratedFields", ...Object.keys(defaults), "itemEdits", "deletedIds"]);
-      if (Object.keys(userState).some((key) => !known.has(key))) return false;
-      if (userState.migratedFields.some((field) => !["itemEdits", "deletedIds", "colorProfile", "declutterKeptIds", "dismissedNudges", "modelTier", "onboardingDismissed", "wornToday"].includes(field))) return false;
-      continue;
-    }
-    if (Array.isArray(value) && value.length > 0) return false;
-    if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0) return false;
-    if (value !== null && !Array.isArray(value) && typeof value !== "object" && value !== "") return false;
-  }
-  return true;
-}
+export { isSemanticallyEmpty };
 
 async function readOptionalJson(directory, relative, fallback) {
   try { return JSON.parse(await readFile(path.join(directory, ...relative.split("/")), "utf8")); }

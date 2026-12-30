@@ -6,7 +6,7 @@ import test from "node:test";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { withArchiveMaintenance } from "../scripts/archive-coordinator.mjs";
 import { copyInventory, inventoryFingerprint, readSwapJournal, recoverArchiveSwap, runArchiveSwap, syncFile } from "../scripts/archive-transaction.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 
 const KIND = "test-provider";
 

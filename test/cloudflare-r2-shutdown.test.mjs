@@ -7,7 +7,7 @@ import { cloudflareR2ArchiveApi } from "../scripts/cloudflare-r2-archive-api.mjs
 import { cloudflareR2SettingsApi } from "../scripts/cloudflare-r2-settings-api.mjs";
 import { googleDriveApi } from "../scripts/google-drive-api.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedArchive, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedArchive, tempDir } from "./helpers/archive-fixture.mjs";
 import { fakeS3, r2Env } from "./helpers/r2-sync-harness.mjs";
 
 // The desktop sidecar is scripts/server.mjs: this is its shutdown contract

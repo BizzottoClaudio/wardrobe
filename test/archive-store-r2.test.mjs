@@ -5,7 +5,7 @@ import test from "node:test";
 import { buildArchiveInventory, createFileHashCache, hashArchiveFile, validateArchive, validateArchiveSnapshot } from "../scripts/archive-store.mjs";
 import { importDataFolder } from "../scripts/data-import.mjs";
 import { readInstallationId } from "../scripts/cloudflare-r2-installation.mjs";
-import { seedArchive, seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedArchive, seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 
 function countingHash() {
   const reads = [];

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { ArchiveMaintenanceError, ensureArchiveRecovered, onArchiveWritten, registerArchiveRecovery, setArchiveRecovery, withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
-import { seedArchive, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedArchive, tempDir } from "./helpers/archive-fixture.mjs";
 
 test("registered recoveries run in order, one at a time, before the first writer", async (t) => {
   const root = await tempDir(t);

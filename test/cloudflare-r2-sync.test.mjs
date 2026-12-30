@@ -6,7 +6,7 @@ import test from "node:test";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { headKey, manifestKey, objectKey } from "../scripts/cloudflare-r2-layout.mjs";
 import { readR2SyncState } from "../scripts/cloudflare-r2-sync.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 import { activateLocal, fakeS3, makeWorker, manualClock } from "./helpers/r2-sync-harness.mjs";
 
 const PREFIX = "wardrobe/";

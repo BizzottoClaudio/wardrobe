@@ -4,7 +4,7 @@ import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { headKey, manifestKey, objectKey } from "../scripts/cloudflare-r2-layout.mjs";
-import { seedArchive, seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedArchive, seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 import { activateLocal, fakeS3, makeWorker } from "./helpers/r2-sync-harness.mjs";
 
 const PREFIX = "wardrobe/";

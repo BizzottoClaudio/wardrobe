@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { ARCHIVE_SCHEMA_VERSION, isAllowedArchivePath } from "./archive-store.mjs";
+import { ARCHIVE_SCHEMA_VERSION, contentFingerprint, CONTROL_CATALOGS, isAllowedArchivePath } from "./archive-store.mjs";
 import { safeArchivePath } from "../shared/portable-assets.mjs";
 
 /**
@@ -24,7 +24,7 @@ export const MAX_HEAD_BYTES = 64 * 1024;
 export const MAX_MARKER_BYTES = 4 * 1024;
 export const MAX_MANIFEST_FILES = 50_000;
 /** Control catalogs whose generation fields change on every restore. */
-export const CONTROL_CATALOGS = Object.freeze(["archive-metadata.json", "browser-state.json"]);
+export { contentFingerprint, CONTROL_CATALOGS };
 
 const SHA256 = /^[a-f0-9]{64}$/;
 const SNAPSHOT_ID = /^\d{8}T\d{6}\d{3}Z-[a-z0-9]{8}$/;
@@ -186,18 +186,6 @@ export function manifestFromInventory(inventory) {
 /** The archive inventory shape of a manifest. */
 export function inventoryFromManifest(manifest) {
   return { version: manifest.archiveSchemaVersion, files: manifest.files.map(({ path, size, sha256 }) => ({ path, size, sha256 })) };
-}
-
-/**
- * The content identity of an archive: every file except the generation
- * control catalogs, which a restore rewrites. Same semantics as Drive's
- * `contentFingerprint`, so "restore then compare" is `equivalent`.
- */
-export function contentFingerprint(manifestOrInventory) {
-  const files = manifestOrInventory.files
-    .filter((file) => !CONTROL_CATALOGS.includes(file.path))
-    .map(({ path, size, sha256 }) => ({ path, size, sha256 }));
-  return sha256Hex(JSON.stringify(files));
 }
 
 /** The byte fingerprint of a whole inventory/manifest file list (same as `inventoryFingerprint`). */

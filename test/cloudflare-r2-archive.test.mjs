@@ -9,7 +9,7 @@ import { runR2ExportCli } from "../scripts/cloudflare-r2-export.mjs";
 import { headKey, manifestKey, markerKey } from "../scripts/cloudflare-r2-layout.mjs";
 import { readR2SyncState } from "../scripts/cloudflare-r2-sync.mjs";
 import { importDataFolder } from "../scripts/data-import.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 import { activateLocal, fakeS3, makeWorker, manualClock, r2Env, testClientFactory } from "./helpers/r2-sync-harness.mjs";
 
 const PREFIX = "wardrobe/";

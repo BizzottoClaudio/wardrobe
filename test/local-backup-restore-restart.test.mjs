@@ -12,8 +12,7 @@ import { createServer as createViteServer, loadConfigFromFile } from "vite";
 import { ensureArchiveRecovered } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedPopulated } from "./helpers/r2-archive-fixture.mjs";
-import { manualClock } from "./helpers/r2-sync-harness.mjs";
+import { manualClock, seedPopulated } from "./helpers/archive-fixture.mjs";
 import { tempDir } from "./helpers/local-backup-fixture.mjs";
 import { contentMap, importFolder, makeBackupZip, makeManager, uploadReady, waitStage } from "./helpers/local-backup-import-fixture.mjs";
 

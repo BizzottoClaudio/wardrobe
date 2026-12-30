@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 /** A temporary directory removed after the test. */
-export async function tempDir(t, prefix = "wardrobe-r2-test-") {
+export async function tempDir(t, prefix = "wardrobe-archive-test-") {
   const directory = await mkdtemp(path.join(os.tmpdir(), prefix));
   t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   return directory;
@@ -64,4 +64,12 @@ export async function seedPopulated(directory, { count = 2, tag = "a", generatio
   }
   await seedArchive(directory, { items, images, generation, decoys });
   return { items, images };
+}
+
+/** A clock that only moves with `advance(ms)`. */
+export function manualClock(start = Date.parse("2026-12-02T10:00:00.000Z")) {
+  let current = start;
+  const now = () => current;
+  now.advance = (ms) => { current += ms; };
+  return now;
 }

@@ -8,12 +8,11 @@ import { groupOfKey } from "../shared/portable-settings.mjs";
 import {
   ArchiveMaintenanceError, archiveMaintenanceStatus, ensureArchiveRecovered, processAlive, withArchiveMaintenance,
 } from "./archive-coordinator.mjs";
-import { buildArchiveInventory, validateArchive } from "./archive-store.mjs";
+import { buildArchiveInventory, contentFingerprint, isSemanticallyEmpty, validateArchive } from "./archive-store.mjs";
 import { inventoryFingerprint, runArchiveSwap, syncDirectory } from "./archive-transaction.mjs";
-import { contentFingerprint } from "./cloudflare-r2-layout.mjs";
 import { readRestoreIntent } from "./cloudflare-r2-recovery.mjs";
 import { renameRetryingRaw, renameWithRetry } from "./fs-durability.mjs";
-import { isSemanticallyEmpty, readGoogleDriveSyncMode } from "./google-drive-sync.mjs";
+import { readGoogleDriveSyncMode } from "./google-drive-sync.mjs";
 import { toLocalBackupError } from "./local-backup-export.mjs";
 import { LocalBackupError, MANIFEST_ENTRY, MAX_BACKUP_BYTES, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
 import {

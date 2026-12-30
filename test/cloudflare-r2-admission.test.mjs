@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { isR2ArchiveRoute, withArchiveMaintenance } from "../scripts/archive-coordinator.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedArchive, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedArchive, tempDir } from "./helpers/archive-fixture.mjs";
 
 function cleanEnv(extra = {}) {
   const env = { ...process.env };

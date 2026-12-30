@@ -8,7 +8,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { onArchiveWritten, withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory, validateArchive } from "../scripts/archive-store.mjs";
-import { hasGoogleDrivePrivatePathComponent, hasPrivateControlPathComponent } from "../scripts/google-drive-private-path.mjs";
+import { hasGoogleDrivePrivatePathComponent } from "../scripts/google-drive-private-path.mjs";
+import { hasPrivateControlPathComponent } from "../scripts/private-file-guard.mjs";
 import {
   captureExport, cleanStaleExports, collectPortableSettings, exportBackupToFile, runExportDataCli, streamExport,
 } from "../scripts/local-backup-export.mjs";

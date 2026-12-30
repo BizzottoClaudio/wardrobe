@@ -15,7 +15,7 @@ import {
   freePreviousArchiveName, importTimestamp, keepPreviousArchive, normalizeImportResult, readLastImportResult, recoverLocalBackupImport,
 } from "../scripts/local-backup-recovery.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedPopulated } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated } from "./helpers/archive-fixture.mjs";
 import { activateLocal, fakeS3, makeWorker, manualClock } from "./helpers/r2-sync-harness.mjs";
 import { sentinelSettings, tempDir } from "./helpers/local-backup-fixture.mjs";
 import { contentMap, importFolder, makeBackupZip, makeManager, upload, uploadReady, waitStage } from "./helpers/local-backup-import-fixture.mjs";

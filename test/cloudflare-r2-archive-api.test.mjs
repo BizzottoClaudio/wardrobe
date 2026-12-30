@@ -7,7 +7,7 @@ import test from "node:test";
 import { googleDriveApi } from "../scripts/google-drive-api.mjs";
 import { headKey } from "../scripts/cloudflare-r2-layout.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 import { fakeS3, r2Env, TEST_ACCESS_KEY, TEST_SECRET } from "./helpers/r2-sync-harness.mjs";
 
 function cleanEnv(extra = {}) {

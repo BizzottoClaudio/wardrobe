@@ -1,3 +1,4 @@
+import { manualClock } from "./archive-fixture.mjs";
 import { createR2Client } from "../../scripts/cloudflare-r2-client.mjs";
 import { createR2SyncWorker } from "../../scripts/cloudflare-r2-sync.mjs";
 import { r2Fingerprints } from "../../scripts/cloudflare-r2-verify.mjs";
@@ -32,12 +33,7 @@ export async function fakeS3(t, options = {}) {
 }
 
 /** A clock tests move by hand. */
-export function manualClock(start = Date.parse("2026-12-02T10:00:00.000Z")) {
-  let current = start;
-  const now = () => current;
-  now.advance = (ms) => { current += ms; };
-  return now;
-}
+export { manualClock };
 
 export function makeWorker(t, { dataDir, fake, config = r2Config(fake), now = manualClock(), limits = {}, intervals = {}, hostname = "Test-PC", log = () => {} }) {
   const worker = createR2SyncWorker({

@@ -1088,7 +1088,7 @@ describe("Vite private-file guard", () => {
       root,
       plugins: [googleDriveApi({ env: { WARDROBE_DATA_DIR: "data" } })],
       build: { outDir: "dist-stale-root-alias", emptyOutDir: true },
-    }), /private state .*publicDir/);
+    }), /private state .*publicDir/i);
     await assert.rejects(readFile(path.join(root, "dist-stale-root-alias", "old-root-connection.json")), { code: "ENOENT" });
     await rm(path.join(publicDir, "old-root-connection.json"), { force: true });
 
@@ -1098,7 +1098,7 @@ describe("Vite private-file guard", () => {
       root,
       plugins: [googleDriveApi({ env: { WARDROBE_DATA_DIR: "data" } })],
       build: { outDir: "dist-stale-external-alias", emptyOutDir: true },
-    }), /private state .*publicDir/);
+    }), /private state .*publicDir/i);
     await assert.rejects(readFile(path.join(root, "dist-stale-external-alias", "old-external-connection.json")), { code: "ENOENT" });
     await rm(path.join(publicDir, "old-external-connection.json"), { force: true });
 
@@ -1111,7 +1111,7 @@ describe("Vite private-file guard", () => {
       root,
       plugins: [googleDriveApi({ env: { WARDROBE_DATA_DIR: "data" } })],
       build: { outDir: "dist", emptyOutDir: true },
-    }), /private state .*publicDir/);
+    }), /private state .*publicDir/i);
 
     await rm(path.join(externalDirectory, "nested-private"), { force: true });
     await symlink(path.join(root, "public", "outer-assets"), path.join(externalDirectory, "cycle"));

@@ -3,7 +3,7 @@ import { chmod, lstat, mkdir, open, readFile, realpath, unlink } from "node:fs/p
 import path from "node:path";
 import { renameWithRetry } from "./fs-durability.mjs";
 import { createBoundedDriveClient } from "./google-drive-client.mjs";
-import { hasPrivateControlPathComponent as hasGoogleDrivePrivatePathComponent } from "./google-drive-private-path.mjs";
+import { hasPrivateControlPathComponent as hasGoogleDrivePrivatePathComponent } from "./private-file-guard.mjs";
 
 const GOOGLE_AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";

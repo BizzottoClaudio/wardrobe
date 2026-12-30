@@ -11,7 +11,7 @@ import {
 } from "../shared/cloudflare-r2-config.mjs";
 import { archiveMaintenanceStatus, createArchiveRequestHandler } from "./archive-coordinator.mjs";
 import { readEnvFile, updateEnvFile } from "./env-file.mjs";
-import { createPrivateFileGuard } from "./google-drive-api.mjs";
+import { createPrivateFileGuard } from "./private-file-guard.mjs";
 import { clearR2Verification, createR2Verifier, R2_PRIVATE_DIRECTORY, r2SafeError } from "./cloudflare-r2-verify.mjs";
 import { isManagedConfig } from "./runtime-config.mjs";
 import { isSameOriginRequest } from "./same-origin.mjs";

@@ -9,7 +9,7 @@ import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { createR2ArchiveManager } from "../scripts/cloudflare-r2-archive.mjs";
 import { readRestoreIntent } from "../scripts/cloudflare-r2-recovery.mjs";
 import { readR2SyncState } from "../scripts/cloudflare-r2-sync.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 import { fakeS3, makeWorker, r2Env, testClientFactory } from "./helpers/r2-sync-harness.mjs";
 
 const CHILD = fileURLToPath(new URL("./helpers/r2-restore-child.mjs", import.meta.url));

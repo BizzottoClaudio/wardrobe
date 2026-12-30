@@ -3,7 +3,7 @@ import { archiveMaintenanceStatus, registerArchiveRecovery } from "./archive-coo
 import { buildArchiveInventory } from "./archive-store.mjs";
 import { readAppVersion } from "./app-version.mjs";
 import { cleanStaleImportStagings } from "./data-import.mjs";
-import { createPrivateFileGuard } from "./google-drive-api.mjs";
+import { createPrivateFileGuard } from "./private-file-guard.mjs";
 import { captureExport, collectPortableSettings, LOCAL_BACKUP_DIR, streamExport, toLocalBackupError } from "./local-backup-export.mjs";
 import { backupFileName, LocalBackupError, localBackupSafeError, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
 import { recoverLocalBackupImport } from "./local-backup-recovery.mjs";
