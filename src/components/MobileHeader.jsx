@@ -5,7 +5,7 @@ const clamp01 = (value) => Math.max(0, Math.min(1, value));
 
 /**
  * `refs` lets a caller own the two refs and run this hook in a component that
- * remounts with the nodes (App does, under its `key={archiveGeneration}`), so
+ * remounts with the nodes (App does, under its `key={archiveKey}`), so
  * the effect never keeps painting nodes that were replaced.
  */
 export function useMobileHeaderScroll(title, refs = {}) {

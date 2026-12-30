@@ -20,7 +20,7 @@ function readSidebarOpen() {
  * none and BottomNav navigates, D1), the content column, and the surfaces that
  * outlive an archive change.
  *
- * App puts `key={archiveGeneration}` on the root it passes as `children`, so
+ * App puts `key={archiveKey}` on the root it passes as `children`, so
  * only that subtree remounts when the archive changes. Everything here sits
  * outside it: the sidebar provider (its open/collapsed state), the sidebar,
  * and `overlays` (Settings, which owns the local backup controller).
