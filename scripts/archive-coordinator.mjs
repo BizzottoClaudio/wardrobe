@@ -487,6 +487,9 @@ export async function withArchiveMaintenance(dataDir, task, { recovery = false, 
   } finally { await releaseGate(); }
   try {
     const started = Date.now();
+    // A request of this process that ends right now may still arm its linger
+    // timer: the loop then waits for it, LEASE_LINGER_MS at most. Only a caller
+    // with a waitMs below that can be refused for it, and may simply retry.
     await closeIdleLease(root)?.catch(() => {});
     while (true) {
       const names = await readdir(paths.leases);
