@@ -2,7 +2,8 @@
 /**
  * Installs the server's native packages for one target into
  * src-tauri/resources/server/node_modules, then removes what that target
- * never loads (other platforms' onnxruntime binaries, onnxruntime-web) and,
+ * never loads (other platforms' onnxruntime binaries, the GPU runtime,
+ * onnxruntime-web) and,
  * for Windows, copies the Visual C++ runtime next to the modules that import
  * it (msvc-runtime.mjs).
  *

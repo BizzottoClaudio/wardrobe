@@ -78,7 +78,7 @@ test("the server package.json pins the root lockfile versions", () => {
   assert.ok(ESBUILD_EXTERNALS.includes("@img/*"));
 });
 
-test("pruning keeps only the target's onnxruntime binaries", async () => {
+test("pruning keeps only the target's onnxruntime binaries, without the GPU runtime", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "wardrobe-prune-"));
   try {
     const napi = path.join(dir, "onnxruntime-node", "bin", "napi-v6");
@@ -86,12 +86,16 @@ test("pruning keeps only the target's onnxruntime binaries", async () => {
       await mkdir(path.join(napi, ...folder.split("/")), { recursive: true });
       await writeFile(path.join(napi, ...folder.split("/"), "onnxruntime_binding.node"), "x");
     }
+    const gpu = ["DirectML.dll", "dxcompiler.dll", "dxil.dll"];
+    for (const file of [...gpu, "onnxruntime.dll"]) await writeFile(path.join(napi, "win32", "x64", file), "x");
     await mkdir(path.join(dir, "onnxruntime-web", "dist"), { recursive: true });
     await mkdir(path.join(dir, ".bin"), { recursive: true });
     await mkdir(path.join(dir, "sharp"), { recursive: true });
     const removed = await pruneNativeModules(dir, "x86_64-pc-windows-msvc");
     assert.deepEqual(await readdir(napi), ["win32"]);
     assert.deepEqual(await readdir(path.join(napi, "win32")), ["x64"]);
+    assert.deepEqual((await readdir(path.join(napi, "win32", "x64"))).sort(), ["onnxruntime.dll", "onnxruntime_binding.node"]);
+    for (const file of gpu) assert.ok(removed.includes(`onnxruntime-node/bin/napi-v6/win32/x64/${file}`), file);
     assert.ok(removed.includes("onnxruntime-web"));
     assert.ok(removed.includes("onnxruntime-node/bin/napi-v6/linux"));
     assert.deepEqual((await readdir(dir)).sort(), ["onnxruntime-node", "sharp"]);
@@ -256,7 +260,8 @@ test("the CommonJS bundle starts with --root and reports the defined version", {
     assert.equal(path.resolve(health.cacheDir), path.join(work, "cache"));
     // Nothing was written next to the bundle (the install root stays read-only).
     const written = (await readdir(outDir)).sort();
-    assert.ok(written.includes("server.cjs") && written.includes("server.cjs.map"), written.join(", "));
+    assert.ok(written.includes("server.cjs"), written.join(", "));
+    assert.ok(!written.includes("server.cjs.map"), "nothing reads a source map in the app");
     assert.deepEqual(written.filter((name) => !name.startsWith("server.cjs")), []);
   } finally {
     await rm(outDir, { recursive: true, force: true });

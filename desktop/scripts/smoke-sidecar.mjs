@@ -11,7 +11,10 @@
  * bundle.
  *
  * 1. Loads the native modules with the packaged Node from resources/server
- *    (sharp, onnxruntime-node, @huggingface/transformers, ipx). For Windows
+ *    (sharp, onnxruntime-node, @huggingface/transformers, ipx), runs a small
+ *    ONNX model on the CPU and encodes the image formats the server writes:
+ *    prepare removes files from these packages, and a missing one can show up
+ *    only when it is used. For Windows
  *    it first checks that every Visual C++ runtime DLL they import sits next
  *    to them: the build machine has the redistributable, a user's PC may not.
  * 2. Starts binaries/node-<triple> resources/server/server.cjs exactly like the
@@ -69,6 +72,25 @@ function runCapture(command, args, options) {
   });
 }
 
+/**
+ * The smallest useful ONNX model, y = sigmoid(x · x) for a 2×2 matrix, as
+ * protobuf bytes (field numbers from onnx.proto).
+ */
+function tinyOnnxModel() {
+  const varint = (n) => (n > 127 ? [(n & 127) | 128, ...varint(n >> 7)] : [n]);
+  const int = (field, n) => [...varint(field << 3), ...varint(n)];
+  const bytes = (field, value) => [...varint((field << 3) | 2), ...varint(value.length), ...value];
+  const text = (field, value) => bytes(field, [...Buffer.from(value)]);
+  const dim = bytes(1, int(1, 2));
+  const value = (name) => [...text(1, name), ...bytes(2, bytes(1, [...int(1, 1), ...bytes(2, [...dim, ...dim])]))];
+  const graph = [
+    ...bytes(1, [...text(1, "x"), ...text(1, "x"), ...text(2, "p"), ...text(4, "MatMul")]),
+    ...bytes(1, [...text(1, "p"), ...text(2, "y"), ...text(4, "Sigmoid")]),
+    ...text(2, "tiny"), ...bytes(11, value("x")), ...bytes(12, value("y")),
+  ];
+  return Buffer.from([...int(1, 8), ...bytes(7, graph), ...bytes(8, int(2, 13))]);
+}
+
 const NATIVE_CHECK = `
 const sharp = require("sharp");
 const ort = require("onnxruntime-node");
@@ -78,8 +100,21 @@ const ort = require("onnxruntime-node");
   const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#808080" } }).png().toBuffer();
   const meta = await sharp(png).metadata();
   if (meta.width !== 4) throw new Error("sharp round trip failed");
+  const cutout = sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 200, g: 20, b: 40, alpha: 0.5 } } });
+  const alphaPng = await cutout.clone().png().toBuffer();
+  for (const options of [{ quality: 82 }, { nearLossless: true, quality: 60 }]) {
+    const webp = await sharp(alphaPng).resize(32).webp(options).toBuffer();
+    const info = await sharp(webp).metadata();
+    if (info.format !== "webp" || info.width !== 32 || !info.hasAlpha) throw new Error("webp with alpha failed: " + JSON.stringify(options));
+  }
+  const p3 = await sharp(await cutout.clone().flatten().withIccProfile("p3").jpeg().toBuffer()).rotate().toColorspace("srgb").toBuffer({ resolveWithObject: true });
+  if (p3.info.format !== "jpeg") throw new Error("a jpeg with a colour profile failed");
   if (typeof ort.InferenceSession?.create !== "function") throw new Error("onnxruntime-node has no InferenceSession");
   if (!ort.listSupportedBackends?.().some((b) => b.name === "cpu")) throw new Error("onnxruntime-node has no cpu backend: " + JSON.stringify(ort.listSupportedBackends?.()));
+  const session = await ort.InferenceSession.create(Buffer.from("${tinyOnnxModel().toString("base64")}", "base64"), { executionProviders: ["cpu"] });
+  const { y } = await session.run({ x: new ort.Tensor("float32", Float32Array.of(0, 1, 1, 0), [2, 2]) });
+  // [[0,1],[1,0]] squared is the identity: sigmoid(1) on the diagonal, sigmoid(0) elsewhere.
+  if ([0.731, 0.5, 0.5, 0.731].some((expected, i) => Math.abs(y.data[i] - expected) > 0.001)) throw new Error("onnxruntime computed " + [...y.data]);
   if (typeof transformers.pipeline !== "function" || !transformers.env) throw new Error("@huggingface/transformers did not load");
   if (typeof ipx.createIPX !== "function") throw new Error("ipx did not load");
   process.stdout.write(JSON.stringify({ sharp: sharp.versions.sharp, vips: sharp.versions.vips, ort: ort.env?.versions?.node ?? "loaded", backends: ort.listSupportedBackends().map((b) => b.name) }) + "\\n");

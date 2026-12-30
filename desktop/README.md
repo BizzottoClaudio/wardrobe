@@ -62,13 +62,15 @@ ships without its server.
    (`--skip-web-build` reuses an existing `dist/`).
 2. `scripts/bundle-server.mjs`: esbuild bundles `scripts/server.mjs` and its imports
    into `src-tauri/resources/server/server.cjs` (CommonJS, `node24`,
-   `WARDROBE_VERSION` defined from the root `package.json`, external source map).
+   `WARDROBE_VERSION` defined from the root `package.json`).
    `sharp`, `@img/*`, `onnxruntime-node`, `@huggingface/transformers` and `ipx` stay external.
 3. `scripts/install-native.mjs`: writes `resources/server/package.json` with exactly
    those packages at the root lockfile's versions and runs
    `npm install --omit=dev --ignore-scripts --os=<os> --cpu=<cpu>` there, then removes
-   the other platforms' `onnxruntime-node/bin/napi-v6/*` folders, `onnxruntime-web`
-   (only the browser build of transformers uses it) and `node_modules/.bin`.
+   the other platforms' `onnxruntime-node/bin/napi-v6/*` folders, the GPU runtime
+   (`DirectML.dll`, `dxcompiler.dll`, `dxil.dll`: 38 MB, and background removal runs
+   on the CPU), `onnxruntime-web` (only the browser build of transformers uses it)
+   and `node_modules/.bin`.
    For Windows it then copies the Visual C++ runtime DLLs that the native
    modules import (`msvcp140.dll`, `vcruntime140.dll` and the like, read from
    their import tables by `scripts/msvc-runtime.mjs`) next to them, so

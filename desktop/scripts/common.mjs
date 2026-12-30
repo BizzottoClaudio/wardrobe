@@ -128,9 +128,18 @@ export function nodeArchive(version, triple) {
 }
 
 /**
- * Removes the onnxruntime-node binaries of every other platform and CPU, and
- * onnxruntime-web, which `@huggingface/transformers` only loads in browsers
- * (its Node build imports onnxruntime-node and onnxruntime-common only).
+ * What onnxruntime loads only for a GPU session (DirectML, and the shader
+ * compiler of WebGPU). Background removal runs on the CPU, the default device
+ * of `@huggingface/transformers` in Node: never set `device` to `dml`,
+ * `webgpu`, `gpu` or `auto` without shipping these again.
+ */
+const GPU_RUNTIME_FILES = Object.freeze(["DirectML.dll", "dxcompiler.dll", "dxil.dll"]);
+
+/**
+ * Removes the onnxruntime-node binaries of every other platform and CPU, the
+ * GPU runtime of the target's own (GPU_RUNTIME_FILES), and onnxruntime-web,
+ * which `@huggingface/transformers` only loads in browsers (its Node build
+ * imports onnxruntime-node and onnxruntime-common only).
  * Returns the removed paths, relative to nodeModules.
  */
 export async function pruneNativeModules(nodeModules, triple) {
@@ -144,7 +153,11 @@ export async function pruneNativeModules(nodeModules, triple) {
   for (const platformDir of await listDirs(path.join(nodeModules, napi))) {
     if (platformDir !== os) { await remove(path.join(napi, platformDir)); continue; }
     for (const cpuDir of await listDirs(path.join(nodeModules, napi, platformDir))) {
-      if (cpuDir !== cpu) await remove(path.join(napi, platformDir, cpuDir));
+      if (cpuDir !== cpu) { await remove(path.join(napi, platformDir, cpuDir)); continue; }
+      for (const file of GPU_RUNTIME_FILES) {
+        const relative = path.join(napi, platformDir, cpuDir, file);
+        if (await exists(path.join(nodeModules, relative))) await remove(relative);
+      }
     }
   }
   if (await exists(path.join(nodeModules, "onnxruntime-web"))) await remove("onnxruntime-web");

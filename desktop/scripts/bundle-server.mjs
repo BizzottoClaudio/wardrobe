@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * Bundles ../scripts/server.mjs and everything it imports into one CommonJS
- * file, src-tauri/resources/server/server.cjs (plus server.cjs.map). The
+ * file, src-tauri/resources/server/server.cjs. There is no source map: Node
+ * reads one only with --enable-source-maps, which the app does not pass. The
  * native packages stay external and are installed by install-native.mjs.
  *
  *   node scripts/bundle-server.mjs [--out <dir>]
  */
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { build } from "esbuild";
@@ -15,6 +16,8 @@ import { ESBUILD_EXTERNALS, REPO_ROOT, SERVER_RESOURCES_DIR, formatBytes, isMain
 export async function bundleServer({ outDir = SERVER_RESOURCES_DIR, version = readAppVersion(), entry = path.join(REPO_ROOT, "scripts", "server.mjs") } = {}) {
   await mkdir(outDir, { recursive: true });
   const outfile = path.join(outDir, "server.cjs");
+  // Written by earlier versions of this script; everything in outDir ships.
+  await rm(`${outfile}.map`, { force: true });
   const result = await build({
     entryPoints: [entry],
     outfile,
@@ -27,7 +30,6 @@ export async function bundleServer({ outDir = SERVER_RESOURCES_DIR, version = re
       "process.env.NODE_ENV": JSON.stringify("production"),
       WARDROBE_VERSION: JSON.stringify(version),
     },
-    sourcemap: "external",
     // server.mjs reads import.meta.url only to find the repo root when it runs
     // unbundled; the bundle always receives --root (Feature 01).
     logOverride: { "empty-import-meta": "silent" },
