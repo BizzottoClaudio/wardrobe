@@ -10,6 +10,18 @@ Everything must always be committed and pushed. Never end a task with uncommitte
 
 GitHub Actions does not run on pushes or pull requests: `ci.yml` and `desktop.yml` start only by hand. Before pushing code to `main`, run `npm run check:local` (tests, web build, desktop tests, packaged sidecar smoke test, Rust tests; it needs `npm ci` in the root and in `desktop/`, plus a Rust toolchain). It runs four test files at a time because some archive tests have fixed time limits that a busy disk exceeds at the default parallelism. It covers only the current platform: for changes to file handling, paths, processes or the desktop app, also run it on the other one (macOS or Windows), or start the workflows with `gh workflow run ci.yml --ref <branch>` and `gh workflow run desktop.yml --ref <branch>`.
 
+## Measuring performance
+
+Compare a base checkout and the branch in alternate runs: times on a busy machine mean nothing on their own. Use a fake archive from `docs/screenshots/neumorphic/seed.mjs` (`--many 284` for 300 pieces), never a real `data/`. No script calls an AI provider.
+
+- `scripts/server-bench.mjs`: server start, API latency, a gallery's worth of images, memory.
+- `docs/screenshots/neumorphic/measure-client.mjs`: first screen, bytes and requests, on a desktop and a simulated phone.
+- `docs/screenshots/neumorphic/compare-default.mjs`: proves that a change leaves the interface identical, in either skin.
+- `scripts/background-removal-bench.mjs`: time, memory and pixels of the background removal.
+- `desktop/scripts/weights.mjs`: installer, packaged files, web build and `node_modules`; `--compare` against an earlier result.
+
+Results of the December 2026 pass: [docs/optimization-taskforce-report.md](docs/optimization-taskforce-report.md).
+
 ## Import with Codex
 
 This repo includes two Codex skills: one imports clothes and generates modeled item photos; the other styles complete outfits and generates a modeled lookbook.
