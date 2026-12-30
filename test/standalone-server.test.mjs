@@ -72,11 +72,10 @@ test("the plugin registry keeps the Vite order and the react slot", async () => 
   assert.deepEqual(withReact, [
     "wardrobe-archive-guard",
     "react-marker",
-    "wardrobe-responsive-images",
     "wardrobe-import-job-api",
-    ...withReact.slice(4),
+    ...withReact.slice(3),
   ]);
-  assert.equal(withReact.length, 17);
+  assert.equal(withReact.length, 16);
   assert.equal(withReact[withReact.indexOf("wardrobe-setup-api") + 1], "wardrobe-local-backup-api");
   const standalone = apiPlugins({ env: {} }).map((plugin) => plugin.name);
   assert.deepEqual(standalone, withReact.filter((name) => name !== "react-marker"));
@@ -189,10 +188,18 @@ test("the standalone server serves health, the SPA, the APIs, images and 404s", 
   assert.equal(providers.status, 200);
   assert.equal(typeof providers.json.provider, "string");
 
-  const image = await request(server, "/_ipx/w_8/pixel.png");
+  const image = await request(server, "/pixel.png");
   assert.equal(image.status, 200);
   assert.match(image.headers["content-type"], /^image\//);
-  assert.equal((await sharp(image.buffer).metadata()).width, 8);
+  assert.equal((await sharp(image.buffer).metadata()).width, 16);
+  // The image route of older versions: a 404, never the page nor a private file.
+  await mkdir(path.join(root, "data", ".local-backup"), { recursive: true });
+  await writeFile(path.join(root, "data", ".local-backup", "secret.png"), "private-marker");
+  for (const pathname of ["/_ipx/w_8/pixel.png", "/_ipx/w_8/missing", "/_ipx/w_8/data/.local-backup/secret.png", "/_ipx/_/..%2fdata/.local-backup/secret.png"]) {
+    const gone = await request(server, pathname);
+    assert.equal(gone.status, 404, pathname);
+    assert.doesNotMatch(gone.text, /wardrobe stub|private-marker/, pathname);
+  }
 
   const unknownApi = await request(server, "/api/does-not-exist");
   assert.equal(unknownApi.status, 404);
