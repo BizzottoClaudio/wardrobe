@@ -136,8 +136,10 @@ export function App() {
   }, [view, browserState?.archiveGeneration]);
 
   useEffect(() => {
-    // Travel opens the same item sheet, which lists the outfits too.
-    if (view !== "wardrobe" && view !== "travel") return undefined;
+    // Travel opens the same item sheet, which lists the outfits too. Nothing
+    // shows before the archive generation is known, and an answer asked without
+    // it would be dropped.
+    if (!browserState?.archiveGeneration || (view !== "wardrobe" && view !== "travel")) return undefined;
     let cancelled = false;
     // Silent on failure: the count is an enrichment, and a piece with no
     // outfits looks exactly like a piece whose index didn't load — neither is
@@ -161,10 +163,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (wear || view !== "wardrobe") return undefined;
+    if (wear || view !== "wardrobe" || !browserState?.archiveGeneration) return undefined;
     refreshWear();
     return undefined;
-  }, [wear, view, refreshWear]);
+  }, [wear, view, refreshWear, browserState?.archiveGeneration]);
 
   useEffect(() => {
     fetch("/api/import/config", { cache: "no-store" })
