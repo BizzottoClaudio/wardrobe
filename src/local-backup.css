@@ -44,6 +44,11 @@
 .local-backup-option input { flex: none; margin: 2px 0 0; accent-color: var(--ink); }
 .local-backup-option:has(input:disabled) { cursor: default; opacity: .7; }
 
+.local-backup-option span:has(small) { display: grid; gap: 1px; }
+.local-backup-option strong { font-weight: 600; }
+.local-backup-option small { color: var(--ink-muted); font-size: 12px; line-height: 1.45; }
+.local-backup-choice { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
 .local-backup-outcome { display: grid; gap: 8px; }
 .local-backup-outcome:empty { display: none; }
 .local-backup-problems { display: grid; gap: 3px; margin: 0; padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }

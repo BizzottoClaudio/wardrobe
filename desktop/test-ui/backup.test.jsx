@@ -16,6 +16,7 @@ const CONFIG = {
   config: { port: 5173, data_dir: null, cache_dir: null },
   data_dir: "/u/data", cache_dir: "/u/cache", default_data_dir: "/u/data", default_cache_dir: "/u/cache", default_port: 5173,
 };
+const SECRETS = { OPENAI_API_KEY: { present: true, last4: "1234" }, GEMINI_API_KEY_PROD: { present: false } };
 const INSPECTED = {
   status: "inspected",
   backup: { backupId: "b1", createdAt: "2026-12-02T10:15:00.000Z", appVersion: "0.2.0", source: "web" },
@@ -84,6 +85,7 @@ afterEach(async () => {
 describe("backup helpers", () => {
   it("names the file in local time", () => {
     expect(backupFileName(new Date(2026, 11, 2, 9, 5, 7))).toBe("wardrobe-backup-20261202-090507.zip");
+    expect(backupFileName(new Date(2026, 11, 2, 9, 5, 7), "originals")).toBe("wardrobe-originals-20261202-090507.zip");
   });
   it("checks the passphrase like the CLI", () => {
     expect(validateBackupPassphrase("", "")).toBe("Enter a passphrase.");
@@ -123,6 +125,13 @@ describe("outcome views", () => {
       rejected: [],
     }} />);
     expect(container.textContent).toContain("Data imported. AI settings were not applied: keychain: access denied");
+    await act(async () => {
+      root.render(<ImportResult outcome={{
+        status: "imported", files: 3, bytes: 10, warnings: [], to: "/u/data", backup: null,
+        settings: { applied: ["ai"], failed: [], skipped: [] }, rejected: [],
+      }} />);
+    });
+    expect(container.textContent).toContain("Settings applied: AI.");
   });
   it("shows progress", async () => {
     await render(<BackupProgress label="Exporting…" progress={{ operation: "export", phase: "writing", files: 4, doneFiles: 1, bytes: 100, doneBytes: 50 }} />);
@@ -133,31 +142,33 @@ describe("outcome views", () => {
   });
 });
 
-describe("Export backup", () => {
+describe("Export", () => {
   it("asks for a matching passphrase, sends it once and forgets it", async () => {
     let finish;
     const calls = backend({
       pick_backup_destination: "/u/backups/wardrobe-backup.zip",
       data_export: () => new Promise((resolve) => { finish = resolve; }),
     });
-    await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await render(<StorageSection config={CONFIG} secrets={SECRETS} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
     const card = container.querySelector('[data-testid="export-backup"]');
-    expect(card.querySelector("#export-passphrase")).toBeNull();
-    await click(checkbox("Include the API keys"));
+    // Everything, with settings and keys, is the default: only the passphrase is missing.
+    expect(checkbox("Include the API keys").checked).toBe(true);
     expect(checkbox("Include the AI settings").checked).toBe(true);
+    expect(button("Export…").disabled).toBe(true);
+    expect(card.textContent).toContain("Choose a passphrase, or untick the keys.");
     const field = card.querySelector("#export-passphrase");
     expect(field.type).toBe("password");
     await type(field, "too short");
     expect(card.querySelector('[data-testid="export-passphrase-error"]').textContent).toBe("Use at least 12 characters.");
-    expect(button("Export backup…").disabled).toBe(true);
+    expect(button("Export…").disabled).toBe(true);
     await type(field, PASSPHRASE);
     await type(card.querySelector("#export-confirm"), PASSPHRASE);
     expect(card.querySelector('[data-testid="export-passphrase-error"]')).toBeNull();
-    await click(button("Export backup…"));
+    await click(button("Export…"));
 
     const pick = calls.find(([cmd]) => cmd === "pick_backup_destination");
     expect(pick[1].fileName).toMatch(/^wardrobe-backup-\d{8}-\d{6}\.zip$/);
-    expect(calls).toContainEqual(["data_export", { to: "/u/backups/wardrobe-backup.zip", options: { settings: true, secrets: true, passphrase: PASSPHRASE } }]);
+    expect(calls).toContainEqual(["data_export", { to: "/u/backups/wardrobe-backup.zip", options: { content: "all", settings: true, secrets: true, passphrase: PASSPHRASE } }]);
     // Progress events while it runs.
     await act(async () => { await emit("backup-progress", { operation: "import", phase: "placing", files: 1, doneFiles: 1, bytes: 1, doneBytes: 1 }); });
     await act(async () => { await emit("backup-progress", { operation: "export", phase: "writing", files: 10, doneFiles: 4, bytes: 2048, doneBytes: 1024 }); });
@@ -172,16 +183,36 @@ describe("Export backup", () => {
     expect(container.innerHTML).not.toContain(PASSPHRASE);
   });
 
+  it("exports only photos, without settings or keys", async () => {
+    const calls = backend({
+      pick_backup_destination: "/u/photos.zip",
+      data_export: { status: "exported", to: "/u/photos.zip", backupId: "b1", files: 3, bytes: 2048, zipBytes: 3000, settings: null, warnings: [] },
+    });
+    await render(<StorageSection config={CONFIG} secrets={SECRETS} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await click(checkbox("Original photos only"));
+    expect(checkbox("Include the API keys")).toBeUndefined();
+    expect(container.querySelector("#export-passphrase")).toBeNull();
+    await click(button("Export…"));
+    expect(calls.find(([cmd]) => cmd === "pick_backup_destination")[1].fileName).toMatch(/^wardrobe-originals-/);
+    expect(calls).toContainEqual(["data_export", { to: "/u/photos.zip", options: { content: "originals", settings: false, secrets: false, passphrase: null } }]);
+    const result = container.querySelector('[data-testid="export-result"]').textContent;
+    expect(result).toContain("3 files, 2.0 KB of photos.");
+    expect(result).not.toContain("Settings");
+  });
+
   it("exports without settings and does nothing when the dialog is cancelled", async () => {
     const calls = backend({
       pick_backup_destination: [null, "/u/b.zip"],
       data_export: { status: "failed", exitCode: 2, code: "backup_unportable_path", message: "Some files in the wardrobe have names that cannot be copied to every system.", errors: ["imported/CON.png (reserved_name)"] },
     });
     await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
-    await click(button("Export backup…"));
+    // No key stored: the keys cannot be ticked and no passphrase is asked.
+    expect(checkbox("Include the API keys").disabled).toBe(true);
+    await click(checkbox("Include the AI settings"));
+    await click(button("Export…"));
     expect(calls.some(([cmd]) => cmd === "data_export")).toBe(false);
-    await click(button("Export backup…"));
-    expect(calls).toContainEqual(["data_export", { to: "/u/b.zip", options: { settings: false, secrets: false, passphrase: null } }]);
+    await click(button("Export…"));
+    expect(calls).toContainEqual(["data_export", { to: "/u/b.zip", options: { content: "all", settings: false, secrets: false, passphrase: null } }]);
     expect(container.querySelector('[data-testid="export-result"]').textContent).toContain("imported/CON.png (reserved_name)");
   });
 });

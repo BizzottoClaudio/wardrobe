@@ -52,7 +52,7 @@
     box-shadow: 0 0 transparent;
   }
 
-  /* ── Checkbox: a small well with a real edge, brand and a mark when on. Forced
+  /* ── Checkbox and radio: a small well with a real edge, brand and a mark when on. Forced
      colours keep the browser's own drawing, which already follows the palette. ── */
   [data-skin="neumorphic"] :where(.local-backup-option input) {
     flex: none;
@@ -88,6 +88,16 @@
       border-width: 0 2px 2px 0;
       transform: rotate(45deg);
     }
+    [data-skin="neumorphic"] :where(.local-backup-choice input) { border-radius: 50%; }
+    [data-skin="neumorphic"] :where(.local-backup-choice input):checked::after {
+      inset: 3.5px;
+      width: auto;
+      height: auto;
+      border-width: 0;
+      border-radius: 50%;
+      background: var(--neu-panel);
+      transform: none;
+    }
     [data-skin="neumorphic"] :where(.local-backup-option input):active:not(:disabled) { box-shadow: var(--neu-pressed); }
     [data-skin="neumorphic"] :where(.local-backup-option input):checked:active:not(:disabled) { box-shadow: var(--neu-brand-pressed); }
     [data-skin="neumorphic"] :where(.local-backup-option input):disabled {
@@ -97,6 +107,7 @@
     }
     /* Locked but on: the mark still has to be read. */
     [data-skin="neumorphic"] :where(.local-backup-option input):disabled:checked::after { border-color: var(--neu-ink-disabled); }
+    [data-skin="neumorphic"] :where(.local-backup-choice input):disabled:checked::after { background: var(--neu-ink-disabled); }
     @media (hover: hover) and (pointer: fine) {
       [data-skin="neumorphic"] :where(.local-backup-option input):hover:not(:disabled):not(:checked) { border-color: var(--ink-muted); }
     }

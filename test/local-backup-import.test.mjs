@@ -312,7 +312,7 @@ test("hostile or inconsistent backups exit 2 and leave the target and its folder
       manifest.archive.inventory.files.push({ path: "imported/CON.png", size: 0, sha256: "0".repeat(64) });
       manifest.archive.inventory.files.sort((a, b) => a.path.localeCompare(b.path, "en"));
     },
-    "manifest from a future version": ({ manifest }) => { manifest.version = 2; },
+    "manifest from a future version": ({ manifest }) => { manifest.version = 3; },
     "encrypted archive": ({ manifest }) => { manifest.encryption = { name: "future" }; },
     "secrets envelope with other KDF parameters": ({ entries }) => {
       const envelope = JSON.parse(entries.get(SECRETS_ENTRY).toString("utf8"));

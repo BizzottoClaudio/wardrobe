@@ -621,7 +621,8 @@ export async function resolveArchiveFile(dataDir, requestedPath) {
   return current;
 }
 
-function fileExtension({ mime, filename, bytes }) {
+/** The extension an original is stored with, from its signature (`.jpg` for every JPEG). Throws for anything else. */
+export function fileExtension({ mime, filename, bytes }) {
   const ext = path.extname(filename || "").toLowerCase();
   const mimeExtension = MIME_EXTENSIONS.get(String(mime || "").toLowerCase());
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return ".png";

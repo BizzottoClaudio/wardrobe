@@ -45,6 +45,7 @@ test("formatting: Italian numbers and decimal units", () => {
   assert.equal(formatBackupBytes(312_000_000), "312 MB");
   assert.equal(formatArchiveSummary(null), "");
   assert.equal(localBackupDownloadUrl({ settings: true }), "/api/local-backup/export/download?settings=1");
+  assert.equal(localBackupDownloadUrl({ content: "originals" }), "/api/local-backup/export/download?content=originals");
   assert.equal(localBackupDownloadUrl(), "/api/local-backup/export/download?settings=0");
 });
 
@@ -68,7 +69,18 @@ test("a successful check starts the browser download with the chosen settings", 
   const snapshot = controller.getSnapshot();
   assert.equal(snapshot.busy, null);
   assert.equal(snapshot.exportError, null);
-  assert.deepEqual(snapshot.exported, { files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: { config: ["AI_PROVIDER"] } });
+  assert.deepEqual(snapshot.exported, { content: "all", files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: { config: ["AI_PROVIDER"] } });
+  controller.stop();
+});
+
+test("a photo export asks for its content only, without settings", async () => {
+  const server = fakeServer({ [STATUS_ROUTE]: () => response(200, STATUS), [CHECK_ROUTE]: () => response(200, CHECK) });
+  const { controller, downloads } = controllerFor(server);
+  await controller.start();
+  assert.equal(await controller.exportBackup({ content: "generated" }), true);
+  assert.deepEqual(downloads, ["/api/local-backup/export/download?content=generated"]);
+  assert.deepEqual(JSON.parse(server.calls.find((call) => call.path === CHECK_ROUTE).body), { content: "generated" });
+  assert.equal(controller.getSnapshot().exported.content, "generated");
   controller.stop();
 });
 

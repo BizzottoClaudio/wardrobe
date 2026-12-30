@@ -21,7 +21,8 @@ use wardrobe_desktop_lib::config::{DesktopConfig, OverrideEntry};
 use wardrobe_desktop_lib::secrets::{MemorySecretStore, SecretStore};
 use wardrobe_desktop_lib::sidecar::{
     build_env, is_stripped_env_key, run_backup_inspect, run_cli, run_export_data, run_import_data,
-    CliEnd, CliOptions, CliProgress, ExportOutcome, ImportOutcome, InspectOutcome, ServerLayout,
+    CliEnd, CliOptions, CliProgress, ExportContent, ExportOutcome, ImportOutcome, InspectOutcome,
+    ServerLayout,
 };
 
 const PASSPHRASE: &str = "a long passphrase for tests";
@@ -126,6 +127,7 @@ fn desktop_export(data: &Path, zip: &Path) -> (ExportOutcome, Vec<CliProgress>) 
         &layout(),
         zip,
         data,
+        ExportContent::All,
         true,
         Some(PASSPHRASE),
         &env,

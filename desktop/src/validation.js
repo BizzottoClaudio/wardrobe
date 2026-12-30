@@ -192,12 +192,19 @@ export function backupGroupLabel(id) {
   return BACKUP_GROUPS.find((group) => group.id === id)?.label ?? id;
 }
 
-/** `wardrobe-backup-YYYYMMDD-HHmmss.zip` in local time, like the CLI's `backupFileName`. */
-export function backupFileName(date = new Date()) {
+/** What an export can hold (`--content` of the CLI), in display order. */
+export const EXPORT_CHOICES = [
+  { id: "all", label: "Everything", hint: "Items, tags, outfits, cheat sheets, inspirations and every photo. This is the one that restores a wardrobe." },
+  { id: "originals", label: "Original photos only", hint: "The photos you uploaded and the reference photos." },
+  { id: "generated", label: "Generated and edited photos only", hint: "Cutouts, modeled photos, outfits, cheat sheets and inspirations." },
+];
+
+/** `wardrobe-backup-YYYYMMDD-HHmmss.zip` in local time (`wardrobe-originals-…` for photos), like the CLI's `backupFileName`. */
+export function backupFileName(date = new Date(), content = "all") {
   const pad = (value) => String(value).padStart(2, "0");
   const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
   const time = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
-  return `wardrobe-backup-${day}-${time}.zip`;
+  return `wardrobe-${content === "all" ? "backup" : content}-${day}-${time}.zip`;
 }
 
 export const MIN_BACKUP_PASSPHRASE = 12;

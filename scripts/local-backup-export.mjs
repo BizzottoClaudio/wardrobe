@@ -14,6 +14,10 @@
  *   (e) read the catalogs again (any change → start over),
  *   (f) validate the snapshot structurally (`validateArchiveSnapshot`).
  *
+ * A photo export (`content`) goes through the same steps, but links and writes
+ * only the photos of its group; the originals include the ones older versions
+ * embedded in library.json.
+ *
  * Up to three attempts, then `archive_changed`; `archive_invalid` only when
  * the same problems show up in two consecutive attempts. When the volume
  * cannot hard-link (FAT/exFAT, `EXDEV`, …) the whole capture switches to
@@ -42,13 +46,13 @@ import {
   LEGACY_GEMINI_KEY, normalizePortableSettings, PORTABLE_CONFIG_KEY_LIST, PORTABLE_SECRET_KEY_LIST,
 } from "../shared/portable-settings.mjs";
 import { archiveMaintenanceStatus, ArchiveMaintenanceError, processAlive, withArchiveWriteLease } from "./archive-coordinator.mjs";
-import { ARCHIVE_CATALOGS, ARCHIVE_SCHEMA_VERSION, buildArchiveInventory, validateArchiveSnapshot } from "./archive-store.mjs";
+import { ARCHIVE_CATALOGS, ARCHIVE_SCHEMA_VERSION, buildArchiveInventory, fileExtension, validateArchiveSnapshot } from "./archive-store.mjs";
 import { readEnvFile } from "./env-file.mjs";
 import { readFileWithRetry, renameWithRetry } from "./fs-durability.mjs";
 import {
-  BACKUP_SOURCES, CONFIG_ENTRY, createConfigDocument, createManifest, DATA_PREFIX, LocalBackupError,
+  BACKUP_SOURCES, CONFIG_ENTRY, createConfigDocument, createManifest, DATA_PREFIX, EXPORT_CONTENTS, LocalBackupError,
   localBackupErrorPayload, MANIFEST_ENTRY, manifestByteLength, MAX_BACKUP_FILES, MAX_SETTINGS_BYTES,
-  PLACEHOLDER_SHA256, portablePathsError, SECRETS_ENTRY, serializeManifest,
+  photoGroup, PLACEHOLDER_SHA256, portablePathsError, SECRETS_ENTRY, serializeManifest,
 } from "./local-backup-format.mjs";
 import { encryptSecrets, passphraseError, secretsAad } from "./local-backup-secrets.mjs";
 import { backupZipSize, writeBackupZip } from "./local-backup-zip.mjs";
@@ -309,7 +313,31 @@ function problemsKey(errors) {
   return JSON.stringify([...errors].sort());
 }
 
-async function captureArchive({ dataDir, directory, dryRun, link }) {
+const EMBEDDED_IMAGE = /^data:image\/(?:png|jpeg|webp);base64,/;
+
+/**
+ * The photos a variant still carries inside library.json, as the
+ * `originals/<sha256>.<ext>` files `preserveOriginal` would have written.
+ */
+function embeddedOriginals(libraryBytes) {
+  const found = new Map();
+  for (const item of JSON.parse(libraryBytes.toString("utf8"))) {
+    for (const variant of Array.isArray(item?.variants) ? item.variants : []) {
+      if (typeof variant?.imageDataUrl !== "string") continue;
+      const prefix = EMBEDDED_IMAGE.exec(variant.imageDataUrl)?.[0];
+      if (!prefix) continue;
+      const bytes = Buffer.from(variant.imageDataUrl.slice(prefix.length), "base64");
+      let extension;
+      try { extension = fileExtension({ bytes }); }
+      catch { continue; } // not an image: nothing to give back
+      const digest = sha256(bytes);
+      found.set(`originals/${digest}${extension}`, { size: bytes.length, sha256: digest, bytes });
+    }
+  }
+  return found;
+}
+
+async function captureArchive({ dataDir, directory, dryRun, link, content }) {
   let mode = dryRun ? "dry-run" : "hardlink";
   let previousProblems = null;
   let attempts = 0;
@@ -338,7 +366,7 @@ async function captureArchive({ dataDir, directory, dryRun, link }) {
       if (files.length > MAX_BACKUP_FILES) throw new LocalBackupError("backup_too_large", { files: files.length });
 
       // (d) hard links: deletions from now on cannot break the export.
-      const media = files.filter((file) => !catalogs.has(file.path));
+      const media = files.filter((file) => !catalogs.has(file.path) && (content === "all" || photoGroup(file.path) === content));
       if (mode === "hardlink") {
         await mkdir(filesDir, { mode: 0o700 });
         if (await linkMedia({ dataDir, filesDir, media, link }) === LINK_FALLBACK) {
@@ -367,7 +395,13 @@ async function captureArchive({ dataDir, directory, dryRun, link }) {
       const errors = [...validation.errors];
       if (!catalogs.has("library.json")) errors.unshift("No library.json: this is not a Wardrobe data folder");
       if (errors.length) throw new CaptureProblem(errors);
-      return { catalogs, files, mode, historicalMissing: validation.historicalMissing || [] };
+      if (content === "all") return { inline: catalogs, files, mode, archiveGeneration: archiveGenerationOf(catalogs), historicalMissing: validation.historicalMissing || [] };
+      const inline = content === "originals" ? embeddedOriginals(catalogs.get("library.json").bytes) : new Map();
+      for (const file of media) inline.delete(file.path);
+      const photos = [...media, ...[...inline].map(([name, { size, sha256: digest }]) => ({ path: name, size, sha256: digest }))]
+        .sort((a, b) => a.path.localeCompare(b.path, "en"));
+      if (!photos.length) throw new LocalBackupError("export_empty");
+      return { inline, files: photos, mode, archiveGeneration: archiveGenerationOf(catalogs), historicalMissing: [] };
     } catch (error) {
       if (error instanceof CaptureProblem) {
         const key = problemsKey(error.errors);
@@ -433,11 +467,12 @@ async function buildSettingsEntries({ settings, backupId }) {
 }
 
 /**
- * Captures the archive for one export. `settings` is `null` or
+ * Captures the archive for one export. `content` is `"all"`, `"originals"` or
+ * `"generated"` (photos only: no catalogs, no settings). `settings` is `null` or
  * `{ config, secrets, passphrase }` (the halves from
  * `collectPortableSettings`; the passphrase is needed only with secrets).
  *
- * Resolves `{ exportId, backupId, createdAt, manifestDraft, entries, files,
+ * Resolves `{ exportId, backupId, content, createdAt, manifestDraft, entries, files,
  * bytes, zipBytes, settings: { config: [keys], secrets: [names] } | null,
  * warnings, mode: "hardlink" | "live" | "dry-run", dataDir, release() }`.
  * Whoever obtains a capture awaits `release()` in a `finally` (idempotent);
@@ -446,15 +481,17 @@ async function buildSettingsEntries({ settings, backupId }) {
  * Throws `LocalBackupError`: `archive_maintenance`, `archive_invalid`
  * (`errors`), `backup_unportable_path` (`paths`), `backup_too_large`,
  * `archive_changed`, `settings_invalid`, `passphrase_required`,
- * `passphrase_weak`, `invalid_request`, `internal_error`.
+ * `passphrase_weak`, `export_empty` (no photo of that kind),
+ * `invalid_request`, `internal_error`.
  *
  * `link` replaces `fs.link` (tests force the live fallback with it).
  */
 export async function captureExport({
-  dataDir, settings = null, source = "cli", appVersion = "0.0.0", now = () => new Date(), dryRun = false, link = fsLink,
+  dataDir, settings = null, source = "cli", appVersion = "0.0.0", now = () => new Date(), dryRun = false, link = fsLink, content = "all",
 } = {}) {
   if (typeof dataDir !== "string" || !dataDir) throw new LocalBackupError("invalid_request");
-  if (!BACKUP_SOURCES.includes(source)) throw new LocalBackupError("invalid_request");
+  if (!BACKUP_SOURCES.includes(source) || !EXPORT_CONTENTS.includes(content)) throw new LocalBackupError("invalid_request");
+  if (content !== "all" && settings) throw new LocalBackupError("invalid_request", { reason: "photos_without_settings" });
   const version = typeof appVersion === "string" && APP_VERSION.test(appVersion) ? appVersion : "0.0.0";
   const root = path.resolve(dataDir);
   const requestedSettings = settingsInput(settings);
@@ -479,18 +516,18 @@ export async function captureExport({
   };
   try {
     directory = await createExportDirectory(root, exportId, () => createdAt);
-    const captured = await withArchiveWriteLease(root, () => captureArchive({ dataDir: root, directory, dryRun, link }));
+    const captured = await withArchiveWriteLease(root, () => captureArchive({ dataDir: root, directory, dryRun, link, content }));
 
     const backupId = exportId;
     const settingsParts = await buildSettingsEntries({ settings: requestedSettings, backupId });
     const warnings = captured.historicalMissing.map((name) => `Historical source photo not in the archive (kept as a reference only): ${name}`);
     const filesDir = path.join(directory, "files");
-    const catalogEntries = [];
+    const inlineEntries = [];
     const mediaEntries = [];
     for (const file of captured.files) {
       const name = `${DATA_PREFIX}${file.path}`;
-      const catalog = captured.catalogs.get(file.path);
-      if (catalog) catalogEntries.push({ name, size: catalog.size, kind: "catalog", path: file.path, sha256: catalog.sha256, bytes: catalog.bytes });
+      const inline = captured.inline.get(file.path);
+      if (inline) inlineEntries.push({ name, size: inline.size, kind: "inline", path: file.path, sha256: inline.sha256, bytes: inline.bytes });
       else {
         mediaEntries.push({
           name,
@@ -508,16 +545,18 @@ export async function captureExport({
       createdAt,
       appVersion: version,
       source,
-      archiveGeneration: archiveGenerationOf(captured.catalogs),
+      archiveGeneration: captured.archiveGeneration,
       inventory,
       settings: settingsParts.manifest,
+      content,
     });
     const manifestSize = manifestByteLength(manifestDraft);
-    const entries = [...catalogEntries, ...mediaEntries, ...settingsParts.entries, { name: MANIFEST_ENTRY, size: manifestSize, kind: "manifest" }];
+    const entries = [...inlineEntries, ...mediaEntries, ...settingsParts.entries, { name: MANIFEST_ENTRY, size: manifestSize, kind: "manifest" }];
     const zipBytes = backupZipSize(entries.map(({ name, size }) => ({ name, size })));
     const capture = {
       exportId,
       backupId,
+      content,
       createdAt: manifestDraft.createdAt,
       manifestDraft,
       entries,
@@ -569,7 +608,7 @@ async function openLiveMedia(entry) {
 }
 
 function openEntry(entry, mode) {
-  if (entry.kind === "catalog" || entry.kind === "settings") return Readable.from([entry.bytes]);
+  if (entry.bytes) return Readable.from([entry.bytes]);
   if (entry.kind === "media") return mode === "live" ? openLiveMedia(entry) : createReadStream(entry.source);
   throw new TypeError(`Unexpected entry kind: ${entry.kind}`);
 }
@@ -595,7 +634,7 @@ export async function streamExport(capture, output, { signal, onProgress } = {})
       if (entry.kind === "manifest") continue;
       const digest = digests.get(entry.name);
       if (!digest) throw new LocalBackupError("internal_error", { reason: "missing_digest" });
-      if ((entry.kind === "catalog" || entry.kind === "settings") && digest !== (entry.sha256 ?? sha256(entry.bytes))) throw new LocalBackupError("archive_changed");
+      if (entry.bytes && digest !== (entry.sha256 ?? sha256(entry.bytes))) throw new LocalBackupError("archive_changed");
     }
     const draft = capture.manifestDraft;
     const files = draft.archive.inventory.files.map((file) => ({ path: file.path, size: file.size, sha256: digests.get(`${DATA_PREFIX}${file.path}`) }));
@@ -612,6 +651,7 @@ export async function streamExport(capture, output, { signal, onProgress } = {})
           secrets: draft.settings.secrets ? { size: draft.settings.secrets.size, sha256: draft.settings.secrets.sha256, names: draft.settings.secrets.names } : null,
         }
         : null,
+      content: capture.content,
     });
     const bytes = serializeManifest(manifest);
     if (bytes.length !== manifestEntry.size) throw new LocalBackupError("internal_error", { reason: "manifest_size" });
@@ -697,11 +737,11 @@ async function placeFile(part, target, force) {
  * `onProgress({ phase: "scanning" | "writing", files, doneFiles, bytes, doneBytes })`.
  *
  * Resolves the `export-data` summary
- * `{ ok: true, to, backupId, files, bytes, zipBytes, settings, warnings }`.
+ * `{ ok: true, to, backupId, content, files, bytes, zipBytes, settings, warnings }`.
  */
 export async function exportBackupToFile({
   dataDir, to, settings = null, force = false, source = "cli", appVersion, onProgress, now, signal,
-  link = fsLink, statfs = fsStatfs, warnings: extraWarnings = [],
+  link = fsLink, statfs = fsStatfs, warnings: extraWarnings = [], content = "all",
 } = {}) {
   if (typeof dataDir !== "string" || !dataDir) throw new LocalBackupError("invalid_request");
   const target = await checkDestination({ dataDir, to, force });
@@ -712,7 +752,7 @@ export async function exportBackupToFile({
     const part = `${target}.${randomUUID()}.part`;
     let capture = null;
     try {
-      capture = await captureExport({ dataDir, settings, source, appVersion, ...(now ? { now } : {}), link });
+      capture = await captureExport({ dataDir, settings, source, appVersion, ...(now ? { now } : {}), link, content });
       await checkSpace({ directory: path.dirname(target), zipBytes: capture.zipBytes, statfs });
       const written = await streamExport(capture, part, {
         signal,
@@ -724,6 +764,7 @@ export async function exportBackupToFile({
         ok: true,
         to: target,
         backupId: capture.backupId,
+        content,
         files: capture.files,
         bytes: capture.bytes,
         zipBytes: written.bytes,
@@ -789,6 +830,9 @@ server is running.
   --root <dir>          Folder whose .env is read for --settings (default: the
                         current directory; .env is not read when
                         WARDROBE_MANAGED_CONFIG is on)
+  --content <what>      all (default), originals (only the photos you imported)
+                        or generated (only cut-outs, modeled photos and other
+                        generated images). Photos only means no settings.
   --settings            Include the non-secret settings (AI provider, models)
                         in settings/config.json
   --secrets             Also include the API keys and credentials, encrypted
@@ -800,7 +844,7 @@ server is running.
   --progress            Print {"progress":{…}} lines on stderr
   -h, --help            Show this help
 
-Prints {"ok":true,"to","backupId","files","bytes","zipBytes","settings",
+Prints {"ok":true,"to","backupId","content","files","bytes","zipBytes","settings",
 "warnings"} as JSON on stdout. Errors are one {"error":{…}} JSON line on
 stderr. Exit codes: 0 exported, 1 failed, 2 usage error, invalid archive or
 passphrase, 3 <file.zip> exists (use --force).
@@ -960,6 +1004,7 @@ export async function runExportDataCli(argv, {
         to: { type: "string" },
         "data-dir": { type: "string" },
         root: { type: "string" },
+        content: { type: "string", default: "all" },
         settings: { type: "boolean", default: false },
         secrets: { type: "boolean", default: false },
         "passphrase-stdin": { type: "boolean", default: false },
@@ -981,6 +1026,8 @@ export async function runExportDataCli(argv, {
     if (!flags.to) throw usageError("missing_to");
     const source = flags.source ?? "cli";
     if (!["cli", "desktop"].includes(source)) throw usageError("invalid_source");
+    if (!EXPORT_CONTENTS.includes(flags.content)) throw usageError("invalid_content");
+    if (flags.content !== "all" && (flags.settings || flags.secrets)) throw usageError("photos_without_settings");
     const root = path.resolve(cwd, flags.root || ".");
     const dataDir = path.resolve(root, flags["data-dir"] || env.WARDROBE_DATA_DIR || "data");
     const includeSecrets = flags.secrets;
@@ -1006,6 +1053,7 @@ export async function runExportDataCli(argv, {
       dataDir,
       to: path.resolve(cwd, flags.to),
       settings,
+      content: flags.content,
       force: flags.force,
       source,
       appVersion,

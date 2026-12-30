@@ -126,6 +126,8 @@ textarea { width: 100%; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas,
 .inline-form input.narrow { flex: 0 0 110px; }
 .check { display: flex; align-items: center; gap: 8px; }
 .choice { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.choice .check { align-items: start; }
+.choice-hint { display: block; }
 .choice legend { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; padding: 0; }
 
 .secret-field { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 6px; }

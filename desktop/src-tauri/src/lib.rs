@@ -309,7 +309,11 @@ pub fn export_data(
         (true, false) => " with settings",
         _ => "",
     };
-    logs.app(&format!("export-data to {}{included}", to.display()));
+    logs.app(&format!(
+        "export-data ({}) to {}{included}",
+        options.content.as_str(),
+        to.display()
+    ));
     let secrets = if options.secrets {
         secrets::present(state.secrets.as_ref())
     } else {
@@ -325,6 +329,7 @@ pub fn export_data(
         &state.layout,
         to,
         &data_dir,
+        options.content,
         options.settings,
         passphrase,
         &env,

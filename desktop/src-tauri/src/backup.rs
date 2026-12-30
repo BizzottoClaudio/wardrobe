@@ -654,6 +654,8 @@ pub fn preview_groups(
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct ExportOptions {
+    /// The whole wardrobe (default) or only one kind of photo.
+    pub content: crate::sidecar::ExportContent,
     /// Include the non-secret settings.
     pub settings: bool,
     /// Include the keys and tokens, encrypted with `passphrase`.
@@ -664,6 +666,7 @@ pub struct ExportOptions {
 impl fmt::Debug for ExportOptions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ExportOptions")
+            .field("content", &self.content)
             .field("settings", &self.settings)
             .field("secrets", &self.secrets)
             .field("passphrase", &self.passphrase.as_ref().map(|_| "…"))
@@ -1209,6 +1212,13 @@ mod tests {
         }))
         .unwrap();
         assert!(options.secrets && options.settings);
+        assert_eq!(options.content, crate::sidecar::ExportContent::All);
+        let photos: ExportOptions =
+            serde_json::from_value(serde_json::json!({ "content": "generated" })).unwrap();
+        assert_eq!(photos.content, crate::sidecar::ExportContent::Generated);
+        assert!(
+            serde_json::from_value::<ExportOptions>(serde_json::json!({ "content": "x" })).is_err()
+        );
         assert_no_secret(&format!("{options:?}"));
         let choice: ImportSettingsChoice = serde_json::from_value(serde_json::json!({
             "groups": ["ai"], "passphrase": passphrase

@@ -5,6 +5,7 @@ import { useAction } from "../hooks.js";
 import {
   BACKUP_GROUPS,
   BACKUP_RETRY_CODES,
+  EXPORT_CHOICES,
   MIN_BACKUP_PASSPHRASE,
   aiModeLabel,
   backupFileName,
@@ -15,11 +16,11 @@ import {
   validatePort,
 } from "../validation.js";
 
-export function StorageSection({ config, info, onConfigChanged }) {
+export function StorageSection({ config, secrets, info, onConfigChanged }) {
   return (
     <Section id="storage" title="Storage">
       <DataDirectory config={config} platform={info?.platform} onConfigChanged={onConfigChanged} />
-      <ExportBackup />
+      <ExportBackup storedKeys={secrets} />
       <ImportData config={config} />
       <Cache config={config} platform={info?.platform} />
       <PortSetting config={config} onConfigChanged={onConfigChanged} />
@@ -89,16 +90,17 @@ export function BackupProgress({ progress, label }) {
 /** Pure view of an export outcome, exported for tests. Names of settings only, never values. */
 export function ExportResult({ outcome }) {
   if (!outcome) return null;
+  const photos = Boolean(outcome.content) && outcome.content !== "all";
   if (outcome.status === "exported") {
     return (
       <div className="result ok" data-testid="export-result">
-        <p>Saved <code>{outcome.to}</code> ({formatBytes(outcome.zipBytes)}): {outcome.files} files, {formatBytes(outcome.bytes)} of wardrobe data.</p>
+        <p>Saved <code>{outcome.to}</code> ({formatBytes(outcome.zipBytes)}): {outcome.files} files, {formatBytes(outcome.bytes)} of {photos ? "photos" : "wardrobe data"}.</p>
         {outcome.settings ? (
           <>
             {outcome.settings.config?.length > 0 && <p>Settings included: {outcome.settings.config.join(", ")}.</p>}
             {outcome.settings.secrets?.length > 0 && <p>Keys included, encrypted with your passphrase: {outcome.settings.secrets.join(", ")}.</p>}
           </>
-        ) : <p className="muted">Settings were not included.</p>}
+        ) : !photos && <p className="muted">Settings were not included.</p>}
         {outcome.warnings?.length > 0 && (
           <ul className="plain">{outcome.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
         )}
@@ -142,23 +144,29 @@ function PassphraseFields({ id, passphrase, confirm, onPassphrase, onConfirm, er
   );
 }
 
-function ExportBackup() {
-  const [settings, setSettings] = useState(false);
-  const [secrets, setSecrets] = useState(false);
+function ExportBackup({ storedKeys }) {
+  const hasKeys = Object.values(storedKeys ?? {}).some((key) => key?.present);
+  const [content, setContent] = useState("all");
+  const [settingsChoice, setSettings] = useState(true);
+  // `null` until the user touches it: ticked as soon as a key is known to be stored.
+  const [secretsChoice, setSecrets] = useState(null);
   const [passphrase, setPassphrase] = useState("");
   const [confirm, setConfirm] = useState("");
   const [outcome, setOutcome] = useState(null);
   const { pending, error, run } = useAction();
   const progress = useBackupProgress("export", pending === "export");
+  const everything = content === "all";
+  const secrets = everything && hasKeys && (secretsChoice ?? true);
+  const settings = everything && (settingsChoice || secrets);
   const passphraseError = secrets ? validateBackupPassphrase(passphrase, confirm) : "";
   const typed = passphrase !== "" || confirm !== "";
 
   const start = () => run("export", async () => {
-    const to = await api.pickBackupDestination(backupFileName(new Date()));
+    const to = await api.pickBackupDestination(backupFileName(new Date(), content));
     if (!to) return;
     setOutcome(null);
-    const result = await api.dataExport(to, { settings: settings || secrets, secrets, passphrase: secrets ? passphrase : null });
-    setOutcome(result);
+    const result = await api.dataExport(to, { content, settings, secrets, passphrase: secrets ? passphrase : null });
+    setOutcome(result && { ...result, content });
     if (result?.status === "exported") {
       setPassphrase("");
       setConfirm("");
@@ -168,30 +176,46 @@ function ExportBackup() {
   return (
     <div className="card" data-testid="export-backup">
       <div className="row-between">
-        <h3>Export backup</h3>
-        <button type="button" className="secondary" disabled={Boolean(pending) || Boolean(passphraseError)} onClick={start}>Export backup…</button>
+        <h3>Export</h3>
+        <button type="button" className="secondary" disabled={Boolean(pending) || Boolean(passphraseError)}
+          aria-describedby={passphraseError ? "export-blocked" : undefined} onClick={start}>Export…</button>
       </div>
       <p className="muted">
-        Saves the whole wardrobe (photos, catalogs, reference photos and preferences) in one <code>.zip</code> file you can import here or
-        in another Wardrobe installation. The server keeps running.
+        Saves one <code>.zip</code> file you can import here or in another Wardrobe installation. The server keeps running.
       </p>
-      <label className="check">
-        <input type="checkbox" checked={settings || secrets} disabled={Boolean(pending)}
-          onChange={(event) => { setSettings(event.target.checked); if (!event.target.checked) setSecrets(false); }} />
-        Include the AI settings (provider and models)
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={secrets} disabled={Boolean(pending)}
-          onChange={(event) => { setSecrets(event.target.checked); if (event.target.checked) setSettings(true); }} />
-        Include the API keys, encrypted with a passphrase
-      </label>
+      <fieldset className="choice" disabled={Boolean(pending)}>
+        <legend>What to export</legend>
+        {EXPORT_CHOICES.map((choice) => (
+          <label key={choice.id} className="check">
+            <input type="radio" name="export-content" value={choice.id} checked={content === choice.id}
+              onChange={() => { setContent(choice.id); setOutcome(null); }} />
+            <span>{choice.label}<span className="muted choice-hint">{choice.hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {everything && (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={settings} disabled={Boolean(pending)}
+              onChange={(event) => { setSettings(event.target.checked); if (!event.target.checked) setSecrets(false); }} />
+            Include the AI settings (provider and models)
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={secrets} disabled={Boolean(pending) || !hasKeys}
+              onChange={(event) => { setSecrets(event.target.checked); if (event.target.checked) setSettings(true); }} />
+            {hasKeys ? "Include the API keys, encrypted with a passphrase" : "Include the API keys (none is stored)"}
+          </label>
+        </>
+      )}
       {secrets && (
         <>
           <PassphraseFields id="export" passphrase={passphrase} confirm={confirm} onPassphrase={setPassphrase} onConfirm={setConfirm}
             error={typed ? passphraseError : ""} disabled={Boolean(pending)} />
           <p className="muted">At least {MIN_BACKUP_PASSPHRASE} characters. Without it the keys cannot be read back: the photos and settings still import, and the keys are entered again.</p>
+          {passphraseError && <p id="export-blocked" className="warning">Choose a passphrase, or untick the keys.</p>}
         </>
       )}
+      <p className="muted">Items still under review in the importer are left out. Keep a copy of the file away from this computer too: if the computer breaks, a backup on it is lost with it.</p>
       {pending === "export" && <BackupProgress progress={progress} label="Exporting…" />}
       <ExportResult outcome={outcome} />
       <ErrorText>{error}</ErrorText>
@@ -372,7 +396,7 @@ function ImportData({ config }) {
       </div>
       <p className="muted">
         Replaces the wardrobe in the data directory
-        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null} with a backup file made by Export backup (here or in the web app),
+        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null} with a backup file made by Export (here or in the web app),
         or with a Wardrobe <code>data/</code> folder (for example from a clone of the repository). A folder never brings keys
         or jobs. The server stops during the import.
       </p>

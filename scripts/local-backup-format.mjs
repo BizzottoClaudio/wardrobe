@@ -1,6 +1,7 @@
 /**
- * Local backup format (v1): constants, error table, manifest and portable
- * path rules. No I/O.
+ * Local backup format: constants, error table, manifest and portable path
+ * rules. No I/O. Version 1 is a whole archive; version 2 holds only one group
+ * of photos and says which in `content`.
  *
  * A backup is a zip with `data/…` (a portable archive that `import-data`
  * accepts as is), optional `settings/config.json` and
@@ -8,12 +9,15 @@
  * See docs/local-backup-implementation.md.
  */
 
-import { ARCHIVE_SCHEMA_VERSION, isAllowedArchivePath } from "./archive-store.mjs";
+import { ARCHIVE_CATALOGS, ARCHIVE_SCHEMA_VERSION, isAllowedArchivePath } from "./archive-store.mjs";
 import { safeArchivePath } from "../shared/portable-assets.mjs";
 import { classifySettingKey, retiredSettingKind } from "../shared/portable-settings.mjs";
 
 export const BACKUP_FORMAT = "wardrobe-backup";
 export const BACKUP_VERSION = 1;
+export const PHOTOS_VERSION = 2;
+/** What an export holds: the whole archive, or only one group of photos. */
+export const EXPORT_CONTENTS = Object.freeze(["all", "originals", "generated"]);
 export const CONFIG_FORMAT = "wardrobe-backup-config";
 export const CONFIG_VERSION = 1;
 export const MANIFEST_ENTRY = "backup.json";
@@ -54,6 +58,9 @@ export const LOCAL_BACKUP_ERRORS = Object.freeze({
   passphrase_weak: entry("La passphrase deve avere da 12 a 1024 caratteri.", 400, 2),
   archive_changed: entry("L'archivio è cambiato durante l'operazione: riprova.", 503, 1, true),
   archive_maintenance: entry("L'archivio è in manutenzione (ripristino in corso): riprova tra poco.", 503, 1, true),
+  export_empty: entry("Non ci sono foto di questo tipo. Le foto originali si conservano per i capi importati dall'8 ottobre 2026.", 409, 2),
+  photos_nothing: entry("In questo file non ci sono foto da aggiungere al guardaroba.", 409, 2),
+  photos_partial: entry("Non tutte le foto sono state aggiunte. Riprova con lo stesso file: quelle già aggiunte vengono saltate.", 500, 1, true),
   insufficient_space: entry("Spazio su disco insufficiente.", 507, 1),
   target_exists: entry("La destinazione esiste già.", 409, 3),
   target_populated: entry("La cartella di destinazione contiene già un archivio.", 409, 3),
@@ -206,6 +213,17 @@ export function portablePathsError(paths) {
   return problems.length ? problems : null;
 }
 
+/**
+ * The photo export an archive path belongs to: `"originals"` (the photos the
+ * user gave), `"generated"` (everything the app drew, cut out or resized) or
+ * `null` for a catalog. It looks at the path only, so every photo is in
+ * exactly one group.
+ */
+export function photoGroup(relative) {
+  if (ARCHIVE_CATALOGS.includes(relative)) return null;
+  return /^(?:originals\/|model-reference(?:-face)?\.)/i.test(relative) ? "originals" : "generated";
+}
+
 // ---------------------------------------------------------------- manifest
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -245,6 +263,7 @@ function canonicalManifest(value) {
   return {
     format: value.format,
     version: value.version,
+    ...(value.version === PHOTOS_VERSION ? { content: value.content } : {}),
     backupId: value.backupId,
     createdAt: value.createdAt,
     app: { version: value.app.version, source: value.app.source },
@@ -264,7 +283,8 @@ function canonicalManifest(value) {
 }
 
 /**
- * Builds a v1 manifest. `inventory` has the shape and order of
+ * Builds a manifest: version 1 for `content: "all"`, version 2 for a photo
+ * export. `inventory` has the shape and order of
  * `buildArchiveInventory`; `settings` is null or
  * `{ config: { size, sha256, keys } | null, secrets: { size, sha256, names } | null }`
  * (entry paths are filled in). Hashes may be `PLACEHOLDER_SHA256` while the
@@ -272,13 +292,14 @@ function canonicalManifest(value) {
  * Unportable archive paths throw `backup_unportable_path` with `paths`; any
  * other inconsistency throws as `validateManifest` would.
  */
-export function createManifest({ backupId, createdAt, appVersion, source, archiveGeneration, inventory, settings = null }) {
+export function createManifest({ backupId, createdAt, appVersion, source, archiveGeneration, inventory, settings = null, content = "all" }) {
   const files = Array.isArray(inventory?.files) ? inventory.files : [];
   const unportable = portablePathsError(files.map((file) => file?.path));
   if (unportable) throw new LocalBackupError("backup_unportable_path", { paths: unportable.slice(0, MAX_REPORTED_ERRORS) });
   const manifest = canonicalManifest({
     format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
+    version: content === "all" ? BACKUP_VERSION : PHOTOS_VERSION,
+    content,
     backupId,
     createdAt: isoTimestamp(createdAt),
     app: { version: appVersion, source },
@@ -320,11 +341,14 @@ function validateSettingsHalf(value, { path, listName, kind }, errors) {
  */
 export function validateManifest(value) {
   if (!isObject(value) || value.format !== BACKUP_FORMAT) throw new LocalBackupError("backup_invalid", { errors: ["backup.json is not a Wardrobe backup manifest"] });
-  if (value.version !== BACKUP_VERSION) throw new LocalBackupError("backup_unsupported", { errors: ["unsupported backup version"] });
+  const photos = value.version === PHOTOS_VERSION;
+  if (value.version !== BACKUP_VERSION && !photos) throw new LocalBackupError("backup_unsupported", { errors: ["unsupported backup version"] });
   if (value.encryption !== null) throw new LocalBackupError("backup_unsupported", { errors: ["encrypted backups are not supported"] });
   const errors = [];
   const fail = () => new LocalBackupError("backup_invalid", { errors: errors.slice(0, MAX_REPORTED_ERRORS) });
-  if (!hasExactKeys(value, ["format", "version", "backupId", "createdAt", "app", "archive", "settings", "encryption"])) errors.push("backup.json has unexpected or missing fields");
+  if (!hasExactKeys(value, ["format", "version", ...(photos ? ["content"] : []), "backupId", "createdAt", "app", "archive", "settings", "encryption"])) errors.push("backup.json has unexpected or missing fields");
+  if (photos && !["originals", "generated"].includes(value.content)) errors.push("content must be originals or generated");
+  if (photos && value.settings !== null) errors.push("a photo export holds no settings");
   if (typeof value.backupId !== "string" || !UUID.test(value.backupId)) errors.push("backupId must be a lowercase UUID");
   if (typeof value.createdAt !== "string" || Number.isNaN(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt) errors.push("createdAt must be an ISO timestamp");
   if (!hasExactKeys(value.app, ["version", "source"]) || typeof value.app.version !== "string" || !APP_VERSION.test(value.app.version) || !BACKUP_SOURCES.includes(value.app.source)) errors.push("app must hold a version and a source (web, desktop, cli)");
@@ -351,6 +375,7 @@ export function validateManifest(value) {
     try { safe = safeArchivePath(file.path); } catch { /* reported below */ }
     if (safe !== file.path) errors.push(`unsafe archive path: ${label}`);
     else if (!isAllowedArchivePath(file.path)) errors.push(`path outside the archive allowlist: ${label}`);
+    else if (photos && photoGroup(file.path) !== value.content) errors.push(`path outside this photo export: ${label}`);
     else paths.push(file.path);
     if (!isCount(file.size)) errors.push(`invalid size: ${label}`);
     else total += file.size;
@@ -408,9 +433,9 @@ export function createConfigDocument(values) {
 
 const pad = (value, length = 2) => String(value).padStart(length, "0");
 
-/** `wardrobe-backup-YYYYMMDD-HHmmss.zip` in local time. */
-export function backupFileName(date = new Date()) {
+/** `wardrobe-backup-YYYYMMDD-HHmmss.zip` in local time (`wardrobe-originals-…`, `wardrobe-generated-…` for photos only). */
+export function backupFileName(date = new Date(), content = "all") {
   const value = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(value.getTime())) throw new TypeError("backupFileName needs a valid date");
-  return `wardrobe-backup-${pad(value.getFullYear(), 4)}${pad(value.getMonth() + 1)}${pad(value.getDate())}-${pad(value.getHours())}${pad(value.getMinutes())}${pad(value.getSeconds())}.zip`;
+  return `wardrobe-${content === "all" ? "backup" : content}-${pad(value.getFullYear(), 4)}${pad(value.getMonth() + 1)}${pad(value.getDate())}-${pad(value.getHours())}${pad(value.getMinutes())}${pad(value.getSeconds())}.zip`;
 }

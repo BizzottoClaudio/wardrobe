@@ -656,6 +656,10 @@ pub fn backup_error_message(code: &str) -> Option<&'static str> {
         "target_exists" => "The destination already exists.",
         "managed_by_desktop" => "This operation is not available in the desktop app.",
         "recovery_required" => "A previous operation on the wardrobe did not finish. Restart Wardrobe to complete the recovery.",
+        "export_empty" => "There are no photos of this kind to export.",
+        "photos_nothing" => "The photos in this file are already here, or no item in this wardrobe uses them. If the wardrobe is empty, import a full backup first.",
+        "photos_partial" => "Only part of the photos was imported. Import the file again to finish.",
+        "legacy_cloud_restore_pending" => "A cloud restore was interrupted. Complete it with the previous version of Wardrobe, then update.",
         "cancelled" => "The operation was cancelled.",
         "internal_error" => "Internal error during the local backup.",
         _ => return None,
@@ -985,14 +989,37 @@ pub fn run_import_data_with_progress(
 // `export-data` and `backup-inspect` (local backup, Features 02 and 03)
 // ---------------------------------------------------------------------------
 
-/// `export-data --to <file> --data-dir <dir> --source desktop --force
-/// --progress [--settings] [--secrets --passphrase-stdin]`. `--force`: the
+/// What an export holds: the whole wardrobe, or only one kind of photo.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportContent {
+    #[default]
+    All,
+    Originals,
+    Generated,
+}
+
+impl ExportContent {
+    /// The value of `--content`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Originals => "originals",
+            Self::Generated => "generated",
+        }
+    }
+}
+
+/// `export-data --to <file> --data-dir <dir> --content <content> --source
+/// desktop --force --progress [--settings] [--secrets --passphrase-stdin]`.
+/// Settings and keys only go with the whole wardrobe. `--force`: the
 /// native Save dialog already confirmed overwriting. `--secrets` implies
 /// `--settings`; the passphrase goes to stdin, never into the arguments.
 pub fn export_data_args(
     layout: &ServerLayout,
     to: &Path,
     data_dir: &Path,
+    content: ExportContent,
     settings: bool,
     secrets: bool,
 ) -> Vec<OsString> {
@@ -1003,6 +1030,8 @@ pub fn export_data_args(
         to.as_os_str().to_owned(),
         "--data-dir".into(),
         data_dir.as_os_str().to_owned(),
+        "--content".into(),
+        content.as_str().into(),
         "--source".into(),
         "desktop".into(),
         "--force".into(),
@@ -1161,6 +1190,7 @@ pub fn run_export_data(
     layout: &ServerLayout,
     to: &Path,
     data_dir: &Path,
+    content: ExportContent,
     settings: bool,
     passphrase: Option<&str>,
     env: &BTreeMap<String, String>,
@@ -1175,7 +1205,14 @@ pub fn run_export_data(
     };
     let run = run_cli(
         command,
-        export_data_args(layout, to, data_dir, settings, passphrase.is_some()),
+        export_data_args(
+            layout,
+            to,
+            data_dir,
+            content,
+            settings,
+            passphrase.is_some(),
+        ),
         env,
         CliOptions {
             stdin_line: passphrase,
@@ -3141,7 +3178,14 @@ mod tests {
         let to = Path::new("/u/backups/wardrobe-backup-20261202-101500.zip");
         let data = Path::new("/u/data");
         assert_eq!(
-            strings(&export_data_args(&layout, to, data, false, false)),
+            strings(&export_data_args(
+                &layout,
+                to,
+                data,
+                ExportContent::All,
+                false,
+                false
+            )),
             vec![
                 script.as_str(),
                 "export-data",
@@ -3149,21 +3193,46 @@ mod tests {
                 "/u/backups/wardrobe-backup-20261202-101500.zip",
                 "--data-dir",
                 "/u/data",
+                "--content",
+                "all",
                 "--source",
                 "desktop",
                 "--force",
                 "--progress",
             ]
         );
-        let with_settings = strings(&export_data_args(&layout, to, data, true, false));
+        let with_settings = strings(&export_data_args(
+            &layout,
+            to,
+            data,
+            ExportContent::All,
+            true,
+            false,
+        ));
         assert_eq!(with_settings.last().unwrap(), "--settings");
         assert!(!with_settings.iter().any(|a| a.contains("passphrase")));
         // Secrets imply settings; the passphrase itself goes to stdin.
-        let with_secrets = strings(&export_data_args(&layout, to, data, false, true));
+        let with_secrets = strings(&export_data_args(
+            &layout,
+            to,
+            data,
+            ExportContent::All,
+            false,
+            true,
+        ));
         assert_eq!(
             &with_secrets[with_secrets.len() - 3..],
             ["--settings", "--secrets", "--passphrase-stdin"]
         );
+        let photos = strings(&export_data_args(
+            &layout,
+            to,
+            data,
+            ExportContent::Originals,
+            false,
+            false,
+        ));
+        assert_eq!(&photos[6..8], ["--content", "originals"]);
 
         let from = Path::new("/u/Downloads/wardrobe-backup.ZIP");
         assert_eq!(

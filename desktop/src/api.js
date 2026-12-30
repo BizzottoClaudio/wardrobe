@@ -22,7 +22,7 @@ export const appInfo = () => invoke("app_info");
  * `{ groups: ["ai"], passphrase }`, used for this call only.
  */
 export const dataImport = (from, replace, settings) => invoke("data_import", { from, replace, settings: settings ?? null });
-/** Exports to `to` (.zip). `options`: `{ settings, secrets, passphrase }`; the result lists setting names only. */
+/** Exports to `to` (.zip). `options`: `{ content, settings, secrets, passphrase }`; the result lists setting names only. */
 export const dataExport = (to, options) => invoke("data_export", { to, options });
 /** What a backup file holds (no passphrase): `{ status: "inspected" | "failed", backup, archive, settings, groups }`. */
 export const backupInspect = (from) => invoke("backup_inspect", { from });

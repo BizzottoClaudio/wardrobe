@@ -113,6 +113,87 @@ test("export to a file: only the inventory under data/ plus the manifest, byte f
   assert.deepEqual(await readdir(path.dirname(to)), ["backup.zip"], "no .part file is left behind");
 });
 
+test("photo exports: originals and generated split every photo once, embedded originals included", async (t) => {
+  const dir = await tempDir(t);
+  const dataDir = path.join(dir, "data");
+  const { originalPath, catalogs } = await seedBackupArchive(dataDir);
+  // A photo older versions kept inside library.json, and one that is also a file.
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("embedded photo")]);
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.from("already a file")]);
+  const dataUrl = (mime, bytes) => `data:image/${mime};base64,${bytes.toString("base64")}`;
+  catalogs["library.json"][0].variants = [
+    { id: "v1", imageDataUrl: dataUrl("png", jpeg) }, // the signature decides, not the declared type
+    { id: "v2", imageDataUrl: dataUrl("jpeg", jpeg) },
+    { id: "v3", imageDataUrl: dataUrl("png", png) },
+    { id: "v4", imageDataUrl: dataUrl("png", Buffer.from("not an image")) },
+    { id: "v5", imageDataUrl: "data:image/svg+xml;base64,AAAA" },
+  ];
+  await writeFile(path.join(dataDir, "library.json"), JSON.stringify(catalogs["library.json"]));
+  const embedded = `originals/${sha256(jpeg)}.jpg`;
+  const existing = `originals/${sha256(png)}.png`;
+  await writeFile(path.join(dataDir, ...existing.split("/")), png);
+
+  const content = {};
+  const manifests = {};
+  for (const kind of ["all", "originals", "generated"]) {
+    const to = path.join(dir, `${kind}.zip`);
+    const summary = await exportBackupToFile({ dataDir, to, content: kind });
+    assert.equal(summary.content, kind);
+    assert.equal(summary.zipBytes, (await stat(to)).size);
+    const entries = await readBackupEntries(to);
+    manifests[kind] = parseManifest(entries.get(MANIFEST_ENTRY));
+    content[kind] = new Map([...entries].filter(([name]) => name !== MANIFEST_ENTRY).map(([name, bytes]) => [name.slice("data/".length), sha256(bytes)]));
+    assert.deepEqual(new Map([...manifestMap(manifests[kind])].map(([name, file]) => [name, file.sha256])), content[kind], "the hashes are the real ones");
+  }
+  assert.deepEqual([manifests.all.version, manifests.originals.version, manifests.generated.version], [1, 2, 2]);
+  assert.deepEqual([...content.originals.keys()].sort(), [embedded, existing, "model-reference-face.png", "model-reference.png", originalPath].sort());
+  assert.equal(content.originals.get(embedded), sha256(jpeg));
+  // Originals, generated and catalogs give back the whole export, plus the embedded photo.
+  const union = new Map([...content.all].filter(([name]) => name.endsWith(".json")));
+  for (const [name, digest] of [...content.originals, ...content.generated]) {
+    assert.ok(!union.has(name), `${name} is in one group only`);
+    union.set(name, digest);
+  }
+  union.delete(embedded);
+  assert.deepEqual(new Map([...union].sort()), new Map([...content.all].sort()));
+  assert.deepEqual(await exportFolderEntries(dataDir), []);
+
+  const dry = await captureExport({ dataDir, content: "generated", dryRun: true });
+  assert.equal(dry.files, content.generated.size);
+  await rejectsWith(captureExport({ dataDir, content: "originals", settings: { config: { AI_PROVIDER: "gemini" }, secrets: {} } }), "invalid_request");
+  await rejectsWith(captureExport({ dataDir, content: "photos" }), "invalid_request");
+});
+
+test("a photo export without photos of that kind says so, and an invalid archive is still refused", async (t) => {
+  const dir = await tempDir(t);
+  const dataDir = path.join(dir, "data");
+  const { originalPath } = await seedBackupArchive(dataDir);
+  await rm(path.join(dataDir, ...originalPath.split("/")));
+  await rejectsWith(captureExport({ dataDir, content: "generated" }), "archive_invalid");
+  await writeFile(path.join(dataDir, "library.json"), "[]\n");
+  for (const name of ["model-reference.png", "model-reference-face.png"]) await rm(path.join(dataDir, name));
+  await rejectsWith(captureExport({ dataDir, content: "originals" }), "export_empty");
+  assert.deepEqual(await exportFolderEntries(dataDir), []);
+});
+
+test("export-data --content writes photos only and refuses settings with it", async (t) => {
+  const dir = await tempDir(t);
+  await seedBackupArchive(path.join(dir, "data"));
+  const ok = await runCli(["--to", "photos.zip", "--content", "originals"], { cwd: dir });
+  assert.equal(ok.code, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).content, "originals");
+  assert.equal(JSON.parse(ok.stdout).files, 3);
+  for (const [args, reason] of [
+    [["--content", "photos"], "invalid_content"],
+    [["--content", "originals", "--settings"], "photos_without_settings"],
+    [["--content", "generated", "--secrets"], "photos_without_settings"],
+  ]) {
+    const refused = await runCli(["--to", "other.zip", ...args], { cwd: dir });
+    assert.equal(refused.code, 2);
+    assert.equal(errorOf(refused.stderr).reason, reason);
+  }
+});
+
 test("zipBytes is exact with settings and secrets; the envelope decrypts and no secret leaves it", async (t) => {
   const dir = await tempDir(t);
   const dataDir = path.join(dir, "data");

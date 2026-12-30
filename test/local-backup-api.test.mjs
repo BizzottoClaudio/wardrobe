@@ -176,6 +176,25 @@ test("status, check and a full download that imports into an empty folder with t
   assert.deepEqual(await inventoryMap(restored), await inventoryMap(dataDir));
 });
 
+test("photo exports over HTTP: content picks the group, and never goes with settings", async (t) => {
+  const { root } = await makeRoot(t);
+  const server = await start(t, root);
+  const check = await request(server, "/api/local-backup/export/check", { method: "POST", body: { content: "originals" } });
+  assert.equal(check.status, 200, check.text);
+  assert.equal(check.json.files, 3);
+  const download = await request(server, "/api/local-backup/export/download?content=originals");
+  assert.equal(download.status, 200, download.text);
+  assert.match(download.headers["content-disposition"], /filename="wardrobe-originals-\d{8}-\d{6}\.zip"/);
+  assert.equal(download.buffer.length, check.json.zipBytes);
+  await waitIdle(server);
+  for (const body of [{ content: "photos" }, { content: 1 }, { content: "originals", settings: true }]) {
+    assert.equal((await request(server, "/api/local-backup/export/check", { method: "POST", body })).json.error.code, "invalid_request", JSON.stringify(body));
+  }
+  for (const query of ["content=photos", "content=originals&settings=1", "content=all&content=originals"]) {
+    assert.equal((await request(server, `/api/local-backup/export/download?${query}`)).json.error.code, "invalid_request", query);
+  }
+});
+
 test("settings=1 carries the configuration and never a secret; requests for secrets are refused", async (t) => {
   const { root, dataDir } = await makeRoot(t, { decoys: true });
   const sentinel = sentinelSettings();

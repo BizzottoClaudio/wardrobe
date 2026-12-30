@@ -287,9 +287,9 @@ pub async fn pick_backup_file(app: AppHandle) -> Result<Option<String>, String> 
     }
 }
 
-/// A native Save dialog for a new backup file, proposing `file_name`
-/// (`wardrobe-backup-<date>.zip`, made by the panel in local time). The
-/// dialog asks before overwriting. `None` when the user cancels.
+/// A native Save dialog for a new backup file, on the Desktop, proposing
+/// `file_name` (`wardrobe-backup-<date>.zip`, made by the panel in local
+/// time). The dialog asks before overwriting. `None` when the user cancels.
 #[tauri::command]
 pub async fn pick_backup_destination(
     app: AppHandle,
@@ -308,6 +308,9 @@ pub async fn pick_backup_destination(
         .filter(|n| !n.is_empty() && !n.contains(['/', '\\']))
     {
         dialog = dialog.set_file_name(name);
+    }
+    if let Ok(desktop) = app.path().desktop_dir() {
+        dialog = dialog.set_directory(desktop);
     }
     let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
         .await

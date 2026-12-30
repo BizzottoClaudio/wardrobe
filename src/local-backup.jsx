@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
 import {
-  createLocalBackupController, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, presentLocalBackupError,
+  createLocalBackupController, EXPORT_CHOICES, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, presentLocalBackupError,
 } from "./local-backup.js";
 import { TransferBar } from "./transfer-progress.jsx";
 import "./local-backup.css";
@@ -40,8 +40,7 @@ function ExportResult({ exported }) {
   return (
     <p className="local-backup-success">
       Download avviato: {formatArchiveSummary(exported)} in un file di {formatBackupBytes(exported.zipBytes)}
-      {exported.settings ? " con le impostazioni" : ""}. L’avanzamento è quello del browser; il backup si apre con
-      «Importa».
+      {exported.settings ? " con le impostazioni" : ""}. L’avanzamento è quello del browser; il file si riapre con «Importa».
     </p>
   );
 }
@@ -63,7 +62,9 @@ function ExportError({ error }) {
 
 function ExportCard({ controller, snapshot }) {
   const id = useId();
+  const [content, setContent] = useState("all");
   const [settings, setSettings] = useState(false);
+  const all = content === "all";
   const status = snapshot.status;
   const maintenance = status?.maintenance.active === true;
   const running = status?.export.running === true;
@@ -73,20 +74,34 @@ function ExportCard({ controller, snapshot }) {
   return (
     <section className="local-backup-card" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>Esporta</h3>
-      <p>
-        Un file <code>.zip</code> con tutto l’archivio: capi, outfit, ispirazioni, foto di riferimento e preferenze.
-        Si ripristina su questo computer o su un’altra installazione di Wardrobe.
-      </p>
+      <p>Un file <code>.zip</code> che si reimporta su questo computer o su un’altra installazione di Wardrobe.</p>
       <p className="local-backup-summary">
         {status?.archive ? <>Archivio attuale: <strong>{formatArchiveSummary(status.archive)}</strong></> : status ? "Dimensione dell’archivio non disponibile." : "Leggo l’archivio…"}
       </p>
-      <label className="local-backup-option">
-        <input type="checkbox" checked={settings} disabled={busy} onChange={(event) => setSettings(event.target.checked)} />
-        <span>Includi le impostazioni AI (provider e modelli)</span>
-      </label>
-      <p className="local-backup-hint" id={`${id}-secrets`}>
-        Le chiavi API e i token non vengono mai scaricati dal browser. Per includerli usa{" "}
-        <code>npm run export-data -- --to &lt;file.zip&gt; --secrets</code> oppure l’app desktop.
+      <fieldset className="local-backup-choice" disabled={busy}>
+        <legend className="sr-only">Cosa esportare</legend>
+        {EXPORT_CHOICES.map((choice) => (
+          <label key={choice.id} className="local-backup-option">
+            <input type="radio" name={`${id}-content`} value={choice.id} checked={content === choice.id} onChange={() => setContent(choice.id)} />
+            <span><strong>{choice.label}</strong><small>{choice.hint}</small></span>
+          </label>
+        ))}
+      </fieldset>
+      {all && (
+        <>
+          <label className="local-backup-option">
+            <input type="checkbox" checked={settings} disabled={busy} onChange={(event) => setSettings(event.target.checked)} />
+            <span>Includi le impostazioni AI (provider e modelli)</span>
+          </label>
+          <p className="local-backup-hint">
+            Le chiavi API non vengono mai scaricate dal browser. Per includerle usa{" "}
+            <code>npm run export-data -- --to &lt;file.zip&gt; --secrets</code> oppure l’app desktop.
+          </p>
+        </>
+      )}
+      <p className="local-backup-hint" id={`${id}-notes`}>
+        I capi ancora in revisione nell’importazione restano fuori. Copia il file anche fuori da questo computer: se si rompe
+        il disco, un backup sullo stesso disco non serve.
       </p>
       {maintenance && (
         <p className="local-backup-working" id={`${id}-maintenance`}>
@@ -100,11 +115,11 @@ function ExportCard({ controller, snapshot }) {
           className="primary-button"
           disabled={disabled}
           aria-busy={busy}
-          aria-describedby={maintenance ? `${id}-maintenance` : `${id}-secrets`}
-          onClick={() => void controller.exportBackup({ settings })}
+          aria-describedby={maintenance ? `${id}-maintenance` : `${id}-notes`}
+          onClick={() => void controller.exportBackup({ content, settings: all && settings })}
         >
           {busy ? <SpinnerGap size={14} className="local-backup-spinner" aria-hidden="true" /> : <DownloadSimple size={14} aria-hidden="true" />}
-          {busy ? "Preparo il backup…" : "Scarica backup"}
+          {busy ? "Preparo il file…" : "Esporta"}
         </button>
       </div>
       <div className="local-backup-outcome" aria-live="polite" role="status">

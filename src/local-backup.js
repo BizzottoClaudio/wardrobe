@@ -61,6 +61,9 @@ export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
   backup_unsupported: "Questo backup è stato creato da una versione più recente di Wardrobe o usa un formato non supportato.",
   passphrase_required: "Serve la passphrase dei segreti per applicare le chiavi scelte.",
   passphrase_invalid: "Passphrase errata.",
+  export_empty: "Non ci sono foto di questo tipo. Le foto originali si conservano per i capi importati dall’8 ottobre 2026.",
+  photos_nothing: "In questo file non ci sono foto da aggiungere al guardaroba.",
+  photos_partial: "Non tutte le foto sono state aggiunte. Riprova con lo stesso file: quelle già aggiunte vengono saltate.",
   insufficient_space: "Spazio su disco insufficiente per importare questo backup.",
   import_running: "C’è già un import in corso.",
   import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare un backup.",
@@ -119,9 +122,16 @@ export function formatArchiveSummary(archive) {
 }
 
 /** The download URL; secrets are never requested (the server refuses them). */
-export function localBackupDownloadUrl({ settings = false } = {}) {
-  return `${DOWNLOAD_ROUTE}?settings=${settings ? 1 : 0}`;
+export function localBackupDownloadUrl({ settings = false, content = "all" } = {}) {
+  return `${DOWNLOAD_ROUTE}?${content === "all" ? `settings=${settings ? 1 : 0}` : `content=${content}`}`;
 }
+
+/** What can be exported, as the server names it (`EXPORT_CONTENTS`). */
+export const EXPORT_CHOICES = Object.freeze([
+  { id: "all", label: "Tutto", hint: "Capi, tag, outfit, cheat sheet, ispirazioni e tutte le foto. Serve questo per ripristinare il guardaroba." },
+  { id: "originals", label: "Solo foto originali", hint: "Le foto che hai caricato e quelle di riferimento." },
+  { id: "generated", label: "Solo foto generate e modificate", hint: "Scontorni, foto indossate, outfit, cheat sheet e ispirazioni." },
+]);
 
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
@@ -238,7 +248,7 @@ export function createLocalBackupController({
     statusError: null,
     /** "export" while the check runs. */
     busy: null,
-    /** The last export started: `{ files, bytes, zipBytes, settings }`. */
+    /** The last export started: `{ content, files, bytes, zipBytes, settings }`. */
     exported: null,
     exportError: null,
     /** "upload" | "confirm" | "cancel" | "recover" while that request runs. */
@@ -324,10 +334,10 @@ export function createLocalBackupController({
   }
 
   /** `POST export/check`: resolves the presented check, or null (the error is published). */
-  async function checkExport({ settings = false } = {}) {
+  async function checkExport({ settings = false, content = "all" } = {}) {
     const id = ++sequence;
     try {
-      const result = presentCheck(await send(CHECK_ROUTE, { method: "POST", body: JSON.stringify({ settings: settings === true }) }));
+      const result = presentCheck(await send(CHECK_ROUTE, { method: "POST", body: JSON.stringify(content === "all" ? { settings: settings === true } : { content }) }));
       if (id !== sequence || stopped) return null;
       if (!result) throw { code: "unknown" };
       return result;
@@ -342,18 +352,18 @@ export function createLocalBackupController({
    * The "Scarica backup" button: check, then start the browser download.
    * Resolves `true` when the download started.
    */
-  async function exportBackup({ settings = false } = {}) {
+  async function exportBackup({ settings = false, content = "all" } = {}) {
     if (snapshot.busy || snapshot.status?.managed || snapshot.status?.maintenance.active) return false;
     publish({ busy: "export", exportError: null, exported: null });
     try {
-      const check = await checkExport({ settings });
+      const check = await checkExport({ settings, content });
       if (!check || stopped) return false;
-      try { startDownload(localBackupDownloadUrl({ settings })); }
+      try { startDownload(localBackupDownloadUrl({ settings, content })); }
       catch {
         publish({ exportError: presentLocalBackupError({ code: "unknown" }) });
         return false;
       }
-      publish({ exported: check });
+      publish({ exported: { content, ...check } });
       return true;
     } finally {
       if (!stopped) {
