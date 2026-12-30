@@ -1,7 +1,7 @@
-// "The current look does not change": computed style of every element, A vs B.
+// "The look does not change": computed style of every element, A vs B.
 //
 // Opens the same surfaces (surfaces.mjs) on two servers, A (e.g. the start
-// commit) and B (the branch), without any skin attribute, freezes animations and
+// commit) and B (the branch), in the skin given by --skin, freezes animations and
 // transitions, and compares, element by element: the DOM shape, EVERY computed
 // property of the element and of its ::before/::after/::marker/::placeholder,
 // and the box. Pixels are compared too (reported, they fail only with --strict-pixels).
@@ -11,6 +11,7 @@
 // Options:
 //   --a-empty <url> --b-empty <url>  servers on the empty archive; without them the
 //                                    surfaces that need it are skipped
+//   --skin default|neumorphic  look to compare (default: default, the classic one)
 //   --device desktop,phone   (default both)        --area / --surface <regex>
 //   --parallel N             surface pairs at once (default 2; each pair = 2 contexts)
 //   --inject-b <css>         adds this CSS to B only before measuring: the self-test
@@ -38,13 +39,14 @@ import { SURFACES } from "./surfaces.mjs";
 import { preparePage, surfaceContext, pool } from "./capture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const o = { devices: ["desktop", "phone"], parallel: 2, settle: 1 };
+const o = { devices: ["desktop", "phone"], parallel: 2, settle: 1, skin: "default" };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i], next = () => argv[++i];
   if (a === "--a") o.a = next(); else if (a === "--b") o.b = next();
   else if (a === "--a-empty") o.aEmpty = next(); else if (a === "--b-empty") o.bEmpty = next();
   else if (a === "--out") o.out = next();
+  else if (a === "--skin") o.skin = next();
   else if (a === "--device") o.devices = next().split(",");
   else if (a === "--area") o.area = new RegExp(next());
   else if (a === "--surface") o.surface = new RegExp(next());
@@ -55,6 +57,7 @@ for (let i = 0; i < argv.length; i++) {
   else { console.error(`unknown option ${a}`); process.exit(2); }
 }
 if (!o.a || !o.b || !o.out) { console.error("usage: node compare-default.mjs --a <url> --b <url> --out <dir> [--a-empty <url> --b-empty <url>] [options]"); process.exit(2); }
+if (!["default", "neumorphic"].includes(o.skin)) { console.error(`unknown skin ${o.skin}`); process.exit(2); }
 mkdirSync(o.out, { recursive: true });
 const sharp = createRequire(path.resolve(HERE, "../../../package.json"))("sharp");
 
@@ -193,8 +196,8 @@ async function pixelDiff(bufA, bufB, file) {
 }
 
 const surfaces = SURFACES.filter((s) => (!o.area || o.area.test(s.area)) && (!o.surface || o.surface.test(s.name)));
-const ctxA = surfaceContext({ settle: o.settle, demo: o.a, empty: o.aEmpty || o.a });
-const ctxB = surfaceContext({ settle: o.settle, demo: o.b, empty: o.bEmpty || o.b });
+const ctxA = surfaceContext({ skin: o.skin, settle: o.settle, demo: o.a, empty: o.aEmpty || o.a });
+const ctxB = surfaceContext({ skin: o.skin, settle: o.settle, demo: o.b, empty: o.bEmpty || o.b });
 const tasks = [];
 const skipped = [];
 for (const device of o.devices) for (const s of surfaces) {
@@ -212,13 +215,13 @@ try {
     let pages = [];
     const measure = async () => {
       await Promise.all(pages.map((page) => page.close()));
-      pages = await Promise.all([0, 1].map(() => preparePage(browser, { device, skin: "default", fakes: s.fakes || [] })));
+      pages = await Promise.all([0, 1].map(() => preparePage(browser, { device, skin: o.skin, fakes: s.fakes || [] })));
       return Promise.all(pages.map(async (page, i) => {
         await s.run(page, i ? ctxB : ctxA);
         await page.settled();
         await page.wait(o.settle * 400);
-        const skin = await page.evaluate(freeze);
-        if (skin) throw new Error(`${i ? "B" : "A"} has data-skin="${skin}": compare-default measures the page without a skin`);
+        const skin = (await page.evaluate(freeze)) || "default";
+        if (skin !== o.skin) throw new Error(`${i ? "B" : "A"} wears the "${skin}" skin instead of "${o.skin}"`);
         if (i && o.inject) { await page.evaluate(inject, o.inject); await page.wait(200); }
         const painted = await page.evaluate(paintedElements);
         const snap = await page.evaluate(snapshot), shot = await page.screenshot(), ink = await inkShare(shot);
@@ -262,7 +265,7 @@ for (const entry of report) for (const c of entry.causes || []) {
 writeFileSync(path.join(o.out, "style-diff.tsv"), [...agg.entries()].sort().map(([key, v]) => `${key}\tn=${v.count} visible=${v.visible}\t${[...v.surfaces].slice(0, 4).join(",")}${v.surfaces.size > 4 ? ",…" : ""}`).join("\n") + "\n");
 writeFileSync(path.join(o.out, "moved.tsv"), report.flatMap((e) => (e.moved || []).map((m) => `${e.surface}\t${m.desc}\t${m.from} -> ${m.to}`)).join("\n") + "\n");
 report.sort((x, y) => x.surface.localeCompare(y.surface));
-writeFileSync(path.join(o.out, "report.json"), JSON.stringify({ a: o.a, b: o.b, inject: o.inject || null, at: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 1000), skipped, surfaces: report.map(({ causes, moved, ...rest }) => ({ ...rest, style: causes?.length ?? null, moved: moved?.length ?? null })) }, null, 2) + "\n");
+writeFileSync(path.join(o.out, "report.json"), JSON.stringify({ a: o.a, b: o.b, skin: o.skin, inject: o.inject || null, at: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 1000), skipped, surfaces: report.map(({ causes, moved, ...rest }) => ({ ...rest, style: causes?.length ?? null, moved: moved?.length ?? null })) }, null, 2) + "\n");
 
 const errors = report.filter((e) => e.error), failed = report.filter((e) => e.failed);
 const pixelOnly = report.filter((e) => !e.failed && e.pixels);
