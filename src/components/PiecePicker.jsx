@@ -338,7 +338,7 @@ export function PiecePicker({
                                 onClick={() => selectVariant(item.id, variant.id)}
                               >
                                 {thumbnail
-                                  ? <OptimizedImage src={thumbnail} alt="" sizes="40px" breakpoints={[40, 60, 80]} />
+                                  ? <OptimizedImage src={thumbnail} alt="" sizes="40px" />
                                   : <span className="piece-picker__variant-pending" aria-hidden="true">{variant.name?.slice(0, 1)}</span>}
                               </button>
                             );

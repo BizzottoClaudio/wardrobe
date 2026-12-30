@@ -206,7 +206,6 @@ function PinCard({ pin, index, wishlistCount, onOpen }) {
           src={pin.image}
           alt=""
           sizes="(max-width: 520px) calc(50vw - 16px), (max-width: 860px) calc(33vw - 18px), 220px"
-          breakpoints={[220, 320, 440]}
         />
       </span>
       <span className="gallery-item__label">

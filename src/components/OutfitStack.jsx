@@ -48,7 +48,7 @@ export function OutfitStack({ items, compact = false, emptyMessage = "Add pieces
                 className="outfit-stack-item"
                 style={{ transform: `translateX(${index * 12}px) rotate(${index ? (index * 4) - 2 : 0}deg)`, zIndex: index + 1 }}
               >
-                <OptimizedImage src={item.thumbnail || item.image} alt="" sizes={compact ? "70px" : "96px"} breakpoints={[70, 96, 140]} />
+                <OptimizedImage src={item.thumbnail || item.image} alt="" sizes={compact ? "70px" : "96px"} />
               </div>
             ))}
           </div>

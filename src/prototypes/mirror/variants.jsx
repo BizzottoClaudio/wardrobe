@@ -73,7 +73,7 @@ const Remedy = ({ remedy, itemMap }) => {
   return (
     <div className="pm-swap">
       <div className="pm-swap__thumb">
-        <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="44px" breakpoints={[44, 88]} />
+        <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="44px" />
       </div>
       <div>
         <p className="pm-swap__name"><b>{item.name}</b></p>

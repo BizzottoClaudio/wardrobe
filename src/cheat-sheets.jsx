@@ -222,7 +222,7 @@ function SheetPieceTray({ pieces }) {
     <ul className="cheat-tray" aria-label="Selected pieces">
       {pieces.map((piece) => (
         <li key={piece.id} className="cheat-tray__piece">
-          <span className="cheat-tray__art">{piece.thumbnail && <OptimizedImage src={piece.thumbnail} alt="" sizes="72px" breakpoints={[80, 160]} />}</span>
+          <span className="cheat-tray__art">{piece.thumbnail && <OptimizedImage src={piece.thumbnail} alt="" sizes="72px" />}</span>
           <span className="cheat-tray__name">{piece.name || "Untitled piece"}</span>
         </li>
       ))}

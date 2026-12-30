@@ -25,8 +25,6 @@ export function ModeledHero({ src, alt, name, showHeading = true, children }) {
         src={src}
         alt={alt}
         sizes="(max-width: 860px) 100vw, 520px"
-        breakpoints={[320, 480, 640, 800, 1040, 1280]}
-        quality={82}
         priority
       />
       {showHeading && (

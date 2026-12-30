@@ -30,7 +30,7 @@ function PieceThumb({ item }) {
   if (!item) return <div className="declutter-thumb" aria-hidden="true" />;
   return (
     <div className="declutter-thumb">
-      <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="96px" breakpoints={[96, 144]} />
+      <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="96px" />
     </div>
   );
 }
@@ -119,7 +119,7 @@ function TriageDeck({ candidates, itemsById, onDecide, busy = false }) {
       <div className="declutter-card">
         {item ? (
           <div className="declutter-card__art">
-            <OptimizedImage src={item.modeledImage || item.image} alt={item.name} sizes="(max-width: 700px) 70vw, 320px" breakpoints={[220, 320, 440]} />
+            <OptimizedImage src={item.modeledImage || item.image} alt={item.name} sizes="(max-width: 700px) 70vw, 320px" />
           </div>
         ) : <div className="declutter-card__art" aria-hidden="true" />}
 

@@ -237,7 +237,7 @@ function OutfitCard({ outfit, itemMap, onOpen, wornToday, wearReady, onWear }) {
         {hasModeledImage ? (
           <>
             <div className="outfit-card-hero">
-              <OptimizedImage src={outfit.modeledImage} alt={`${outfit.name} worn by a model`} sizes="(max-width: 520px) 44vw, 300px" breakpoints={[220, 320, 440, 600]} />
+              <OptimizedImage src={outfit.modeledImage} alt={`${outfit.name} worn by a model`} sizes="(max-width: 520px) 44vw, 300px" />
             </div>
             {!!pieces.length && <OutfitHoverPieces outfitId={outfit.id} pieces={pieces} />}
           </>
@@ -413,7 +413,7 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
         <div className="outfit-viewer-pieces-grid">
           {pieces.map((item) => (
             <div className="outfit-viewer-piece-tile" key={item.id} title={item.name}>
-              <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="72px" breakpoints={[72, 108]} />
+              <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="72px" />
             </div>
           ))}
         </div>

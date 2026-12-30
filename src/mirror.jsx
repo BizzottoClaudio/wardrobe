@@ -147,7 +147,7 @@ function Remedy({ remedy, itemMap }) {
   return (
     <div className="mirror-issue-fix">
       <div className="mirror-issue-fix-image">
-        <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="48px" breakpoints={[48, 72]} />
+        <OptimizedImage src={item.thumbnail || item.image} alt="" sizes="48px" />
       </div>
       <div className="mirror-issue-fix-body">
         <p className="mirror-issue-fix-eyebrow">{REMEDY_EYEBROW[remedy.action]}</p>
