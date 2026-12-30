@@ -67,7 +67,9 @@ function ChromeScroll({ title, barRef, largeRef, navRef, actionsRef }) {
 }
 
 /** The code of the tab this page opens on: main.jsx waits for it before the first render. */
-export const preloadStoredView = () => VIEWS[storedView()]?.preload();
+export const preloadStoredView = () => VIEWS[storedView()]?.preload().catch(() => {
+  try { sessionStorage.removeItem(VIEW_KEY); } catch { /* private mode */ }
+});
 
 export function App() {
   const [view, showView] = useState(storedView);
