@@ -10,6 +10,7 @@ import { preferencesApi } from "./preferences-api.mjs";
 import { colorProfileApi } from "./color-profile-api.mjs";
 import { variantApi } from "./variant-api.mjs";
 import { cheatSheetsApi } from "./cheat-sheets-api.mjs";
+import { suitcasesApi } from "./suitcases-api.mjs";
 import { browserStateApi } from "./browser-state-api.mjs";
 import { archiveGuardApi } from "./archive-guard-api.mjs";
 import { localBackupApi } from "./local-backup-api.mjs";
@@ -44,6 +45,7 @@ export function apiPlugins({ env, react, onEnvSaved } = {}) {
     colorProfileApi({ env }),
     variantApi({ env }),
     cheatSheetsApi({ env }),
+    suitcasesApi({ env }),
     browserStateApi({ env }),
   ];
 }

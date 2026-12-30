@@ -25,7 +25,7 @@ import { OVERVIEW_SECTIONS } from "../overview-sections.js";
 const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
 
 /**
- * The desktop navigation (D1: from 861px; BottomNav below). The three
+ * The desktop navigation (D1: from 861px; BottomNav below). The four
  * destinations, Overview with its sections as sub-entries, and Settings at the
  * bottom with its tabs as sub-entries (D2).
  * Collapses to an icon rail (D4) with the trigger, the rail or Ctrl/Cmd+B.
@@ -34,7 +34,7 @@ const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
  * available during archive maintenance, Settings included.
  *
  * @param {object} props
- * @param {"wardrobe"|"overview"|"inspo"} props.view
+ * @param {"wardrobe"|"overview"|"inspo"|"travel"} props.view
  * @param {(view: string) => void} props.onSelectView
  * @param {"outfits"|"sheets"|"pieces"} props.overviewSection
  * @param {(section: string) => void} props.onSelectOverviewSection  Also switches to Overview.
@@ -54,7 +54,7 @@ export function AppSidebar({ view, onSelectView, overviewSection, onSelectOvervi
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <nav aria-label="Switch between wardrobe, overview, and inspo">
+            <nav aria-label="Switch between wardrobe, overview, inspo and travel">
               <SidebarMenu>
                 {VIEWS.map(({ id, label, Icon }) => (
                   <SidebarMenuItem key={id}>

@@ -81,8 +81,8 @@ pub fn clear_model_cache(cache_dir: &Path) -> Result<(), String> {
 /// skeleton to a `before-import` backup instead of deleting it.
 ///
 /// Anything the user may have added before importing keeps the Replace
-/// prompt: a non-empty `outfits.json`, `inspo.json`, `wishlist.json` or
-/// `cheat-sheets.json`, or a model reference photo.
+/// prompt: a non-empty `outfits.json`, `inspo.json`, `wishlist.json`,
+/// `cheat-sheets.json` or `suitcases.json`, or a model reference photo.
 pub fn is_empty_wardrobe(data_dir: &Path) -> bool {
     if !is_empty_array(&data_dir.join("library.json")) {
         return false;
@@ -103,11 +103,12 @@ pub fn is_empty_wardrobe(data_dir: &Path) -> bool {
 }
 
 /// Catalogs besides `library.json` that hold what the user made.
-const USER_CATALOGS: [&str; 4] = [
+const USER_CATALOGS: [&str; 5] = [
     "outfits.json",
     "inspo.json",
     "wishlist.json",
     "cheat-sheets.json",
+    "suitcases.json",
 ];
 
 fn is_empty_array(path: &Path) -> bool {
@@ -163,6 +164,9 @@ mod tests {
         fs::write(data.join("wishlist.json"), "[{\"id\":\"w\"}]").unwrap();
         assert!(!is_empty_wardrobe(data), "a wishlist entry counts");
         fs::remove_file(data.join("wishlist.json")).unwrap();
+        fs::write(data.join("suitcases.json"), "[{\"id\":\"s\"}]").unwrap();
+        assert!(!is_empty_wardrobe(data), "a suitcase counts");
+        fs::remove_file(data.join("suitcases.json")).unwrap();
         fs::write(data.join("model-reference.png"), b"png").unwrap();
         assert!(!is_empty_wardrobe(data), "a model reference counts");
         fs::remove_file(data.join("model-reference.png")).unwrap();

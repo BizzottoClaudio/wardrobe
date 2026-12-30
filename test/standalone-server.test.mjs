@@ -75,7 +75,7 @@ test("the plugin registry keeps the Vite order and the react slot", async () => 
     "wardrobe-import-job-api",
     ...withReact.slice(4),
   ]);
-  assert.equal(withReact.length, 16);
+  assert.equal(withReact.length, 17);
   assert.equal(withReact[withReact.indexOf("wardrobe-setup-api") + 1], "wardrobe-local-backup-api");
   const standalone = apiPlugins({ env: {} }).map((plugin) => plugin.name);
   assert.deepEqual(standalone, withReact.filter((name) => name !== "react-marker"));

@@ -11,9 +11,10 @@ import { PencilSimple } from "@phosphor-icons/react";
  * value       string   – Current name.
  * placeholder string   – Shown when value is empty, and as the input placeholder.
  * onChange    function – Called with the trimmed new name once it actually changes.
+ * maxLength   number   – Optional limit of the input.
  * ariaLabel   string   – Optional accessible label for the input (defaults to "Name").
  */
-export function EditableTitle({ value, placeholder, onChange, ariaLabel = "Name" }) {
+export function EditableTitle({ value, placeholder, onChange, maxLength, ariaLabel = "Name" }) {
   const [editing, setEditing] = useState(false);
   const [draftValue, setDraftValue] = useState(value);
   const inputRef = useRef(null);
@@ -34,6 +35,7 @@ export function EditableTitle({ value, placeholder, onChange, ariaLabel = "Name"
         className="viewer-title-input"
         value={draftValue}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-label={ariaLabel}
         onChange={(event) => setDraftValue(event.target.value)}
         onBlur={commit}
@@ -49,7 +51,7 @@ export function EditableTitle({ value, placeholder, onChange, ariaLabel = "Name"
   }
 
   return (
-    <button type="button" className="viewer-title" onClick={() => setEditing(true)}>
+    <button type="button" className="viewer-title" onClick={() => { setDraftValue(value); setEditing(true); }}>
       <h2>{value || placeholder}</h2>
       <PencilSimple size={14} weight="bold" aria-hidden="true" />
     </button>

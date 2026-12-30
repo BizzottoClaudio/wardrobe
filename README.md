@@ -30,7 +30,7 @@ Full credit to [@cdngdev](https://x.com/cdngdev) for the original idea and imple
 
 The core import pipeline above is still here, but this fork turns it into a full styling app.
 
-The app has three tabs: **Wardrobe**, **Overview** and **Inspo**. Overview holds everything that groups pieces, in three sections: **Outfits** (where it opens), **Cheat sheets** and **Pieces**.
+The app has four tabs: **Wardrobe**, **Overview**, **Inspo** and **Travel**. Overview holds everything that groups pieces, in three sections: **Outfits** (where it opens), **Cheat sheets** and **Pieces**.
 
 **Style tools**
 
@@ -39,6 +39,7 @@ The app has three tabs: **Wardrobe**, **Overview** and **Inspo**. Overview holds
 - **Cheat sheets** — build a collection overview: in Overview › Cheat sheets, **+ Cheat sheet** opens the same picker; **Next** takes the selection into the editor, where **Edit pieces** reopens it. Equivalent garments partially overlap while staying recognizable. Add a title and optional description, then use **AI finish** to create a matching background, style the title and harmonize light and shadow. Choose the image model and quality from the same remembered menu used for model photos, and customize the art direction before generating; compare and download the original or AI version separately.
 - **Bulk tags** — in Overview › Pieces, select pieces and add or remove a tag on all of them at once.
 - **Inspo** — one board for style inspiration and the wishlist pieces detected from it. Paste image URLs or drag in photos from anywhere to save a full look; a "Detect items" action analyzes it and breaks it down into individual garment cutouts. Browse by category — Full Look for the saved photos, or any garment type for the pieces detected out of them.
+- **Travel** — plan what goes in the bag: **New suitcase** asks where you are going, **Add pieces** opens the same picker, and you tick each piece off as you pack it. Filter by *To pack* or *Packed*; the same piece can be in several suitcases, each with its own ticks. No AI key needed.
 - **How do I look?** — an AI mirror: upload a photo of yourself actually wearing an outfit and get a fit and color critique, plus swap suggestions pulled from pieces you already own.
 - **My Colors** — a quick seasonal color-analysis quiz (undertone + contrast) that assigns you a season palette, refinable by extracting colors from your own photos. Matching wardrobe items get a badge, and it feeds into outfit suggestions.
 
@@ -61,7 +62,7 @@ Select a saved cheat-sheet card to view it fullscreen, or use its pencil button 
 
 Each clip plays on loop below. The full-quality MP4 is linked under each one.
 
-<sub>The screenshots and clips were recorded before Outfits moved into Overview; the tabs are now Wardrobe · Overview · Inspo.</sub>
+<sub>The screenshots and clips were recorded before Outfits moved into Overview; the tabs are now Wardrobe · Overview · Inspo · Travel.</sub>
 
 ### The wardrobe
 

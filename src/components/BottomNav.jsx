@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
-import { TShirt, SquaresFour, Images } from "@phosphor-icons/react";
+import { TShirt, SquaresFour, Images, Suitcase } from "@phosphor-icons/react";
 import { useGlassSurface } from "../hooks/useGlassSurface.js";
 import { useSkin } from "../skin.js";
 import { GlassFilter } from "./GlassFilter.jsx";
 
 /**
- * The app's three destinations, as a floating glass bar on phones.
+ * The app's four destinations, as a floating glass bar on phones.
  *
  * Navigation only. No action lives in here: an "add" control that adds a
  * garment on Wardrobe and a pin on Inspo is two different actions wearing one
@@ -18,7 +18,7 @@ import { GlassFilter } from "./GlassFilter.jsx";
  * destinations and icons) takes over there.
  *
  * @param {object} props
- * @param {"wardrobe"|"overview"|"inspo"} props.view
+ * @param {"wardrobe"|"overview"|"inspo"|"travel"} props.view
  * @param {(view: string) => void} props.onSelect
  * @param {{current: HTMLElement|null}} [props.navRef]  For useChromeScroll.
  */
@@ -26,6 +26,7 @@ export const VIEWS = [
   { id: "wardrobe", label: "Wardrobe", Icon: TShirt },
   { id: "overview", label: "Overview", Icon: SquaresFour },
   { id: "inspo", label: "Inspo", Icon: Images },
+  { id: "travel", label: "Travel", Icon: Suitcase },
 ];
 
 export function BottomNav({ view, onSelect, navRef: externalRef }) {
@@ -82,7 +83,7 @@ export function BottomNav({ view, onSelect, navRef: externalRef }) {
         }}
         style={glass.style}
         data-compact="false"
-        aria-label="Switch between wardrobe, overview, and inspo"
+        aria-label="Switch between wardrobe, overview, inspo and travel"
       >
         <span className="bottom-nav__pill" ref={pillRef} aria-hidden="true" />
         {VIEWS.map(({ id, label, Icon }) => (
