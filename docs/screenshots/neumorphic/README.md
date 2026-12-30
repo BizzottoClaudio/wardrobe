@@ -81,22 +81,23 @@ node capture.mjs --out <cartella> [--skin default|neumorphic] [--mode none,contr
 - Desktop 1280×800; telefono 390×844, `mobile` e tocco. Solo l'area visibile.
 - Ogni superficie apre soltanto: non conferma, non salva, non genera. Ogni richiesta non GET a `/api/` che una risposta finta non soddisfa viene rifiutata con 409 (salvo lo stato del browser) ed elencata nel rapporto.
 
-Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
+Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `color-profile` (profilo colore salvato), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
 
-### Superfici (51 su desktop, 50 su telefono)
+### Superfici
 
 | Area | Superfici |
 | --- | --- |
 | wardrobe | `wardrobe`, `wardrobe-empty`, `wardrobe-filter-tops`, `wardrobe-scrolled` |
 | item | `item-viewer`, `item-viewer-modeled` (foto con modella e comandi), `item-viewer-variants`, `item-viewer-more-actions`, `item-viewer-confirm-delete` (secondo tocco di conferma, non premuto), `item-viewer-add-variant`, `item-viewer-colors` |
-| color, declutter | `color-quiz`, `declutter` (sbloccato) |
+| color, declutter | `color-quiz`, `color-profile` (profilo salvato, risposta finta), `declutter` (sbloccato) |
 | import, mirror | `import-setup-required`, `import-ready` (chip "Add clothes"), `mirror` |
 | outfits | `overview-outfits`, `-empty`, `-hover` (solo desktop), `outfit-viewer` (flat-lay), `-photo`, `-processing`, `-error`, `-out-of-date`, `suggest-outfit`, `suggest-deck` (mazzo con risposte finte) |
 | picker | `outfit-new`, `outfit-new-selected` |
 | cheat | `overview-cheat-sheets`, `-empty`, `cheat-sheet-new` (**l'editor**: capi scelti, Next, titolo scritto, anteprima composta), `cheat-sheet-view` (foglio salvato a schermo intero) |
 | overview | `overview-pieces`, `-empty`, `-selection`, `-search` (fuoco, nessun risultato) |
 | inspo | `inspo` (All: wishlist), `inspo-empty`, `inspo-sources` (pin a pieno riquadro), `inspo-pin-viewer`, `inspo-wishlist-viewer` |
-| settings, backup | `settings-ai`, `settings-local-backup` |
+| travel | `travel`, `travel-empty`, `travel-new`, `travel-suitcase`, `travel-suitcase-packed`, `travel-suitcase-empty`, `travel-suitcase-actions`, `travel-suitcase-confirm-delete`, `travel-suitcase-picker`, `travel-suitcase-piece` |
+| settings, backup | `settings-ai`, `settings-appearance`, `settings-local-backup` |
 | onboarding | `onboarding-welcome`, `-provider`, `-keys`, `-photos` |
 
 Non catturate: l'ultimo passo della procedura guidata (con chiave e foto la procedura non si apre), revisione di un import reale, Mirror con risultato, generazioni in corso dal vivo, stati intermedi di animazioni e gesture, finestre di Settings che richiedono flussi reali (OAuth, test di connessione, anteprime di ripristino, import di un backup locale), manutenzione dell'archivio, offline, app desktop.
@@ -157,7 +158,7 @@ node $B/compare-default.mjs $S --skin default    --out $T/cmp-default &
 wait
 ```
 
-`--skin` scrive la skin chiesta e fa fallire la superficie se la pagina ne indossa un'altra; senza, confronta la classica. Le due esecuzioni insieme durano circa 4 minuti e danno 115 coppie ciascuna. Prova del 2026-12-30: base contro base 115 su 115 identiche in entrambe le skin; con `--inject-b` una spaziatura di 0,3 px viene trovata in entrambe.
+`--skin` scrive la skin chiesta e fa fallire la superficie se la pagina ne indossa un'altra; senza, confronta la classica. Le due esecuzioni insieme durano circa 4 minuti e danno 117 coppie ciascuna. Prova del 2026-12-30: base contro base 115 su 115 identiche in entrambe le skin; con `--inject-b` una spaziatura di 0,3 px viene trovata in entrambe.
 
 Il banco tiene in memoria le immagini dell'archivio dopo la prima richiesta e spegne la cache HTTP di Chrome: misura l'aspetto, non i tempi. Per i tempi:
 
@@ -182,7 +183,7 @@ A = worktree temporaneo di `6b38805` (senza questa cartella) su 5505, B = ramo N
 
 Prima di misurare, ogni pagina aspetta rete ferma, DOM stabile e immagini visibili caricate; una coppia diversa viene misurata una seconda volta e si riporta solo la differenza che si ripete. In una prova con A = B = stesso server, prima di queste attese, il rumore era: hot card arrivata tardi, foto in dissolvenza, banner in entrata.
 
-**Difetto attuale trovato (non del banco):** a `6b38805` la hot card Declutter, che i dati demo sbloccano sempre, compare solo in circa metà dei caricamenti, su desktop e telefono e su entrambi i server. `App.jsx` chiede `/api/preferences/wear` due volte all'avvio (`refreshWear` e il caricamento dell'archivio) e una risposta può andare persa. Il banco ricarica la pagina finché la card c'è (fino a 10 volte), altrimenti due caricamenti dello stesso commit differiscono.
+**Difetto trovato (non del banco), corretto il 2026-12-30:** a `6b38805` la hot card Declutter, che i dati demo sbloccano sempre, compare solo in circa metà dei caricamenti, su desktop e telefono e su entrambi i server. `App.jsx` chiede `/api/preferences/wear` due volte all'avvio (`refreshWear` e il caricamento dell'archivio) e una risposta può andare persa. Il banco ricarica la pagina finché la card c'è (fino a 10 volte), altrimenti due caricamenti dello stesso commit differiscono.
 
 ## Schermate di partenza
 

@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useState } from "react";
-import { useBrowserState } from "./browser-state.js";
+import { useArchiveGeneration } from "./browser-state.js";
 import { archiveImageSource } from "./archive-image-source.js";
 
 export { archiveImageSource } from "./archive-image-source.js";
@@ -14,8 +14,7 @@ export const OptimizedImage = forwardRef(function OptimizedImage({
   onLoad,
   ...props
 }, ref) {
-  const { state: browserState } = useBrowserState();
-  const generationSource = archiveImageSource(src, browserState?.archiveGeneration);
+  const generationSource = archiveImageSource(src, useArchiveGeneration());
 
   // Large photos (modeled shots are ~1264x848) stream in top-down. Without a
   // loaded flag the card sits half-painted for seconds and reads as broken;

@@ -82,6 +82,9 @@ export async function preparePage(browser, { device, mode = "none", skin, fakes 
     // Stored even for "default": with no choice the app now wears the neumorphic look.
     try { if (value) localStorage.setItem("wardrobe:skin", value); else localStorage.removeItem("wardrobe:skin"); } catch {}
   }, skin);
+  // The page asks for its preferences again every 15 s and hides the outfit hints
+  // meanwhile: on a loaded machine a shot could fall in that moment.
+  await page.addInitScript(() => { const every = window.setInterval; window.setInterval = (fn, ms, ...args) => (ms === 15_000 ? 0 : every(fn, ms, ...args)); });
   await page.setRoutes(fakes.flatMap((name) => FAKES[name]), { allowWrites: [/\/api\/browser-state\//, /\/api\/preferences\/signal/], images: IMAGES });
   return page;
 }
