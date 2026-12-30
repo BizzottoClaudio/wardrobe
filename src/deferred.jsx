@@ -42,11 +42,24 @@ export function deferred(load, name) {
 
 /**
  * Runs `action` with the component's code in place: at once if it is, else when
- * it arrives. The screen stays as it was meanwhile, instead of going blank.
+ * it arrives. The screen stays as it was meanwhile, and also if the code cannot
+ * be had (server stopped): the next click asks again.
  */
 export function whenLoaded(component, action) {
   if (!component || component.isLoaded()) action();
-  else component.preload().then(action, action);
+  else component.preload().then(action, reloadIfReplaced);
+}
+
+// A chunk that is gone from a server that answers belongs to an older build
+// (the app was updated under an open page): one reload brings the new one.
+const RELOADED_KEY = "wardrobe:reloaded-for-chunk";
+async function reloadIfReplaced() {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY)) return;
+    if (!(await fetch("/api/health", { cache: "no-store" })).ok) return;
+    sessionStorage.setItem(RELOADED_KEY, "1");
+    window.location.reload();
+  } catch { /* server stopped: nothing to reload from */ }
 }
 
 /** Loads the components one after the other while the browser has nothing to do. */

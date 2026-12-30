@@ -46,9 +46,6 @@ const VIEW_TITLES = {
 // The tab you are on, for this browser tab only: a phone that reloads the page
 // after a screen lock comes back to it.
 const VIEW_KEY = "wardrobe:view";
-/** Code this page load will need at once does not wait for the idle queue. */
-const preload = (component) => { component?.preload().catch(() => {}); };
-
 function storedView() {
   try {
     const view = sessionStorage.getItem(VIEW_KEY);
@@ -68,7 +65,8 @@ function ChromeScroll({ title, barRef, largeRef, navRef, actionsRef }) {
   return null;
 }
 
-preload(VIEWS[storedView()]);
+/** The code of the tab this page opens on: main.jsx waits for it before the first render. */
+export const preloadStoredView = () => VIEWS[storedView()]?.preload();
 
 export function App() {
   const [view, showView] = useState(storedView);
