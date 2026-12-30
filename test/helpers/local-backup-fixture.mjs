@@ -9,6 +9,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Writable } from "node:stream";
+import { fileURLToPath } from "node:url";
 import { openBackupZip } from "../../scripts/local-backup-zip.mjs";
 
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -109,19 +110,28 @@ export function sentinelSettings() {
     config: {
       AI_PROVIDER: "openai",
       OPENAI_IMAGE_MODEL: "gpt-image-sentinel-model",
-      CLOUDFLARE_R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-      CLOUDFLARE_R2_BUCKET: "sentinel-bucket",
-      GOOGLE_DRIVE_FOLDER_ID: "SentinelFolder_123",
+      GEMINI_IMAGE_MODEL: "gemini-sentinel-model",
     },
     secrets: {
       OPENAI_API_KEY: "sk-SENTINEL-openai-7f3a9c",
-      CLOUDFLARE_R2_ACCESS_KEY_ID: "SENTINELaccesskey0001",
-      CLOUDFLARE_R2_SECRET_ACCESS_KEY: "SENTINELsecretaccesskey0000000000000000000002",
-      GOOGLE_DRIVE_CLIENT_SECRET: "GOCSPX-SENTINEL-drive-secret",
+      OPENROUTER_API_KEY: "sk-or-SENTINEL-openrouter-0001",
+      MINIMAX_API_KEY: "SENTINEL-minimax-0002",
     },
     passphrase: "correct horse battery staple",
   };
 }
+
+/**
+ * A backup written by Wardrobe 0.4.0, the last version with Google Drive and
+ * Cloudflare R2, holding (fake) settings and secrets of all three groups.
+ * `env`: what importing its settings into an empty `.env` writes today.
+ */
+export const LEGACY_CLOUD_BACKUP = Object.freeze({
+  zip: fileURLToPath(new URL("../fixtures/legacy-backup-with-cloud.zip", import.meta.url)),
+  passphrase: "correct horse battery staple",
+  files: 19,
+  env: "\nAI_PROVIDER=openai\nOPENAI_IMAGE_MODEL=gpt-image-sentinel-model\nOPENAI_API_KEY=sk-SENTINEL-openai-7f3a9c\n",
+});
 
 /** Every entry of a backup zip as `name → Buffer` (in central directory order). */
 export async function readBackupEntries(file) {

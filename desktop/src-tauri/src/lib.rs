@@ -621,8 +621,6 @@ fn next_differs(current: &DesktopConfig, next: &DesktopConfig, group: &str) -> b
         backup::GROUP_AI => {
             current.provider != next.provider || current.overrides != next.overrides
         }
-        backup::GROUP_DRIVE => current.google_drive != next.google_drive,
-        backup::GROUP_R2 => current.cloudflare_r2 != next.cloudflare_r2,
         _ => false,
     }
 }
@@ -1124,6 +1122,16 @@ pub fn run() {
             for warning in warnings {
                 log::warn!("{warning}");
             }
+            // What a version with cloud sync left in config.json.
+            let retired: Vec<&str> = config::RETIRED_STORE_KEYS
+                .into_iter()
+                .filter(|key| store.delete(key))
+                .collect();
+            if !retired.is_empty() {
+                if let Err(error) = store.save() {
+                    log::warn!("cannot save config.json: {error}");
+                }
+            }
             // An earlier version left the launch-at-login entry unquoted.
             if let Err(error) = autostart::quote_run_entry(&app.package_info().name) {
                 log::warn!("launch at login: {error}");
@@ -1175,6 +1183,10 @@ pub fn run() {
                 Timing::default(),
             );
             let (secret_store, secrets_persistent) = secret_store();
+            // The secrets of the cloud sync an earlier version had.
+            for error in secrets::delete_retired(secret_store.as_ref()) {
+                log::warn!("cannot remove an old cloud secret: {error}");
+            }
             app.manage(AppState {
                 sidecar: manager.clone(),
                 dirs,
@@ -1256,10 +1268,6 @@ pub fn run() {
             commands::secret_status,
             commands::secret_set,
             commands::secret_delete,
-            commands::r2_set_credentials,
-            commands::r2_clear_credentials,
-            commands::r2_status,
-            commands::r2_verify,
             commands::app_info,
             commands::server_health,
             commands::data_import,

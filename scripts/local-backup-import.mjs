@@ -30,7 +30,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, open, rm, stat, statfs as fsStatfs } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { groupOfKey, normalizePortableSettings, portableValueError, SETTINGS_GROUPS } from "../shared/portable-settings.mjs";
+import { groupOfKey, normalizePortableSettings, portableValueError, retiredSettingKind, SETTINGS_GROUPS } from "../shared/portable-settings.mjs";
 import { ARCHIVE_SCHEMA_VERSION, buildArchiveInventory, validateArchiveSnapshot } from "./archive-store.mjs";
 import { readEnvFile, updateEnvFile } from "./env-file.mjs";
 import { MIN_SPACE_MARGIN_BYTES, parseReason, readFirstLine, SPACE_MARGIN_RATIO, toLocalBackupError } from "./local-backup-export.mjs";
@@ -148,7 +148,10 @@ function parseJson(bytes, name) {
   catch { throw invalid([`${name} is not valid JSON`]); }
 }
 
-/** `settings/config.json` → `{ config (valid values, normalized), invalid: [{ key, reason }] }`. */
+/** The secrets a backup lists, without the retired ones (which only old backups have). */
+const currentSecretNames = (manifest) => (manifest.settings?.secrets?.names ?? []).filter((name) => !retiredSettingKind(name));
+
+/** `settings/config.json` → `{ config (valid values, normalized), invalid: [{ key, reason }] }`, without the retired keys. */
 async function loadConfig(source, manifest) {
   const half = manifest.settings?.config;
   if (!half) return { config: {}, invalid: [] };
@@ -161,6 +164,7 @@ async function loadConfig(source, manifest) {
   const problems = [];
   const valid = {};
   for (const key of keys) {
+    if (retiredSettingKind(key)) continue;
     const reason = portableValueError(key, document.values[key]);
     if (reason) problems.push({ key, reason });
     else valid[key] = document.values[key];
@@ -174,11 +178,12 @@ async function loadConfig(source, manifest) {
  * `backup_unsupported` even without a passphrase); no passphrase →
  * `passphrase_required`; wrong passphrase or tampered configuration (AAD) →
  * `passphrase_invalid`; decrypted names other than the manifest's →
- * `backup_invalid`.
+ * `backup_invalid`. Retired secrets are dropped; when there is nothing else the
+ * envelope is not opened, so no passphrase is needed.
  */
 async function loadSecrets(source, manifest, passphrase) {
   const half = manifest.settings?.secrets;
-  if (!half) return {};
+  if (!half || !currentSecretNames(manifest).length) return {};
   const envelope = parseJson(await readVerified(source, half), SECRETS_ENTRY);
   const aad = secretsAad({ backupId: manifest.backupId, configSha256: manifest.settings.config?.sha256 ?? null });
   const values = await decryptSecrets({ envelope, passphrase, aad });
@@ -223,7 +228,8 @@ async function summarizeSource(source, { passphrase, wantValues, aiSource = sour
     const { config, invalid: problems } = await loadConfig(source, manifest);
     let state = "not_needed";
     let secrets = {};
-    if (manifest.settings.secrets) {
+    const secretNames = currentSecretNames(manifest);
+    if (secretNames.length) {
       try {
         secrets = await loadSecrets(source, manifest, passphrase);
         state = "valid";
@@ -232,7 +238,8 @@ async function summarizeSource(source, { passphrase, wantValues, aiSource = sour
         else throw error;
       }
     }
-    settings = { config, secretNames: [...(manifest.settings.secrets?.names ?? [])], passphrase: state, invalid: problems };
+    // An old backup may hold nothing but retired settings: same as none.
+    if (Object.keys(config).length || secretNames.length || problems.length) settings = { config, secretNames, passphrase: state, invalid: problems };
     values = { config, secrets };
   }
   return {

@@ -34,7 +34,7 @@ export function localBackupImportPaths(dataDir) {
 }
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const SETTINGS_GROUP = /^(\*|ai|google-drive|cloudflare-r2)$/;
+const SETTINGS_GROUP = /^(\*|ai)$/;
 const REASON = /^[a-z0-9_]{1,40}$/;
 const KEY = /^[A-Z][A-Z0-9_]{0,99}$/;
 

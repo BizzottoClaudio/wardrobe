@@ -304,15 +304,14 @@ test("CLI --secrets: passphrase required without stdin; with --passphrase-stdin 
   const sentinel = sentinelSettings();
   const legacyGemini = "AIza-SENTINEL-legacy-gemini";
   // Configuration partly from <root>/.env, secrets and endpoint overrides from the environment.
-  await writeFile(path.join(root, ".env"), `CLOUDFLARE_R2_BUCKET=${sentinel.config.CLOUDFLARE_R2_BUCKET}\nOPENAI_IMAGE_MODEL=${sentinel.config.OPENAI_IMAGE_MODEL}\n`);
+  await writeFile(path.join(root, ".env"), `GEMINI_IMAGE_MODEL=${sentinel.config.GEMINI_IMAGE_MODEL}\nOPENAI_IMAGE_MODEL=${sentinel.config.OPENAI_IMAGE_MODEL}\n`);
   const env = {
     AI_PROVIDER: sentinel.config.AI_PROVIDER,
-    CLOUDFLARE_R2_ACCOUNT_ID: sentinel.config.CLOUDFLARE_R2_ACCOUNT_ID,
-    GOOGLE_DRIVE_FOLDER_ID: sentinel.config.GOOGLE_DRIVE_FOLDER_ID,
     ...sentinel.secrets,
     GEMINI_API_KEY: legacyGemini,
     OPENAI_API_BASE_URL: "https://sentinel-redirect.example/v1",
-    GOOGLE_DRIVE_REDIRECT_URI: "http://localhost:5173/sentinel-callback",
+    CLOUDFLARE_R2_BUCKET: "sentinel-bucket",
+    GOOGLE_DRIVE_CLIENT_SECRET: "sentinel-drive-secret",
     WARDROBE_DATA_DIR: dataDir,
   };
   const allSecrets = [...Object.values(sentinel.secrets), legacyGemini, sentinel.passphrase];
@@ -345,7 +344,7 @@ test("CLI --secrets: passphrase required without stdin; with --passphrase-stdin 
   const entries = await readBackupEntries(to);
   const zip = await readFile(to);
   for (const value of allSecrets) assert.equal(zip.includes(Buffer.from(value)), false, "a secret is in clear in the zip");
-  for (const value of ["sentinel-redirect.example", "sentinel-callback", "OPENAI_API_BASE_URL", "WARDROBE_DATA_DIR", "GOOGLE_DRIVE_REDIRECT_URI"]) {
+  for (const value of ["sentinel-redirect.example", "sentinel-bucket", "sentinel-drive-secret", "OPENAI_API_BASE_URL", "WARDROBE_DATA_DIR", "GOOGLE_DRIVE_CLIENT_SECRET", "CLOUDFLARE_R2_BUCKET"]) {
     assert.equal(zip.includes(Buffer.from(value)), false, `${value} must never be exported`);
   }
   const manifest = parseManifest(entries.get(MANIFEST_ENTRY));
@@ -520,19 +519,19 @@ test("collectPortableSettings reads the allowlist only, skips empty values and m
     OPENAI_API_KEY: "sk-test",
     OPENAI_API_BASE_URL: "https://elsewhere.example",
     WARDROBE_DATA_DIR: "/tmp/data",
-    CLOUDFLARE_R2_PREFIX: " bad prefix",
+    OPENAI_VISION_MODEL: " bad model",
   };
   const setting = (name) => values[name];
   const withoutSecrets = collectPortableSettings({ setting });
   assert.deepEqual(withoutSecrets.config, { AI_PROVIDER: "gemini" });
   assert.deepEqual(withoutSecrets.secrets, {});
-  assert.deepEqual(withoutSecrets.dropped, [{ key: "CLOUDFLARE_R2_PREFIX", reason: "invalid_value" }]);
+  assert.deepEqual(withoutSecrets.dropped, [{ key: "OPENAI_VISION_MODEL", reason: "invalid_value" }]);
   const withSecrets = collectPortableSettings({ setting, includeSecrets: true });
   assert.deepEqual(withSecrets.secrets, { GEMINI_API_KEY_PROD: "legacy-key", OPENAI_API_KEY: "sk-test" });
-  assert.equal(JSON.stringify(withSecrets.dropped).includes("bad prefix"), false);
+  assert.equal(JSON.stringify(withSecrets.dropped).includes("bad model"), false);
   const both = collectPortableSettings({ setting: (name) => ({ ...values, GEMINI_API_KEY_PROD: "prod-key" })[name], includeSecrets: true });
   assert.equal(both.secrets.GEMINI_API_KEY_PROD, "prod-key");
-  assert.deepEqual(both.dropped.map((entry) => entry.key), ["CLOUDFLARE_R2_PREFIX"]);
+  assert.deepEqual(both.dropped.map((entry) => entry.key), ["OPENAI_VISION_MODEL"]);
 });
 
 test("captureExport refuses invalid settings and a missing passphrase before touching the archive", async (t) => {

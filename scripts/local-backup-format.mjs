@@ -10,7 +10,7 @@
 
 import { ARCHIVE_SCHEMA_VERSION, isAllowedArchivePath } from "./archive-store.mjs";
 import { safeArchivePath } from "../shared/portable-assets.mjs";
-import { classifySettingKey } from "../shared/portable-settings.mjs";
+import { classifySettingKey, retiredSettingKind } from "../shared/portable-settings.mjs";
 
 export const BACKUP_FORMAT = "wardrobe-backup";
 export const BACKUP_VERSION = 1;
@@ -304,7 +304,7 @@ function validateSettingsHalf(value, { path, listName, kind }, errors) {
   const list = value[listName];
   if (!Array.isArray(list) || list.length > 100) { errors.push(`settings entry ${path} has an invalid ${listName} list`); return; }
   list.forEach((key, index) => {
-    if (typeof key !== "string" || classifySettingKey(key) !== kind) errors.push(`settings entry ${path} lists a key that is not allowed`);
+    if (typeof key !== "string" || (classifySettingKey(key) !== kind && retiredSettingKind(key) !== kind)) errors.push(`settings entry ${path} lists a key that is not allowed`);
     else if (index > 0 && !(list[index - 1] < key)) errors.push(`settings entry ${path} ${listName} are not sorted and unique`);
   });
 }

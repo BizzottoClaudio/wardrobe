@@ -37,7 +37,7 @@ export function makeManager(t, dataDir, options = {}) {
 }
 
 export async function upload(manager, { zip, size }) {
-  return manager.receiveUpload(createReadStream(zip), { contentLength: size });
+  return manager.receiveUpload(createReadStream(zip), { contentLength: size ?? (await stat(zip)).size });
 }
 
 /** Polls `manager.status()` until its stage is one of `stages`. */

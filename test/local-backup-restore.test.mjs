@@ -12,7 +12,7 @@ import {
 } from "../scripts/local-backup-recovery.mjs";
 import { startServer } from "../scripts/server.mjs";
 import { manualClock, seedPopulated } from "./helpers/archive-fixture.mjs";
-import { sentinelSettings, tempDir } from "./helpers/local-backup-fixture.mjs";
+import { LEGACY_CLOUD_BACKUP, sentinelSettings, tempDir } from "./helpers/local-backup-fixture.mjs";
 import { contentMap, importFolder, makeBackupZip, makeManager, upload, uploadReady, waitStage } from "./helpers/local-backup-import-fixture.mjs";
 
 function cleanEnv(extra = {}) {
@@ -453,7 +453,7 @@ test("settings: applied after the commit, wrong passphrase refused first, no sec
     const outputsSeen = [JSON.stringify(ready)];
     const groups = Object.fromEntries(ready.preview.settings.groups.map((group) => [group.id, group]));
     assert.equal(groups.ai.available, true);
-    assert.deepEqual(groups.ai.secretNames, ["OPENAI_API_KEY"]);
+    assert.deepEqual(groups.ai.secretNames, Object.keys(settings.secrets).sort());
     assert.equal(ready.preview.settings.config.OPENAI_IMAGE_MODEL, "gpt-image-sentinel-model", "non-secret values are shown");
 
     const wrong = manager.confirm({ importId: ready.importId, actionToken: ready.preview.actionToken, replaceConfirmed: true, settings: { groups: ["ai"], passphrase: "wrong passphrase here" } });
@@ -474,7 +474,6 @@ test("settings: applied after the commit, wrong passphrase refused first, no sec
   const env = await readFile(path.join(base, ".env"), "utf8");
   assert.match(env, /^KEEP_ME=1$/m);
   assert.match(env, new RegExp(`^OPENAI_API_KEY=${settings.secrets.OPENAI_API_KEY}$`, "m"));
-  assert.doesNotMatch(env, /GOOGLE_DRIVE_|CLOUDFLARE_R2_/, "groups not chosen are not written");
   assert.equal(saved.length, 1);
   assert.equal(saved[0].content, env);
 
@@ -483,6 +482,21 @@ test("settings: applied after the commit, wrong passphrase refused first, no sec
   for (const secret of [...Object.values(settings.secrets), settings.passphrase, "wrong passphrase here"]) {
     assert.equal(everything.includes(secret), false, `secret leaked: ${secret.slice(0, 6)}`);
   }
+});
+
+test("a backup of a version with cloud sync: data and AI settings come in, the cloud settings are neither shown nor written", async (t) => {
+  const base = await tempDir(t);
+  const dataDir = path.join(base, "data");
+  const manager = makeManager(t, dataDir, { root: base, env: {}, onEnvSaved: async () => {} });
+  const ready = await uploadReady(manager, { zip: LEGACY_CLOUD_BACKUP.zip });
+  assert.equal(ready.stage, "ready", JSON.stringify(ready.error));
+  assert.deepEqual(ready.preview.settings.groups.map(({ id, available, secretNames }) => ({ id, available, secretNames })), [{ id: "ai", available: true, secretNames: ["OPENAI_API_KEY"] }]);
+  assert.doesNotMatch(JSON.stringify(ready), /GOOGLE_DRIVE_|CLOUDFLARE_R2_|google-drive|cloudflare/i);
+  await manager.confirm({ importId: ready.importId, actionToken: ready.preview.actionToken, replaceConfirmed: true, settings: { groups: ["ai"], passphrase: LEGACY_CLOUD_BACKUP.passphrase } });
+  const done = await waitStage(manager, ["complete", "failed"]);
+  assert.equal(done.stage, "complete", JSON.stringify(done.error));
+  assert.deepEqual(done.result.settings.applied, ["ai"]);
+  assert.equal(await readFile(path.join(base, ".env"), "utf8"), LEGACY_CLOUD_BACKUP.env);
 });
 
 test("cancel up to ready removes the staging; startup removes stagings without a journal", async (t) => {

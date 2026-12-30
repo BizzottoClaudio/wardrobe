@@ -563,7 +563,7 @@ function backupImportError(error) {
 
 export const IMPORT_DATA_HELP = `Usage: node scripts/server.mjs import-data --from <dir> --to <dataDir> [--replace]
        node scripts/server.mjs import-data --from <file.zip> --to <dataDir> [--replace]
-         [--settings apply|skip] [--settings-groups ai,google-drive,cloudflare-r2]
+         [--settings apply|skip] [--settings-groups ai]
          [--root <dir>] [--passphrase-stdin] [--progress]
 
 Copies a Wardrobe data folder, or the archive of a local backup zip made by

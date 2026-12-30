@@ -789,8 +789,8 @@ server is running.
   --root <dir>          Folder whose .env is read for --settings (default: the
                         current directory; .env is not read when
                         WARDROBE_MANAGED_CONFIG is on)
-  --settings            Include the non-secret settings (provider, models,
-                        cloud destination IDs) in settings/config.json
+  --settings            Include the non-secret settings (AI provider, models)
+                        in settings/config.json
   --secrets             Also include the API keys and credentials, encrypted
                         with a passphrase (implies --settings)
   --passphrase-stdin    Read the passphrase from the first line of stdin

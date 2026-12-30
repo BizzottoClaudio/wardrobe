@@ -99,7 +99,7 @@ export function presentLocalBackupError(error) {
 
 const NUMBER = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
 
-/** Decimal bytes in Italian (10^6 = MB), like `formatArchiveBytes` of the Drive panel: "2,1 GB". */
+/** Decimal bytes in Italian (10^6 = MB), "2,1 GB". */
 export function formatBackupBytes(value) {
   const bytes = Number(value);
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 byte";
@@ -126,8 +126,6 @@ export function localBackupDownloadUrl({ settings = false } = {}) {
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
   ai: "AI (provider, modelli e chiavi)",
-  "google-drive": "Google Drive",
-  "cloudflare-r2": "Cloudflare R2",
 });
 
 /** Why a group cannot be applied (or was skipped). */

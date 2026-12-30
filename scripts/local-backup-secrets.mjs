@@ -7,7 +7,7 @@
  */
 
 import crypto from "node:crypto";
-import { classifySettingKey, portableValueError } from "../shared/portable-settings.mjs";
+import { classifySettingKey, portableValueError, retiredSettingKind } from "../shared/portable-settings.mjs";
 import { LocalBackupError, MAX_SETTINGS_BYTES } from "./local-backup-format.mjs";
 
 export const SECRETS_FORMAT = "wardrobe-backup-secrets";
@@ -156,7 +156,9 @@ function parseEnvelope(envelope) {
  * Missing passphrase → `passphrase_required`; a passphrase that could never
  * have been used, a wrong one or another `aad` → `passphrase_invalid`.
  * Decrypted content that is not an allowed secret with a valid value →
- * `backup_invalid` (with `invalid: [{ key, reason }]`, never values).
+ * `backup_invalid` (with `invalid: [{ key, reason }]`, never values). The
+ * retired secrets of an older backup are returned as they are, so that the
+ * caller can match the names with the manifest before dropping them.
  */
 export async function decryptSecrets({ envelope, passphrase, aad }) {
   const parts = parseEnvelope(envelope);
@@ -181,7 +183,7 @@ export async function decryptSecrets({ envelope, passphrase, aad }) {
   catch { throw new LocalBackupError("backup_invalid", { errors: ["settings/secrets.json holds invalid content"] }); }
   finally { plaintext.fill(0); }
   if (!hasExactKeys(document, ["values"]) || !isObject(document.values)) throw new LocalBackupError("backup_invalid", { errors: ["settings/secrets.json holds invalid content"] });
-  const invalid = invalidSecretValues(document.values);
+  const invalid = invalidSecretValues(document.values).filter(({ key }) => retiredSettingKind(key) !== "secret");
   if (invalid.length) throw new LocalBackupError("backup_invalid", { errors: ["settings/secrets.json holds keys or values that are not allowed"], invalid });
   return sortedValues(document.values);
 }

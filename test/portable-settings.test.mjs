@@ -16,6 +16,8 @@ import {
   PORTABLE_SECRET_KEY_LIST,
   PORTABLE_SECRET_KEYS,
   portableValueError,
+  RETIRED_SETTING_KEYS,
+  retiredSettingKind,
   SETTINGS_GROUPS,
 } from "../shared/portable-settings.mjs";
 
@@ -27,14 +29,6 @@ const ALL_KEYS = [...PORTABLE_CONFIG_KEY_LIST, ...PORTABLE_SECRET_KEY_LIST];
 function sampleValue(key) {
   const samples = {
     AI_PROVIDER: "gemini",
-    GOOGLE_DRIVE_FOLDER_ID: "1AbC_d-EfGh",
-    GOOGLE_DRIVE_CLIENT_ID: "123-abc.apps.googleusercontent.com",
-    CLOUDFLARE_R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-    CLOUDFLARE_R2_JURISDICTION: "eu",
-    CLOUDFLARE_R2_BUCKET: "wardrobe-backup",
-    CLOUDFLARE_R2_PREFIX: "wardrobe/backups",
-    CLOUDFLARE_R2_ACCESS_KEY_ID: "0123456789abcdef0123456789abcdef",
-    CLOUDFLARE_R2_SECRET_ACCESS_KEY: "f".repeat(64),
   };
   return samples[key] ?? `value-for-${key.toLowerCase()} with=signs $and "quotes" \\n`;
 }
@@ -44,9 +38,9 @@ test("the fixture lists the same groups, keys, patterns and limits as the module
   assert.deepEqual(fixture.config, JSON.parse(JSON.stringify(PORTABLE_CONFIG_KEYS)));
   assert.deepEqual(fixture.secrets, JSON.parse(JSON.stringify(PORTABLE_SECRET_KEYS)));
   assert.deepEqual(fixture.never, [...NEVER_PORTABLE_PATTERNS]);
-  assert.deepEqual(fixture.limits, { config: MAX_CONFIG_VALUE_LENGTH, secret: MAX_SECRET_VALUE_LENGTH, GOOGLE_DRIVE_CLIENT_SECRET: 1024 });
+  assert.deepEqual(fixture.limits, { config: MAX_CONFIG_VALUE_LENGTH, secret: MAX_SECRET_VALUE_LENGTH });
   assert.ok(Object.isFrozen(PORTABLE_CONFIG_KEYS) && Object.isFrozen(PORTABLE_CONFIG_KEYS.ai));
-  assert.ok(Object.isFrozen(PORTABLE_SECRET_KEYS) && Object.isFrozen(PORTABLE_SECRET_KEYS["cloudflare-r2"]));
+  assert.ok(Object.isFrozen(PORTABLE_SECRET_KEYS) && Object.isFrozen(PORTABLE_SECRET_KEYS.ai));
 });
 
 test("configuration, secret and never-portable keys do not overlap", () => {
@@ -57,10 +51,24 @@ test("configuration, secret and never-portable keys do not overlap", () => {
     for (const key of [...PORTABLE_CONFIG_KEYS[group], ...PORTABLE_SECRET_KEYS[group]]) assert.equal(groupOfKey(key), group, key);
   }
   for (const key of ["WARDROBE_DATA_DIR", "WARDROBE_MANAGED_CONFIG", "NODE_OPTIONS", "OPENAI_API_BASE_URL", "OPENROUTER_API_BASE_URL",
-    "MINIMAX_API_BASE_URL", "CLOUDFLARE_R2_ENDPOINT", "GOOGLE_DRIVE_REDIRECT_URI", "GEMINI_API_KEY"]) {
+    "MINIMAX_API_BASE_URL", "GEMINI_API_KEY"]) {
     assert.equal(classifySettingKey(key), "never", key);
     assert.equal(groupOfKey(key), null, key);
   }
+});
+
+test("the retired cloud keys are known, but portable nowhere", () => {
+  assert.deepEqual(fixture.retired, JSON.parse(JSON.stringify(RETIRED_SETTING_KEYS)));
+  for (const [kind, keys] of Object.entries(RETIRED_SETTING_KEYS)) {
+    for (const key of keys) {
+      assert.equal(retiredSettingKind(key), kind, key);
+      assert.equal(classifySettingKey(key), "unknown", key);
+      assert.equal(groupOfKey(key), null, key);
+      assert.equal(portableValueError(key, "value"), "unknown_key", key);
+      assert.deepEqual(normalizePortableSettings({ config: { [key]: "value" }, secrets: { [key]: "value" } }), { config: {}, secrets: {}, dropped: [] }, key);
+    }
+  }
+  for (const key of ALL_KEYS) assert.equal(retiredSettingKind(key), null, key);
 });
 
 test("classification follows the fixture", () => {
@@ -71,15 +79,14 @@ test("classification follows the fixture", () => {
   assert.equal(classifySettingKey(undefined), "unknown");
 });
 
-test("valid fixture values are accepted and survive a .env round trip in their stored form", () => {
+test("valid fixture values are accepted and survive a .env round trip unchanged", () => {
   for (const item of fixture.values.valid) {
     assert.equal(portableValueError(item.key, item.value), null, `${item.key}=${JSON.stringify(item.value)}`);
-    const stored = item.stored ?? item.value;
     const kind = classifySettingKey(item.key) === "secret" ? "secrets" : "config";
     const normalized = normalizePortableSettings({ [kind]: { [item.key]: item.value } });
-    assert.deepEqual(normalized[kind], { [item.key]: stored });
+    assert.deepEqual(normalized[kind], { [item.key]: item.value });
     assert.deepEqual(normalized.dropped, []);
-    assert.equal(parseEnvContent(upsertEnvValues("", { [item.key]: stored }))[item.key], stored, item.key);
+    assert.equal(parseEnvContent(upsertEnvValues("", { [item.key]: item.value }))[item.key], item.value, item.key);
   }
 });
 
@@ -118,22 +125,22 @@ test("normalizePortableSettings keeps allowlisted keys, sorts them and reports w
       OPENAI_API_BASE_URL: `https://${sentinel}.invalid`,
       OPENAI_API_KEY: sentinel,
       SOMETHING_ELSE: sentinel,
-      CLOUDFLARE_R2_ACCOUNT_ID: "0123456789ABCDEF0123456789ABCDEF",
-      GOOGLE_DRIVE_FOLDER_ID: `bad/${sentinel}`,
+      CLOUDFLARE_R2_ACCOUNT_ID: sentinel,
+      GEMINI_IMAGE_MODEL: ` ${sentinel}`,
     },
     secrets: {
       OPENROUTER_API_KEY: `${sentinel}\nX=1`,
       MINIMAX_API_KEY: "mm-key-123",
+      GOOGLE_DRIVE_CLIENT_SECRET: sentinel,
       AI_PROVIDER: "openai",
       GEMINI_API_KEY: "legacy-gemini-key",
     },
   });
-  assert.deepEqual(Object.keys(result.config), ["AI_PROVIDER", "CLOUDFLARE_R2_ACCOUNT_ID", "OPENAI_VISION_MODEL"]);
-  assert.equal(result.config.CLOUDFLARE_R2_ACCOUNT_ID, "0123456789abcdef0123456789abcdef");
+  assert.deepEqual(Object.keys(result.config), ["AI_PROVIDER", "OPENAI_VISION_MODEL"]);
   assert.deepEqual(result.secrets, { GEMINI_API_KEY_PROD: "legacy-gemini-key", MINIMAX_API_KEY: "mm-key-123" });
   assert.deepEqual(result.dropped, [
     { key: "AI_PROVIDER", reason: "misplaced" },
-    { key: "GOOGLE_DRIVE_FOLDER_ID", reason: "invalid_value" },
+    { key: "GEMINI_IMAGE_MODEL", reason: "invalid_value" },
     { key: "OPENAI_API_BASE_URL", reason: "never_portable" },
     { key: "OPENAI_API_KEY", reason: "misplaced" },
     { key: "OPENROUTER_API_KEY", reason: "multiline" },
@@ -164,7 +171,8 @@ const SCAN_PATTERNS = [
   /["'`]((?:OPENAI|OPENROUTER|GEMINI|MINIMAX|GOOGLE_DRIVE|CLOUDFLARE_R2|WARDROBE|AI)_[A-Z0-9_]*)/g,
 ];
 /** Literals that match the patterns but are not environment variable names. */
-const NOT_SETTING_NAMES = new Set([]);
+// Leaves with shared/cloudflare-r2-config.mjs, which only the web UI still uses.
+const NOT_SETTING_NAMES = new Set(["CLOUDFLARE_R2_ENDPOINT"]);
 
 function sourceFiles(directory) {
   const files = [];
@@ -192,6 +200,6 @@ test("every setting name read in scripts/ and shared/ is classified", () => {
     }
   }
   assert.ok(found.has("AI_PROVIDER") && found.has("OPENAI_API_KEY") && found.has("WARDROBE_DATA_DIR"), "the scan finds the known names");
-  const unknown = [...found].filter(([name]) => classifySettingKey(name) === "unknown").map(([name, file]) => `${name} (${file})`);
+  const unknown = [...found].filter(([name]) => classifySettingKey(name) === "unknown" && !retiredSettingKind(name)).map(([name, file]) => `${name} (${file})`);
   assert.deepEqual(unknown, [], `unclassified setting names: ${unknown.join(", ")}`);
 });
