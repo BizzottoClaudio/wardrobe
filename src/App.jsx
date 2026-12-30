@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Broom, Palette } from "@phosphor-icons/react";
 import { WardrobeImportFlow } from "./import-flow.jsx";
 import { api } from "./api.js";
+import { loadImportConfig } from "./import-config.js";
 import { buildOutfitIndex } from "../shared/outfit-index.mjs";
 import { ColorProfileModal, SEASONS, itemMatchesPalette } from "./color-profile.jsx";
 import { Mirror } from "./mirror.jsx";
@@ -169,8 +170,7 @@ export function App() {
   }, [wear, view, refreshWear, browserState?.archiveGeneration]);
 
   useEffect(() => {
-    fetch("/api/import/config", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
+    loadImportConfig()
       .then(setAiSetup)
       .catch(() => {});
   }, []);
