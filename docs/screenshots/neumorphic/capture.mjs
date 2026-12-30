@@ -73,6 +73,9 @@ export function surfaceContext({ skin, settle = 1, demo, empty }) {
 /** Opens a page ready for a surface: device, media, skin preference, fakes. */
 export async function preparePage(browser, { device, mode = "none", skin, fakes = [] }) {
   const page = await browser.newPage({ device, media: mode === "none" ? [] : MODES[mode] });
+  // With requests intercepted, a second request for an image still downloading waits
+  // on Chrome's HTTP cache lock (up to 20 s): the production server's immutable images hit it.
+  await page.send("Network.setCacheDisabled", { cacheDisabled: true });
   await page.addInitScript((value) => {
     // Stored even for "default": with no choice the app now wears the neumorphic look.
     try { if (value) localStorage.setItem("wardrobe:skin", value); else localStorage.removeItem("wardrobe:skin"); } catch {}
