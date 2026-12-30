@@ -36,9 +36,6 @@
 /* immagini e icone */
 :where(.legacy-ui :is(img, svg, video, canvas, audio, iframe, embed, object):not([data-slot])) { display: revert; vertical-align: revert; }
 :where(.legacy-ui :is(img, video):not([data-slot])) { max-width: revert; }
-/* `height: auto` di Preflight batte l'attributo height="24" di questo <img>, e
-   `revert` scavalcherebbe l'attributo a sua volta: l'altezza va dichiarata. */
-:where(.legacy-ui .drive-account__title img) { height: 24px; }
 
 /* controlli nativi */
 :where(.legacy-ui :is(button, input, select, optgroup, textarea):not([data-slot])) { font-feature-settings: revert; font-variation-settings: revert; letter-spacing: revert; color: revert; border-radius: revert; background-color: revert; opacity: revert; }

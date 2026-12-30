@@ -95,7 +95,7 @@ async function startImport(t) {
   };
   t.after(() => { globalThis.fetch = originalFetch; });
 
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|GOOGLE_DRIVE_|CLOUDFLARE_|WARDROBE_)/.test(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|WARDROBE_)/.test(key)));
   const server = await startServer({ port: 0, root, dataDir, cacheDir: path.join(root, "cache"), log: () => {}, env: { ...env, AI_PROVIDER: "openai", OPENAI_API_KEY: "fixture-only-key", OPENAI_API_BASE_URL: "http://mock.invalid/v1" } });
   t.after(() => server.close());
   const upload = async (bytes, extra = {}) => {

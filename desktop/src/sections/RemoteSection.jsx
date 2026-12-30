@@ -181,7 +181,7 @@ export function RemoteSection({ info, onConfigChanged }) {
           </li>
         </ul>
         <p className="muted">
-          Keys, settings and the Google Drive connection can only be changed on this computer.{" "}
+          Keys and settings can only be changed on this computer.{" "}
           <button type="button" className="link" onClick={() => help("remote-access")}>Remote access guide</button>
         </p>
       </details>

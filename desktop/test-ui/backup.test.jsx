@@ -20,11 +20,9 @@ const INSPECTED = {
   status: "inspected",
   backup: { backupId: "b1", createdAt: "2026-12-02T10:15:00.000Z", appVersion: "0.2.0", source: "web" },
   archive: { files: 120, bytes: 3 * 1024 * 1024, archiveGeneration: 7, aiMode: "test" },
-  settings: { config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST", "CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"], passphrase: "required", invalid: [] },
+  settings: { config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST"], passphrase: "required", invalid: [] },
   groups: [
     { group: "ai", label: "AI", config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST"], invalid: [], problem: null },
-    { group: "google-drive", label: "Google Drive", config: { GOOGLE_DRIVE_FOLDER_ID: "abc/def" }, secretNames: [], invalid: [], problem: "GOOGLE_DRIVE_FOLDER_ID has a value this app cannot use (invalid_value)" },
-    { group: "cloudflare-r2", label: "Cloudflare R2", config: {}, secretNames: ["CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"], invalid: [], problem: null },
   ],
 };
 
@@ -121,12 +119,10 @@ describe("outcome views", () => {
   it("reports settings per group after an import", async () => {
     await render(<ImportResult outcome={{
       status: "imported", files: 3, bytes: 10, warnings: [], to: "/u/data", backup: null,
-      settings: { applied: ["ai", "google-drive"], failed: [{ group: "cloudflare-r2", reason: "keychain: access denied" }], skipped: [] },
+      settings: { applied: [], failed: [{ group: "ai", reason: "keychain: access denied" }], skipped: [] },
       rejected: [],
     }} />);
-    expect(container.textContent).toContain("Settings applied: AI, Google Drive.");
-    expect(container.textContent).toContain("Data imported. Cloudflare R2 settings were not applied: keychain: access denied");
-    expect(container.textContent).toContain("Wardrobe › Settings › Cloud backup");
+    expect(container.textContent).toContain("Data imported. AI settings were not applied: keychain: access denied");
   });
   it("shows progress", async () => {
     await render(<BackupProgress label="Exporting…" progress={{ operation: "export", phase: "writing", files: 4, doneFiles: 1, bytes: 100, doneBytes: 50 }} />);
@@ -147,8 +143,8 @@ describe("Export backup", () => {
     await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
     const card = container.querySelector('[data-testid="export-backup"]');
     expect(card.querySelector("#export-passphrase")).toBeNull();
-    await click(checkbox("Include API keys and tokens"));
-    expect(checkbox("Include settings").checked).toBe(true);
+    await click(checkbox("Include the API keys"));
+    expect(checkbox("Include the AI settings").checked).toBe(true);
     const field = card.querySelector("#export-passphrase");
     expect(field.type).toBe("password");
     await type(field, "too short");
@@ -197,9 +193,9 @@ describe("Import backup file", () => {
       backup_inspect: INSPECTED,
       data_import: [
         { status: "failed", exitCode: 2, code: "passphrase_invalid", message: "Wrong passphrase.", errors: [], settings: null, rejected: [] },
-        { status: "failed", exitCode: null, code: "settings_rejected", message: "Some settings in this backup cannot be applied on this computer.", errors: ["Cloudflare R2: the Cloudflare R2 credential pair is incomplete"], settings: null, rejected: [{ group: "cloudflare-r2", reason: "the Cloudflare R2 credential pair is incomplete" }] },
+        { status: "failed", exitCode: null, code: "settings_rejected", message: "Some settings in this backup cannot be applied on this computer.", errors: ["AI: GEMINI_API_KEY_TEST is not a single line"], settings: null, rejected: [{ group: "ai", reason: "GEMINI_API_KEY_TEST is not a single line" }] },
         { status: "targetPopulated", to: "/u/data", message: "already", settings: null, rejected: [] },
-        { status: "imported", files: 120, bytes: 3145728, warnings: [], to: "/u/data", backup: "/u/data.before-import-x", settings: { applied: ["ai"], failed: [], skipped: [] }, rejected: [] },
+        { status: "imported", files: 120, bytes: 3145728, warnings: [], to: "/u/data", backup: "/u/data.before-import-x", settings: null, rejected: [] },
       ],
     });
     await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
@@ -211,40 +207,34 @@ describe("Import backup file", () => {
     expect(preview.textContent).toContain("TEST");
     expect(preview.textContent).toContain("AI_PROVIDER = gemini");
     expect(preview.textContent).toContain("GEMINI_API_KEY_TEST (encrypted)");
-    // The Drive group cannot be applied here.
-    expect(checkbox("Apply the Google Drive settings").disabled).toBe(true);
-    expect(container.querySelector('[data-testid="backup-group-google-drive"]').textContent).toContain("Cannot be applied: GOOGLE_DRIVE_FOLDER_ID");
     // No group chosen: no passphrase needed.
     expect(preview.querySelector("#import-passphrase")).toBeNull();
     await click(checkbox("Apply the AI settings"));
-    await click(checkbox("Apply the Cloudflare R2 settings"));
     expect(button("Import").disabled).toBe(true);
     await type(preview.querySelector("#import-passphrase"), "the wrong passphrase");
     await click(button("Import"));
     expect(calls.filter(([cmd]) => cmd === "data_import")[0][1]).toEqual({
-      from: "/u/Downloads/wardrobe-backup.zip", replace: false, settings: { groups: ["ai", "cloudflare-r2"], passphrase: "the wrong passphrase" },
+      from: "/u/Downloads/wardrobe-backup.zip", replace: false, settings: { groups: ["ai"], passphrase: "the wrong passphrase" },
     });
     expect(container.querySelector('[data-testid="import-passphrase-error"]').textContent).toBe("Wrong passphrase.");
     expect(container.querySelector('[data-testid="backup-preview"]')).toBeTruthy();
 
     await type(container.querySelector("#import-passphrase"), PASSPHRASE);
     await click(button("Import"));
-    // R2 was refused before anything changed: unticked, with the reason.
-    expect(checkbox("Apply the Cloudflare R2 settings").checked).toBe(false);
-    expect(checkbox("Apply the Cloudflare R2 settings").disabled).toBe(true);
-    expect(container.querySelector('[data-testid="backup-group-cloudflare-r2"]').textContent).toContain("credential pair is incomplete");
-    expect(checkbox("Apply the AI settings").checked).toBe(true);
+    // Refused before anything changed: unticked, with the reason.
+    expect(checkbox("Apply the AI settings").checked).toBe(false);
+    expect(checkbox("Apply the AI settings").disabled).toBe(true);
+    expect(container.querySelector('[data-testid="backup-group-ai"]').textContent).toContain("is not a single line");
 
     await click(button("Import"));
-    expect(calls.filter(([cmd]) => cmd === "data_import")[2][1].settings).toEqual({ groups: ["ai"], passphrase: PASSPHRASE });
+    expect(calls.filter(([cmd]) => cmd === "data_import")[2][1].settings).toBeNull();
     // Replace keeps the same choice.
     await click(button("Replace"));
     expect(calls.filter(([cmd]) => cmd === "data_import")[3][1]).toEqual({
-      from: "/u/Downloads/wardrobe-backup.zip", replace: true, settings: { groups: ["ai"], passphrase: PASSPHRASE },
+      from: "/u/Downloads/wardrobe-backup.zip", replace: true, settings: null,
     });
     const result = container.querySelector('[data-testid="import-result"]').textContent;
     expect(result).toContain("Imported 120 files");
-    expect(result).toContain("Settings applied: AI.");
     expect(container.querySelector('[data-testid="backup-preview"]')).toBeNull();
     expect(container.innerHTML).not.toContain(PASSPHRASE);
   });

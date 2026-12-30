@@ -168,11 +168,8 @@ const SCAN_PATTERNS = [
   /\benv\.([A-Z][A-Z0-9_]+)\b/g,
   /\benv\[\s*["'`]([A-Z][A-Z0-9_]+)["'`]\s*\]/g,
   // Names assembled in template literals or lists: any literal with a known prefix.
-  /["'`]((?:OPENAI|OPENROUTER|GEMINI|MINIMAX|GOOGLE_DRIVE|CLOUDFLARE_R2|WARDROBE|AI)_[A-Z0-9_]*)/g,
+  /["'`]((?:OPENAI|OPENROUTER|GEMINI|MINIMAX|WARDROBE|AI)_[A-Z0-9_]*)/g,
 ];
-/** Literals that match the patterns but are not environment variable names. */
-// Leaves with shared/cloudflare-r2-config.mjs, which only the web UI still uses.
-const NOT_SETTING_NAMES = new Set(["CLOUDFLARE_R2_ENDPOINT"]);
 
 function sourceFiles(directory) {
   const files = [];
@@ -193,7 +190,7 @@ test("every setting name read in scripts/ and shared/ is classified", () => {
         for (const match of text.matchAll(pattern)) {
           const name = match[1];
           // A trailing underscore is a prefix fragment (e.g. "WARDROBE_*"), not a name.
-          if (name.endsWith("_") || NOT_SETTING_NAMES.has(name)) continue;
+          if (name.endsWith("_")) continue;
           if (!found.has(name)) found.set(name, path.relative(ROOT, file));
         }
       }

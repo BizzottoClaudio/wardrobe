@@ -9,7 +9,6 @@ import {
   aiModeLabel,
   backupFileName,
   backupGroupLabel,
-  defaultRedirectUri,
   formatBackupProgress,
   formatBytes,
   validateBackupPassphrase,
@@ -97,7 +96,7 @@ export function ExportResult({ outcome }) {
         {outcome.settings ? (
           <>
             {outcome.settings.config?.length > 0 && <p>Settings included: {outcome.settings.config.join(", ")}.</p>}
-            {outcome.settings.secrets?.length > 0 && <p>Keys and tokens included, encrypted with your passphrase: {outcome.settings.secrets.join(", ")}.</p>}
+            {outcome.settings.secrets?.length > 0 && <p>Keys included, encrypted with your passphrase: {outcome.settings.secrets.join(", ")}.</p>}
           </>
         ) : <p className="muted">Settings were not included.</p>}
         {outcome.warnings?.length > 0 && (
@@ -179,12 +178,12 @@ function ExportBackup() {
       <label className="check">
         <input type="checkbox" checked={settings || secrets} disabled={Boolean(pending)}
           onChange={(event) => { setSettings(event.target.checked); if (!event.target.checked) setSecrets(false); }} />
-        Include settings (provider, models, Google Drive and Cloudflare R2 destinations)
+        Include the AI settings (provider and models)
       </label>
       <label className="check">
         <input type="checkbox" checked={secrets} disabled={Boolean(pending)}
           onChange={(event) => { setSecrets(event.target.checked); if (event.target.checked) setSettings(true); }} />
-        Include API keys and tokens, encrypted with a passphrase
+        Include the API keys, encrypted with a passphrase
       </label>
       {secrets && (
         <>
@@ -235,7 +234,7 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
         </fieldset>
       ) : <p className="muted">This backup holds no settings.</p>}
       {needsPassphrase && (
-        <PassphraseFields id="import" label="Passphrase of the keys and tokens" passphrase={passphrase} onPassphrase={onPassphrase}
+        <PassphraseFields id="import" label="Passphrase of the keys" passphrase={passphrase} onPassphrase={onPassphrase}
           error={passphraseError} disabled={busy} />
       )}
       <p className="muted">The wardrobe in the data directory is replaced, not merged. The server stops during the import.</p>
@@ -266,10 +265,6 @@ export function ImportResult({ outcome, onReplace, busy }) {
         {report?.skipped?.map((item) => (
           <p key={item.group} className="warning">{backupGroupLabel(item.group)} settings were skipped: {item.reason}</p>
         ))}
-        <p className="muted">
-          Google Drive is not connected for the imported data, and the Cloudflare R2 backup is not active: connect or turn them on
-          again in Wardrobe › Settings › Cloud backup if you use them.
-        </p>
       </div>
     );
   }
@@ -378,8 +373,8 @@ function ImportData({ config }) {
       <p className="muted">
         Replaces the wardrobe in the data directory
         {config?.data_dir ? <> <code>{config.data_dir}</code></> : null} with a backup file made by Export backup (here or in the web app),
-        or with a Wardrobe <code>data/</code> folder (for example from a clone of the repository). A folder never brings keys, the
-        Google Drive connection or jobs. The server stops during the import.
+        or with a Wardrobe <code>data/</code> folder (for example from a clone of the repository). A folder never brings keys
+        or jobs. The server stops during the import.
       </p>
       {pending === "inspect" && <p className="muted" aria-live="polite">Reading the backup file…</p>}
       {preview && source?.kind === "backup" && !outcome?.status?.startsWith("target") && (
@@ -461,10 +456,7 @@ export function PortSetting({ config, onConfigChanged }) {
         )}
       </div>
       {invalid && <p className="error" data-testid="port-error">{invalid}</p>}
-      <p className="muted">
-        Default 5173. Wardrobe never picks another port on its own. The Google Drive redirect URI must match the port:
-        with {port ?? saved} it is <code>{defaultRedirectUri(port ?? saved)}</code>, which you register in Google Cloud Console.
-      </p>
+      <p className="muted">Default 5173. Wardrobe never picks another port on its own.</p>
       <ErrorText>{error}</ErrorText>
     </form>
   );

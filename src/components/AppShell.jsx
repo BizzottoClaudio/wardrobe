@@ -23,8 +23,7 @@ function readSidebarOpen() {
  * App puts `key={archiveGeneration}` on the root it passes as `children`, so
  * only that subtree remounts when the archive changes. Everything here sits
  * outside it: the sidebar provider (its open/collapsed state), the sidebar,
- * and `overlays` (Settings, which owns the Google Drive and Cloudflare R2
- * controllers).
+ * and `overlays` (Settings, which owns the local backup controller).
  *
  * Neither wrapper of the content carries a z-index, transform, filter or
  * isolation: the Import and Mirror popovers live in the page header's stacking
@@ -43,8 +42,7 @@ export function AppShell({ sidebar, overlays, children }) {
       {!isPhone && sidebar}
       {/* Not SidebarInset: that is a <main>, and PageShell and Overview have their own. */}
       <div className="min-w-0 flex-1">{children}</div>
-      {/* Legacy markup rendered in place (offline notices, R2 activity chip): a
-          `legacy-ui` root without a box (N9). */}
+      {/* Legacy markup: a `legacy-ui` root without a box (N9). */}
       <div className="legacy-ui contents">{overlays}</div>
     </SidebarProvider>
   );

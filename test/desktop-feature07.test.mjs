@@ -61,7 +61,7 @@ test("the forwarded host is the first X-Forwarded-Host value", () => {
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|GOOGLE_DRIVE_|WARDROBE_)/.test(key)) delete env[key];
+    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|WARDROBE_)/.test(key)) delete env[key];
   }
   return { ...env, ...extra };
 }

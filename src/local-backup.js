@@ -1,5 +1,5 @@
 /**
- * Local backup controller (Settings › Local backup): dependency-light and
+ * Local backup controller (Settings › Esporta e importa): dependency-light and
  * importable by Node tests; `local-backup.jsx` is a thin React view on top.
  *
  * It reads `GET /api/local-backup/status` and runs the export: a check
@@ -50,7 +50,7 @@ export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
   backup_too_large: "L’archivio contiene troppi file per un backup (al massimo 50.000).",
   settings_invalid: "Alcune impostazioni non sono valide.",
   archive_changed: "L’archivio è cambiato durante l’operazione: riprova.",
-  archive_maintenance: "L’archivio è in manutenzione (ripristino o sincronizzazione in corso): riprova tra poco.",
+  archive_maintenance: "L’archivio è in manutenzione (ripristino in corso): riprova tra poco.",
   export_running: "C’è già un export in corso: aspetta che il download finisca.",
   managed_by_desktop: "Nell’app desktop il backup locale si gestisce dal pannello di controllo › Storage.",
   recovery_required: "Un’operazione precedente sull’archivio non si è chiusa correttamente: riavvia Wardrobe.",
@@ -125,7 +125,7 @@ export function localBackupDownloadUrl({ settings = false } = {}) {
 
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
-  ai: "AI (provider, modelli e chiavi)",
+  ai: "Impostazioni AI (provider, modelli e chiavi)",
 });
 
 /** Why a group cannot be applied (or was skipped). */

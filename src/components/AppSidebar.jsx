@@ -39,8 +39,8 @@ const SIDEBAR_TABS = SETTINGS_TABS.filter((tab) => tab.sidebar !== false);
  * @param {"outfits"|"sheets"|"pieces"} props.overviewSection
  * @param {(section: string) => void} props.onSelectOverviewSection  Also switches to Overview.
  * @param {object|null} props.aiSetup              For the Gemini T/P badge.
- * @param {"ai"|"archive"|"local"|"appearance"|null} props.settingsTab  The open tab, null when closed.
- * @param {(tab: "ai"|"archive"|"local") => void} props.onOpenSettings
+ * @param {"ai"|"local"|"appearance"|null} props.settingsTab  The open tab, null when closed.
+ * @param {(tab: "ai"|"local") => void} props.onOpenSettings
  */
 export function AppSidebar({ view, onSelectView, overviewSection, onSelectOverviewSection, aiSetup, settingsTab, onOpenSettings }) {
   const badge = aiModeBadge(aiSetup);

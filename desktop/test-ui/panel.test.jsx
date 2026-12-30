@@ -18,8 +18,7 @@ const RUNNING = {
 
 function emptySecrets() {
   return Object.fromEntries([
-    "GEMINI_API_KEY_PROD", "GEMINI_API_KEY_TEST", "GOOGLE_DRIVE_CLIENT_SECRET", "MINIMAX_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
-    "CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
+    "GEMINI_API_KEY_PROD", "GEMINI_API_KEY_TEST", "MINIMAX_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
   ].map((name) => [name, { present: false, hint: null }]));
 }
 
@@ -41,14 +40,11 @@ function fakeBackend({ hasKey = true, update = UP_TO_DATE, checkResult = AVAILAB
   const config = {
     config: {
       port: 5173, data_dir: null, cache_dir: null, allowed_hosts: [], launch_at_login: false, start_hidden: false,
-      overrides: [], provider: "openai", google_drive: { client_id: "", redirect_uri: null, folder_id: "" },
-      cloudflare_r2: { account_id: "", jurisdiction: null, bucket: "", prefix: "" }, open_wardrobe_in: "window",
+      overrides: [], provider: "openai", open_wardrobe_in: "window",
       remote_access: false,
     },
     data_dir: "/u/data", cache_dir: "/u/cache", default_data_dir: "/u/data", default_cache_dir: "/u/cache",
     default_port: 5173, config_file: "/u/config.json",
-    drive_redirect_uri: "http://localhost:5173/api/google-drive/oauth/callback",
-    default_drive_redirect_uri: "http://localhost:5173/api/google-drive/oauth/callback",
   };
   const status = () => {
     const all = emptySecrets();
@@ -91,10 +87,7 @@ function fakeBackend({ hasKey = true, update = UP_TO_DATE, checkResult = AVAILAB
       case "cache_status": return { cache_dir: "/u/cache", transformers: { path: "/u/cache/transformers", exists: false, bytes: 0 }, drapes: { path: "/u/cache/drapes", exists: false, bytes: 0 } };
       case "set_config": {
         const patch = args.patch;
-        if (patch.port) {
-          config.config.port = patch.port;
-          config.default_drive_redirect_uri = `http://localhost:${patch.port}/api/google-drive/oauth/callback`;
-        }
+        if (patch.port) config.config.port = patch.port;
         if (patch.overrides) config.config.overrides = patch.overrides;
         if (patch.provider) config.config.provider = patch.provider;
         return config;
@@ -242,7 +235,7 @@ describe("control panel", () => {
     ] } }]);
   });
 
-  it("validates the port and shows the matching redirect URI", async () => {
+  it("validates the port", async () => {
     const backend = fakeBackend();
     await render(<App />);
     await click(railItem("Storage"));
@@ -257,7 +250,6 @@ describe("control panel", () => {
 
     await type(input, "5174");
     expect(container.querySelector('[data-testid="port-error"]')).toBeNull();
-    expect(form.textContent).toContain("http://localhost:5174/api/google-drive/oauth/callback");
     await submit(form);
     expect(backend.calls).toContainEqual(["set_config", { patch: { port: 5174 } }]);
   });
@@ -281,16 +273,16 @@ describe("control panel", () => {
     const badge = (label) => railItem(label).querySelector(".badge");
     expect(badge("AI provider").getAttribute("aria-label")).toBe("OpenAI key set");
     expect(badge("AI provider").classList.contains("badge--ok")).toBe(true);
-    for (const label of ["Status", "Storage", "Google Drive", "Cloudflare R2", "General", "Remote access"]) expect(badge(label)).toBeNull();
+    for (const label of ["Status", "Storage", "General", "Remote access"]) expect(badge(label)).toBeNull();
   });
 
-  it("orders the rail in three groups separated by dividers", async () => {
+  it("orders the rail in two groups separated by a divider", async () => {
     fakeBackend();
     await render(<App />);
     const groups = [...container.querySelectorAll(".rail__groups > ul")]
       .map((list) => [...list.querySelectorAll(".rail__label")].map((node) => node.textContent.trim()));
-    expect(groups).toEqual([["Status", "General", "AI provider"], ["Storage", "Google Drive", "Cloudflare R2"], ["Remote access"]]);
-    expect(container.querySelectorAll(".rail__groups > hr.rail__divider")).toHaveLength(2);
+    expect(groups).toEqual([["Status", "General", "AI provider"], ["Storage", "Remote access"]]);
+    expect(container.querySelectorAll(".rail__groups > hr.rail__divider")).toHaveLength(1);
     expect(railItem("Updates")).toBeUndefined();
   });
 
@@ -440,29 +432,13 @@ describe("updates", () => {
 
   it("decides the rail badges", () => {
     const secrets = (present) => Object.fromEntries(present.map((name) => [name, { present: true }]));
-    const config = (patch = {}) => ({ config: { provider: null, google_drive: { client_id: "", folder_id: "" }, remote_access: false, ...patch } });
+    const config = (patch = {}) => ({ config: { provider: null, remote_access: false, ...patch } });
     // Loading: no badge at all.
     expect(sectionStatus("ai", {})).toBeNull();
     // Only the selected provider's key counts; Gemini takes TEST or PROD.
     expect(sectionStatus("ai", { config: config(), secrets: secrets(["OPENAI_API_KEY"]) }).kind).toBe("ok");
     expect(sectionStatus("ai", { config: config({ provider: "openrouter" }), secrets: secrets(["OPENAI_API_KEY"]) }).kind).toBe("attention");
     expect(sectionStatus("ai", { config: config({ provider: "gemini" }), secrets: secrets(["GEMINI_API_KEY_TEST"]) }).kind).toBe("ok");
-    // Drive is optional: nothing set means no badge, some set means attention.
-    expect(sectionStatus("drive", { config: config(), secrets: {} })).toBeNull();
-    const partial = config({ google_drive: { client_id: "id.apps.googleusercontent.com", folder_id: "" } });
-    expect(sectionStatus("drive", { config: partial, secrets: {} }).kind).toBe("attention");
-    const full = config({ google_drive: { client_id: "id.apps.googleusercontent.com", folder_id: "folder123" } });
-    expect(sectionStatus("drive", { config: full, secrets: secrets(["GOOGLE_DRIVE_CLIENT_SECRET"]) }).kind).toBe("ok");
-    // R2 is optional too: account ID, bucket and both credentials make it complete.
-    expect(sectionStatus("r2", { config: config(), secrets: {} })).toBeNull();
-    const r2 = (patch) => config({ cloudflare_r2: { account_id: "", jurisdiction: null, bucket: "", prefix: "", ...patch } });
-    expect(sectionStatus("r2", { config: r2({ jurisdiction: "eu" }), secrets: {} })).toBeNull();
-    expect(sectionStatus("r2", { config: r2({ bucket: "wardrobe" }), secrets: {} }).kind).toBe("attention");
-    expect(sectionStatus("r2", { config: r2({}), secrets: secrets(["CLOUDFLARE_R2_ACCESS_KEY_ID"]) }).kind).toBe("attention");
-    const complete = r2({ account_id: "0123456789abcdef0123456789abcdef", bucket: "wardrobe" });
-    const pair = secrets(["CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"]);
-    expect(sectionStatus("r2", { config: complete, secrets: pair })).toEqual({ kind: "ok", label: "Cloudflare R2 configured" });
-    expect(sectionStatus("r2", { config: complete, secrets: { ...pair, CLOUDFLARE_R2_SECRET_ACCESS_KEY: { present: false, error: "denied" } } }).kind).toBe("attention");
     expect(sectionStatus("remote", { config: config({ remote_access: true }) }).kind).toBe("ok");
     expect(sectionStatus("status", { server: { state: "running" } })).toBeNull();
     expect(sectionStatus("status", { server: { state: "failed" } }).kind).toBe("error");

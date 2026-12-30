@@ -8,8 +8,6 @@ import { StatusBadge } from "./components.jsx";
 import { useServerState, useUpdateStatus } from "./hooks.js";
 import { Icon } from "./icons.jsx";
 import { AiSection } from "./sections/AiSection.jsx";
-import { DriveSection } from "./sections/DriveSection.jsx";
-import { R2Section } from "./sections/R2Section.jsx";
 import { GeneralSection } from "./sections/GeneralSection.jsx";
 import { RemoteSection } from "./sections/RemoteSection.jsx";
 import { StatusSection } from "./sections/StatusSection.jsx";
@@ -25,10 +23,6 @@ export const SECTION_GROUPS = [
   ],
   [
     { id: "storage", label: "Storage" },
-    { id: "drive", label: "Google Drive" },
-    { id: "r2", label: "Cloudflare R2" },
-  ],
-  [
     { id: "remote", label: "Remote access" },
   ],
 ];
@@ -166,8 +160,6 @@ export function App() {
         {section === "status" && <StatusSection {...props} updates={updates} onUpdateStatus={setUpdates} />}
         {section === "ai" && <AiSection {...props} firstLaunch={firstLaunch} />}
         {section === "storage" && <StorageSection {...props} />}
-        {section === "drive" && <DriveSection {...props} />}
-        {section === "r2" && <R2Section {...props} />}
         {section === "general" && <GeneralSection {...props} />}
         {section === "remote" && <RemoteSection {...props} />}
       </main>

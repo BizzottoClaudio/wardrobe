@@ -141,7 +141,7 @@ test("a crash at every journal and rename boundary recovers to one whole archive
     if (recovered.outcome === "committed") assert.deepEqual(withoutControl(live), withoutControl(s.remoteInventory), `boundary ${index}`);
     else assert.deepEqual(live, s.localInventory, `boundary ${index} (${boundaries[index]})`);
     // Before the first journal record nothing was moved: the staging stays
-    // (R2 resumes from it); afterwards recovery removes the whole transaction.
+    // (the caller owns it); afterwards recovery removes the whole transaction.
     if (recovered.recovered) assert.deepEqual(await readdir(s.controlDir), [], `boundary ${index} cleaned`);
     else assert.ok(!(await readdir(s.controlDir)).includes("restore-journal.json"), `boundary ${index} has no journal`);
   }

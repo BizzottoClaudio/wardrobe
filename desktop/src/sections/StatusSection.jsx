@@ -4,8 +4,6 @@ import { ErrorText, PathRow, Section } from "../components.jsx";
 import { useAction, useCopy } from "../hooks.js";
 import { formatUptime, stateLabel } from "../validation.js";
 import { UpdatesCard } from "./UpdatesCard.jsx";
-import { CloudBackupCard, useR2BackupStatus } from "./CloudBackupCard.jsx";
-import { r2RestoreBusy } from "../validation.js";
 
 const LOG_LINES = 500;
 
@@ -15,7 +13,6 @@ export function StatusSection({ server, config, info, updates, onUpdateStatus })
   const [logs, setLogs] = useState([]);
   const { pending, error, run } = useAction();
   const running = server?.state === "running";
-  const r2 = useR2BackupStatus(running);
 
   useEffect(() => {
     if (!running) { setHealth(null); return undefined; }
@@ -59,9 +56,7 @@ export function StatusSection({ server, config, info, updates, onUpdateStatus })
         <ErrorText>{error}</ErrorText>
       </div>
 
-      <CloudBackupCard status={r2} running={running} />
-
-      <UpdatesCard updates={updates} onStatus={onUpdateStatus} info={info} restoreBusy={r2RestoreBusy(r2)} />
+      <UpdatesCard updates={updates} onStatus={onUpdateStatus} info={info} />
 
       <div className="card">
         <PathRow label="Data directory" path={config?.data_dir} location="data" platform={info?.platform} />

@@ -15,7 +15,7 @@ import { MSVC_REDIST_ENV, bundleMsvcRuntime, findMsvcRedist, isMsvcRuntimeDll, m
 import { isStrippedEnvKey, sidecarEnv } from "../scripts/smoke-sidecar.mjs";
 
 test("the smoke test strips inherited configuration like the shell", () => {
-  for (const key of ["OPENAI_API_KEY", "openai_api_base_url", "GEMINI_API_KEY", "AI_PROVIDER", "GOOGLE_DRIVE_FOLDER_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY", "cloudflare_r2_bucket", "WARDROBE_MODEL_REFERENCE", "NODE_OPTIONS", "NODE_ENV", "NODE_PATH"]) {
+  for (const key of ["OPENAI_API_KEY", "openai_api_base_url", "GEMINI_API_KEY", "AI_PROVIDER", "WARDROBE_MODEL_REFERENCE", "NODE_OPTIONS", "NODE_ENV", "NODE_PATH"]) {
     assert.ok(isStrippedEnvKey(key), key);
   }
   for (const key of ["PATH", "Path", "HOME", "OPENAI", "NODE", "ÄPFEL"]) assert.ok(!isStrippedEnvKey(key), key);

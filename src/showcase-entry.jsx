@@ -18,7 +18,6 @@ import {
   CaretDownIcon,
   CaretRightIcon,
   CheckCircleIcon,
-  CloudArrowUpIcon,
   CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -249,8 +248,7 @@ const VIEWS = [
 
 const SETTINGS_TABS = [
   { label: "AI", icon: SparkleIcon },
-  { label: "Cloud backup", icon: CloudArrowUpIcon },
-  { label: "Local backup", icon: HardDrivesIcon },
+  { label: "Export and import", icon: HardDrivesIcon },
 ];
 
 function ShowcaseSidebar() {
@@ -552,23 +550,23 @@ function ChoicesSection() {
         </FieldSet>
         <FieldSet>
           <FieldLegend variant="label">Choice cards</FieldLegend>
-          <RadioGroup defaultValue="r2">
-            <FieldLabel htmlFor="sc-provider-r2">
+          <RadioGroup defaultValue="all">
+            <FieldLabel htmlFor="sc-content-all">
               <Field orientation="horizontal">
                 <FieldContent>
-                  <span className="font-medium">Cloudflare R2</span>
-                  <FieldDescription>Automatic sync, latest snapshot.</FieldDescription>
+                  <span className="font-medium">Everything</span>
+                  <FieldDescription>Catalogs and photos.</FieldDescription>
                 </FieldContent>
-                <RadioGroupItem value="r2" id="sc-provider-r2" />
+                <RadioGroupItem value="all" id="sc-content-all" />
               </Field>
             </FieldLabel>
-            <FieldLabel htmlFor="sc-provider-drive">
+            <FieldLabel htmlFor="sc-content-originals">
               <Field orientation="horizontal">
                 <FieldContent>
-                  <span className="font-medium">Google Drive</span>
-                  <FieldDescription>Restore only.</FieldDescription>
+                  <span className="font-medium">Original photos</span>
+                  <FieldDescription>Only the photos you imported.</FieldDescription>
                 </FieldContent>
-                <RadioGroupItem value="drive" id="sc-provider-drive" />
+                <RadioGroupItem value="originals" id="sc-content-originals" />
               </Field>
             </FieldLabel>
           </RadioGroup>
@@ -606,10 +604,10 @@ function TogglesSection() {
         </FieldGroup>
         <Field orientation="horizontal" className="items-start">
           <FieldContent>
-            <FieldLabel htmlFor="sc-switch-sync">Sync with Cloudflare R2</FieldLabel>
-            <FieldDescription>Uploads a snapshot after every change to the archive.</FieldDescription>
+            <FieldLabel htmlFor="sc-switch-settings">Include the AI settings</FieldLabel>
+            <FieldDescription>Provider and models, never the keys.</FieldDescription>
           </FieldContent>
-          <Switch id="sc-switch-sync" defaultChecked />
+          <Switch id="sc-switch-settings" defaultChecked />
         </Field>
         <div className="flex flex-col gap-6">
           <Field>
@@ -802,12 +800,10 @@ function LayoutSection() {
         <Tabs defaultValue="ai">
           <TabsList>
             <TabsTrigger value="ai">AI</TabsTrigger>
-            <TabsTrigger value="local">Local backup</TabsTrigger>
-            <TabsTrigger value="cloud">Cloud backup</TabsTrigger>
+            <TabsTrigger value="local">Export and import</TabsTrigger>
           </TabsList>
           <TabsContent value="ai" className="pt-3 text-sm text-muted-foreground">Provider, keys and reference photos.</TabsContent>
           <TabsContent value="local" className="pt-3 text-sm text-muted-foreground">Download or restore a .zip of the archive.</TabsContent>
-          <TabsContent value="cloud" className="pt-3 text-sm text-muted-foreground">Google Drive or Cloudflare R2.</TabsContent>
         </Tabs>
         <Tabs defaultValue="pieces">
           <TabsList variant="line">
@@ -924,9 +920,9 @@ function OverlaysSection() {
           <AlertDialogTrigger render={<Button variant="outline" />}>Small, with media</AlertDialogTrigger>
           <AlertDialogContent size="sm">
             <AlertDialogHeader>
-              <AlertDialogMedia><CloudArrowUpIcon /></AlertDialogMedia>
-              <AlertDialogTitle>Restore from R2?</AlertDialogTitle>
-              <AlertDialogDescription>The local archive is replaced by the cloud copy.</AlertDialogDescription>
+              <AlertDialogMedia><HardDrivesIcon /></AlertDialogMedia>
+              <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
+              <AlertDialogDescription>The local archive is replaced by the backup.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Not now</AlertDialogCancel>
