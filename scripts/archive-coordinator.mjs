@@ -8,6 +8,7 @@ import { fsyncDirectory, isSharingViolation, renameRetryingRaw } from "./fs-dura
 export const ARCHIVE_CONTROL_DIR = ".archive-control";
 // writeExclusiveJson's temporary: `<owner>.json.<uuid>.tmp`.
 const LEASE_TEMPORARY = /^[a-f0-9-]{36}\.json\.[a-f0-9-]{36}\.tmp$/i;
+const LEASE_FILE = /^[a-f0-9-]{36}\.json$/i;
 const leasesContext = new AsyncLocalStorage();
 const recoveryPending = new Map();
 const writersInFlight = new Set();
@@ -16,7 +17,11 @@ const writersInFlight = new Set();
 const sharedLeases = new Map();
 const lingeringRoots = new Set();
 /** How long a server keeps its idle lease, so a page's burst of requests takes one. */
-export const LEASE_LINGER_MS = 500;
+export const LEASE_LINGER_MS = 100;
+// Owner ids of every lease this process holds. On globalThis because Vite
+// loads this module again when it restarts, while writers of the previous
+// instance may still be running with the same PID.
+const ownLeases = (globalThis[Symbol.for("wardrobe.archive-leases")] ||= new Set());
 
 // Recovery steps run in this order, before any writer (server, `bulk-import`,
 // CLI). "legacy-cloud" removes the folders of the cloud backups older versions
@@ -220,13 +225,48 @@ async function acquireWriter(dataDir) {
       if (Number.isSafeInteger(metadata.archiveGeneration) && metadata.archiveGeneration >= 1) generation = metadata.archiveGeneration;
     } catch (error) { if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error; }
     const record = { kind: "writer", pid: process.pid, owner, createdAt: Date.now(), generation };
-    await writeExclusiveJson(path.join(paths.leases, `${owner}.json`), record);
+    ownLeases.add(owner);
+    try { await writeExclusiveJson(path.join(paths.leases, `${owner}.json`), record); }
+    catch (error) { ownLeases.delete(owner); throw error; }
     return { paths, owner, generation };
   } finally { await releaseGate?.(); }
 }
 
 async function releaseWriter(lease) {
   if (!lease) return;
+  try { await removeLease(lease); }
+  finally { ownLeases.delete(lease.owner); }
+}
+
+/**
+ * Removes the leases a killed process left behind, before this one takes its
+ * first: those of a process that no longer runs, and those with this very PID
+ * that no writer here holds (the PID was reused). A lease of any other live
+ * process is never touched, nor is a record that cannot be read. Creates
+ * nothing in a folder that has no leases.
+ */
+export async function clearStaleLeases(dataDir) {
+  const paths = controlPaths(dataDir);
+  const names = await readdir(paths.leases).catch(() => []);
+  if (!names.some((name) => LEASE_FILE.test(name))) return 0;
+  const release = await acquireGate(await ensureControlDirectory(dataDir));
+  let removed = 0;
+  try {
+    for (const name of await readdir(paths.leases)) {
+      if (!LEASE_FILE.test(name)) continue;
+      const file = path.join(paths.leases, name);
+      const lease = await readRecord(file, "writer").catch(() => null);
+      if (!lease) continue;
+      const stale = lease.pid === process.pid ? !ownLeases.has(lease.owner) : !processAlive(lease.pid);
+      if (!stale) continue;
+      await unlink(file).then(() => { removed += 1; }, () => {});
+    }
+    if (removed) await syncDirectory(paths.leases);
+  } finally { await release(); }
+  return removed;
+}
+
+async function removeLease(lease) {
   const record = await readRecord(path.join(lease.paths.leases, `${lease.owner}.json`), "writer");
   if (record?.owner === lease.owner && record.pid === process.pid) {
     await unlink(path.join(lease.paths.leases, `${lease.owner}.json`)).catch((error) => { if (error.code !== "ENOENT") throw error; });
@@ -455,7 +495,7 @@ export async function withArchiveMaintenance(dataDir, task, { recovery = false, 
         // A lease temporary that a killed writer left before its rename is
         // not a lease; anything else unexpected still means invalid state.
         if (LEASE_TEMPORARY.test(name)) continue;
-        if (!/^[a-f0-9-]{36}\.json$/i.test(name)) throw new ArchiveMaintenanceError("archive_control_invalid");
+        if (!LEASE_FILE.test(name)) throw new ArchiveMaintenanceError("archive_control_invalid");
         const file = path.join(paths.leases, name);
         const lease = await readRecord(file, "writer");
         if (!lease) continue;
@@ -532,7 +572,7 @@ export async function archiveActivity(dataDir) {
   try { names = await readdir(paths.leases); } catch { /* no lease directory */ }
   let writers = 0;
   for (const name of names) {
-    if (!/^[a-f0-9-]{36}\.json$/i.test(name)) continue;
+    if (!LEASE_FILE.test(name)) continue;
     try {
       const lease = await readRecord(path.join(paths.leases, name), "writer");
       if (lease && processAlive(lease.pid)) writers += 1;

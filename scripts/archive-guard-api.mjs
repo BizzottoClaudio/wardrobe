@@ -1,5 +1,5 @@
 import path from "node:path";
-import { ARCHIVE_CONTROL_DIR, createArchiveAdmissionMiddleware, ensureArchiveRecovered, lingerArchiveLeases } from "./archive-coordinator.mjs";
+import { ARCHIVE_CONTROL_DIR, clearStaleLeases, createArchiveAdmissionMiddleware, ensureArchiveRecovered, lingerArchiveLeases } from "./archive-coordinator.mjs";
 import { auditPublicSymlinks, createPrivateFileGuard, privatePathUnderStaticRoot } from "./private-file-guard.mjs";
 
 /**
@@ -35,6 +35,8 @@ export function archiveGuardApi({ env } = {}) {
       }
       guard = createPrivateFileGuard({ root, privateDir, publicDir, buildDir });
       admission = createArchiveAdmissionMiddleware(dataDir);
+      // First: the recovery may need a maintenance, which waits for every lease.
+      await clearStaleLeases(dataDir);
       await ensureArchiveRecovered(dataDir);
       lingerArchiveLeases(dataDir);
     },
