@@ -17,6 +17,8 @@ export const FAKES = {
     { match: /\/api\/setup\/providers(\?|$)/, stage: "Response", handle: ({ json }) => json && ({ ...json, provider: "openrouter", configured: { ...(json.configured || {}), openrouter: true } }) }],
   // An AI key but no reference photo: the setup wizard opens on the photos step.
   "has-key": [{ match: /\/api\/import\/config(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, ready: false, hasApiKey: true, hasModelReference: false, provider: "openrouter", keyName: "OPENROUTER_API_KEY" }) }],
+  // A saved color profile: My colors opens on its result, with the season photo.
+  "color-profile": [{ match: /\/api\/color-profile\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, hasProfile: true, profile: { season: "autumn-warm", parentSeason: "autumn", gender: "woman", palette: [] } }) }],
   // Three suggestions built from the demo pieces (no AI call).
   suggestions: [{ match: /\/api\/suggestions\/generate(\?|$)/, method: "POST", handle: async ({ url }) => {
     const items = await (await fetch(new URL("/api/import/wardrobe", url))).json();
@@ -131,6 +133,7 @@ export const SURFACES = [
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards
   s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click(".top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
+  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css('.top-actions .top-action--secondary', "Autumn")); await p.locate(".modeled-hero-photo"); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
   s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('.top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
   // Global actions
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
