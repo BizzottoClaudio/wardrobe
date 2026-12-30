@@ -115,6 +115,12 @@ export function App() {
   const initialArchiveLoadStarted = useRef(false);
   const currentArchiveGeneration = useRef(browserState?.archiveGeneration ?? 0);
   currentArchiveGeneration.current = browserState?.archiveGeneration ?? 0;
+  // Learning which generation the page opened on is not an archive change: the
+  // key of the archive's subtree moves only from the second one on.
+  const archiveGeneration = browserState?.archiveGeneration ?? null;
+  const openedArchiveGeneration = useRef(null);
+  openedArchiveGeneration.current ??= archiveGeneration;
+  const archiveKey = archiveGeneration === openedArchiveGeneration.current ? "opened" : archiveGeneration;
   const archiveReady = browserStateSnapshot.status === "ready" && !loading && !archiveMaintenanceActive
     && loadedArchiveGeneration === (browserState?.archiveGeneration ?? 0);
 
@@ -590,8 +596,9 @@ export function App() {
       {/* Everything that belongs to one archive. The key remounts it on every
           archive change, which resets the state its components keep (Inspo's
           pins, Overview's selection, an outfit draft); App's own state is reset
-          by hand (see the archive-generation effect). */}
-      <div key={browserState?.archiveGeneration ?? 0} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`} style={{ "--top-action-count": topActionCount }}>
+          by hand (see the archive-generation effect). Nothing here shows archive
+          data before the first generation arrives, so that one keeps the subtree. */}
+      <div key={archiveKey} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`} style={{ "--top-action-count": topActionCount }}>
         <ChromeScroll
           title={VIEW_TITLES[view] || "Wardrobe"}
           barRef={barRef}
