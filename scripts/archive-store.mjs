@@ -6,13 +6,14 @@ import path from "node:path";
 import sharp from "sharp";
 import { archivePathFromAsset, catalogForDisk, isArchiveAssetField, safeArchivePath } from "../shared/portable-assets.mjs";
 import { OUTFIT_MAX_PIECES } from "../shared/outfit-rules.mjs";
+import { SUITCASE_MAX_PIECES, SUITCASE_TITLE_LIMIT } from "../shared/suitcases.mjs";
 import { ensureArchiveRecovered, withArchiveWriteLease } from "./archive-coordinator.mjs";
 import { CatalogBusyError, isCatalogBusy, readFileWithRetry, renameWithRetry } from "./fs-durability.mjs";
 
 export const ARCHIVE_SCHEMA_VERSION = 1;
 export const ARCHIVE_CATALOGS = Object.freeze([
   "library.json", "outfits.json", "inspo.json", "wishlist.json",
-  "cheat-sheets.json", "preferences.json", "color-profile.json",
+  "cheat-sheets.json", "suitcases.json", "preferences.json", "color-profile.json",
   "browser-state.json", "archive-metadata.json", "ai-mode.json",
 ]);
 export const ARCHIVE_MEDIA_ROOTS = Object.freeze([
@@ -570,6 +571,14 @@ function validateCatalogShape(name, value, { allowLegacyMedia = false } = {}) {
         }
       }
     }
+  } else if (name === "suitcases.json") {
+    const only = (entry, keys) => Object.keys(entry).every((key) => keys.includes(key));
+    if (!validRecordArray(value) || value.some((entry) =>
+      !validId(entry.id) || !only(entry, ["id", "title", "createdAt", "updatedAt", "pieces"])
+      || !string(entry.title, SUITCASE_TITLE_LIMIT) || !string(entry.createdAt, 64) || !string(entry.updatedAt, 64)
+      || !Array.isArray(entry.pieces) || entry.pieces.length > SUITCASE_MAX_PIECES
+      || entry.pieces.some((piece) => !isObject(piece) || !validId(piece.itemId) || typeof piece.packed !== "boolean" || !only(piece, ["itemId", "packed"]))
+      || new Set(entry.pieces.map((piece) => piece.itemId)).size !== entry.pieces.length)) return "Invalid suitcases.json catalog shape";
   } else if (name === "preferences.json") {
     if (!isObject(value) || value.version !== 1 || !Array.isArray(value.signals)
         || value.signals.length > 2000 || value.signals.some((signal) => !isObject(signal)

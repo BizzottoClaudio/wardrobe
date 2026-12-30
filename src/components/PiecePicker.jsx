@@ -33,6 +33,9 @@ import "./piece-picker.css";
  * minPieces         number  – Confirm is disabled below this count.
  * maxPieces         number  – Once this many are picked, unpicked pieces are
  *                             blocked and a notice says why (default: no cap).
+ * showVariants      bool    – Offer how to wear a picked piece (default). Off where
+ *                             only the garment counts, like a suitcase; `onConfirm`
+ *                             still yields a variantId, to be ignored.
  * notice            node    – Shown above the grid (e.g. why the selection
  *                             differs from what was saved).
  * footer            node    – Rendered under the preview (e.g. a name field and error).
@@ -48,6 +51,7 @@ export function PiecePicker({
   confirmLabel = "Done",
   minPieces = 1,
   maxPieces = Infinity,
+  showVariants = true,
   notice,
   footer,
   onConfirm,
@@ -318,7 +322,7 @@ export function PiecePicker({
                         </span>
                       </button>
                       {/* Outside the card button: nested buttons are invalid. */}
-                      {isSelected && item.variants?.length > 1 && (
+                      {showVariants && isSelected && item.variants?.length > 1 && (
                         <div className="piece-picker__variants" role="group" aria-label={`How to wear ${item.name}`}>
                           {item.variants.map((variant) => {
                             const thumbnail = variantOwnImage(item, variant.id);

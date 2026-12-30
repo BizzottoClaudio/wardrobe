@@ -4,7 +4,7 @@ Wardrobe keeps everything on your computer. An export is a single `.zip` file th
 
 | Export | What it holds | What importing it does |
 | --- | --- | --- |
-| **Tutto** (`all`) | The whole wardrobe: items with the tags you edited, outfits, inspo, wishlist, cheat sheets, preferences, color profile, browser state, AI mode, every image and both reference photos. Optionally your settings and, encrypted with a passphrase, your API keys | Replaces the whole archive ([Import](#4-import)). It is the only one that restores a wardrobe |
+| **Tutto** (`all`) | The whole wardrobe: items with the tags you edited, outfits, inspo, wishlist, cheat sheets, suitcases, preferences, color profile, browser state, AI mode, every image and both reference photos. Optionally your settings and, encrypted with a passphrase, your API keys | Replaces the whole archive ([Import](#4-import)). It is the only one that restores a wardrobe |
 | **Solo foto originali** (`originals`) | The photos you uploaded (`originals/`), the ones an item created from a photo keeps inside `library.json`, and the reference photos | Adds and replaces photos ([Import of a photo-only file](#import-of-a-photo-only-file)) |
 | **Solo foto generate e modificate** (`generated`) | Every other image: cutouts, modeled photos, outfits, cheat sheets, inspo and wishlist images | Adds and replaces photos |
 

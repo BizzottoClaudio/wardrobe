@@ -1,6 +1,6 @@
 # Travel: suitcases
 
-Status: **planned, not implemented**. This document is the spec; implementation comes later on its own branch. It was reviewed adversarially (second agent, Opus 5.5, high effort); the objections and how each was resolved are at the end.
+Status: **implemented** on `feat/travel-suitcases` (see *As built* at the end for the differences). This document is the spec. It was reviewed adversarially (second agent, Opus 5.5, high effort); the objections and how each was resolved are at the end.
 
 ## Goal
 
@@ -164,6 +164,14 @@ Built on `ui/` components, Travel inherits both skins' rules for them. Remaining
 ## Open question for the user
 
 "Posso sapere cosa ho, cosa non ho": this spec reads it as "what is in the suitcase, what is still to pack". If it also means "things I need but do not own" (or a toothbrush), that is a second kind of entry (free text, or a wishlist piece), deliberately left out until confirmed.
+
+## As built: differences from the spec
+
+- **Unknown pieces are checked before they count as deleted.** An open page does not know a piece imported on another device: Travel reads the wardrobe again first, and only ids still unknown get the notice and are removed on save.
+- **The back gesture closes the panel on top first** (item sheet, picker with its unsaved-changes question), then the suitcase.
+- **The current tab survives an archive import**, as before; only the open suitcase id is dropped.
+- **Edit pieces** replaces **Add pieces** once the suitcase has some, since the picker also removes them.
+- A damaged `suitcases.json` answers `409` from the API itself and is never overwritten.
 
 ## Adversarial review: objections and resolutions
 

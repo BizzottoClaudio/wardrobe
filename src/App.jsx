@@ -7,6 +7,7 @@ import { ColorProfileModal, SEASONS, itemMatchesPalette } from "./color-profile.
 import { Mirror } from "./mirror.jsx";
 import { Inspo } from "./inspo.jsx";
 import { Overview } from "./overview.jsx";
+import { Travel } from "./travel.jsx";
 import { GalleryItem, ItemViewer } from "./item-editor.jsx";
 import { WARDROBE_TYPES as TYPES, TYPE_MAP } from "./categories.js";
 import { PageShell } from "./components/PageShell.jsx";
@@ -31,7 +32,18 @@ const VIEW_TITLES = {
   wardrobe: "Wardrobe",
   overview: "Overview",
   inspo: "Inspo",
+  travel: "Travel",
 };
+
+// The tab you are on, for this browser tab only: a phone that reloads the page
+// after a screen lock comes back to it.
+const VIEW_KEY = "wardrobe:view";
+function storedView() {
+  try {
+    const view = sessionStorage.getItem(VIEW_KEY);
+    return Object.hasOwn(VIEW_TITLES, view) ? view : "wardrobe";
+  } catch { return "wardrobe"; }
+}
 
 /**
  * The scroll-driven phone chrome: the large title fading into the compact bar,
@@ -46,7 +58,7 @@ function ChromeScroll({ title, barRef, largeRef, navRef, actionsRef }) {
 }
 
 export function App() {
-  const [view, setView] = useState("wardrobe");
+  const [view, setView] = useState(storedView);
   const barRef = useRef(null);
   const largeRef = useRef(null);
   const bottomNavRef = useRef(null);
@@ -107,6 +119,10 @@ export function App() {
     && loadedArchiveGeneration === (browserState?.archiveGeneration ?? 0);
 
   useEffect(() => {
+    try { sessionStorage.setItem(VIEW_KEY, view); } catch { /* private mode: the tab is just not remembered */ }
+  }, [view]);
+
+  useEffect(() => {
     if (view !== "overview") {
       setOverviewSelectionCount(0);
       setOverviewSection("outfits");
@@ -114,7 +130,8 @@ export function App() {
   }, [view, browserState?.archiveGeneration]);
 
   useEffect(() => {
-    if (view !== "wardrobe") return undefined;
+    // Travel opens the same item sheet, which lists the outfits too.
+    if (view !== "wardrobe" && view !== "travel") return undefined;
     let cancelled = false;
     // Silent on failure: the count is an enrichment, and a piece with no
     // outfits looks exactly like a piece whose index didn't load — neither is
@@ -269,7 +286,8 @@ export function App() {
     return () => { cancelled = true; };
   }, [browserState?.archiveGeneration]);
 
-  const selectedItem = items.find((item) => item.id === selectedId) || null;
+  // Travel also opens pieces set aside: they can still be in a suitcase.
+  const selectedItem = [...items, ...retiredItems].find((item) => item.id === selectedId) || null;
 
   const itemsById = useMemo(() => Object.fromEntries(items.map((item) => [item.id, item])), [items]);
   // Declutter is the one surface that has to see both: a candidate still in the
@@ -374,7 +392,9 @@ export function App() {
       return;
     }
     if (generation !== currentArchiveGeneration.current) return;
-    setItems((current) => current.map((item) => item.id === updatedItem.id ? updatedItem : item));
+    const replaceItem = (current) => current.map((item) => item.id === updatedItem.id ? updatedItem : item);
+    setItems(replaceItem);
+    setRetiredItems(replaceItem);
   };
 
   const applyBulkItemUpdates = useCallback((updatedItems) => {
@@ -393,6 +413,7 @@ export function App() {
     }
     if (generation !== currentArchiveGeneration.current) return;
     setItems((current) => current.filter((item) => item.id !== id));
+    setRetiredItems((current) => current.filter((item) => item.id !== id));
     setSelectedId(null);
   };
 
@@ -498,27 +519,41 @@ export function App() {
     const value = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(value.error || "Could not start generating a model photo.");
     if (generation !== currentArchiveGeneration.current) return;
-    setItems((current) => current.map((existing) => existing.id === item.id
+    const mergeItem = (current) => current.map((existing) => existing.id === item.id
       ? { ...existing, ...value, variants: value.variants || existing.variants }
-      : existing));
+      : existing);
+    setItems(mergeItem);
+    setRetiredItems(mergeItem);
+  }, []);
+
+  // Pieces imported or deleted on another device: Travel asks for this when a
+  // suitcase holds a piece this page has never seen.
+  const reloadItems = useCallback(async () => {
+    const generation = currentArchiveGeneration.current;
+    const loadedItems = await api("/api/import/wardrobe", { cache: "no-store" });
+    if (generation !== currentArchiveGeneration.current) return;
+    setItems(loadedItems.filter((item) => !item.status || item.status === "active"));
+    setRetiredItems(loadedItems.filter((item) => item.status && item.status !== "active"));
   }, []);
 
   useEffect(() => {
-    if (!items.some((item) => item.modeledStatus === "processing" || item.variants?.some((variant) => variant.modeledStatus === "processing" || variant.processingStatus === "processing"))) return undefined;
+    if (![...items, ...retiredItems].some((item) => item.modeledStatus === "processing" || item.variants?.some((variant) => variant.modeledStatus === "processing" || variant.processingStatus === "processing"))) return undefined;
     const timer = setInterval(() => {
       fetch("/api/import/wardrobe", { cache: "no-store" })
         .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not refresh the wardrobe.")))
         .then((freshItems) => {
           const freshById = Object.fromEntries(freshItems.map((item) => [item.id, item]));
-          setItems((current) => current.map((item) => {
+          const refreshItems = (current) => current.map((item) => {
             const fresh = freshById[item.id];
             return fresh ? { ...item, ...fresh, variants: fresh.variants || item.variants } : item;
-          }));
+          });
+          setItems(refreshItems);
+          setRetiredItems(refreshItems);
         })
         .catch(() => {});
     }, 1500);
     return () => clearInterval(timer);
-  }, [items]);
+  }, [items, retiredItems]);
 
   const premiumAllowed = !aiSetup || aiSetup.provider !== "gemini" || aiSetup.mode === "prod";
 
@@ -641,6 +676,14 @@ export function App() {
             />
           ) : view === "inspo" ? (
           <Inspo showImporter={showInspoImporter} onImporterClose={() => setShowInspoImporter(false)} />
+        ) : view === "travel" ? (
+          <Travel
+            items={items}
+            retiredItems={retiredItems}
+            archiveGeneration={browserState?.archiveGeneration ?? 0}
+            onOpenItem={openItem}
+            onReloadItems={reloadItems}
+          />
         ) : (
           <PageShell
             count={onlyMatches ? visibleItems.length : items.length}
