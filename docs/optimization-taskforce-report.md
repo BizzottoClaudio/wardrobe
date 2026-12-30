@@ -100,7 +100,7 @@ Nessuno ha provato l'app a mano su macOS: vale solo la CI, su Apple Silicon.
 | Test Rust, quindi la modifica all'avvio (`desktop-rust`) | **non eseguito** |
 | Test della radice e build web, quindi i lock condivisi (`build`) | **non eseguito** |
 
-I due lavori mancanti non sono falliti: dopo 15 minuti di coda GitHub li ha annullati per mancanza di runner macOS. Prima del merge vanno rilanciati, con l'account proprietario del repo:
+I due lavori mancanti non sono falliti: GitHub non aveva runner macOS liberi e li ha annullati dopo circa 15 minuti di coda, in tutti e tre i tentativi su questo commit (l'ultimo alle 17:15). Prima del merge vanno rilanciati, con l'account proprietario del repo:
 
 ```bash
 gh workflow run ci.yml --ref perf/taskforce
