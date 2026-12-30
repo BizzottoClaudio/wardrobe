@@ -308,7 +308,8 @@ export function createLocalBackupController({
     const current = status?.import;
     if (!current?.importId) return;
     if (IMPORT_ACTIVE_STAGES.includes(current.stage)) watchedImports.add(current.importId);
-    if (current.stage === "complete" && watchedImports.has(current.importId) && !notifiedImports.has(current.importId)) {
+    const changed = current.stage === "complete" || (current.stage === "failed" && current.error?.code === "photos_partial");
+    if (changed && watchedImports.has(current.importId) && !notifiedImports.has(current.importId)) {
       notifiedImports.add(current.importId);
       try { onArchiveChanged?.(); } catch { /* a listener never breaks polling */ }
     }

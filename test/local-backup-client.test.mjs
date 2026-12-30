@@ -253,6 +253,21 @@ test("import: upload with progress, preview, confirmation without keeping the pa
   controller.stop();
 });
 
+test("import: a photo import that stopped halfway reloads the archive too, any other failure does not", async () => {
+  for (const [code, expected] of [["photos_partial", 1], ["insufficient_space", 0]]) {
+    let failed = false;
+    const server = fakeServer({ [STATUS_ROUTE]: () => response(200, { ...STATUS, import: { stage: failed ? "failed" : "swapping", importId: "imp-3", transfer: null, preview: null, result: null, error: failed ? { code, message: "x", retryable: true } : null } }) });
+    let reloads = 0;
+    const { controller } = controllerFor(server, { onArchiveChanged: () => { reloads += 1; } });
+    await controller.start();
+    failed = true;
+    await controller.refresh();
+    await controller.refresh();
+    assert.equal(reloads, expected, code);
+    controller.stop();
+  }
+});
+
 test("import: refused upload and wrong passphrase are shown; cancel sends the import id", async () => {
   const server = fakeServer({
     [STATUS_ROUTE]: () => response(200, { ...STATUS, import: { stage: "ready", importId: "imp-2", transfer: null, preview: PREVIEW, result: null, error: null } }),

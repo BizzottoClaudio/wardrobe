@@ -11,7 +11,8 @@ import { copyFile, lstat, mkdir, readFile, readdir, rm } from "node:fs/promises"
 import path from "node:path";
 import { withArchiveMaintenance } from "./archive-coordinator.mjs";
 import { buildArchiveInventory, citedMedia, CONTROL_CATALOGS, hashArchiveFile, inspectArchiveCatalogs } from "./archive-store.mjs";
-import { catalogGeneration, inventoryFingerprint, renameWithHook, saveJson, syncTree } from "./archive-transaction.mjs";
+import { catalogGeneration, inventoryFingerprint, newBrowserState, renameWithHook, saveJson, syncTree } from "./archive-transaction.mjs";
+import { renameRetryingRaw } from "./fs-durability.mjs";
 import { toLocalBackupError } from "./local-backup-export.mjs";
 import { LocalBackupError } from "./local-backup-format.mjs";
 import { assertImportSpace } from "./local-backup-import.mjs";
@@ -20,6 +21,7 @@ import { importTimestamp } from "./local-backup-recovery.mjs";
 /** `expectedLocalFingerprint` of a caller that showed no preview (the command line). */
 export const NO_PREVIEW = Symbol("no preview to compare with");
 
+const ORIGINAL = /^originals\/([a-f0-9]{64})\.[a-z0-9]+$/;
 const REFERENCE = /^(model-reference(?:-face)?)\.[a-z]+$/i;
 
 async function lstatOrNull(file) {
@@ -41,6 +43,8 @@ export async function pendingImportJobs(dataDir) {
  * `cited` are the archive's files and the paths its records cite. A reference
  * photo needs no citation, unless the archive already has the same one with
  * another extension: it is a single slot, and the old file would still win.
+ * An original is named after its hash: one that does not match is damaged and
+ * never goes in (it counts as `unlinked`).
  */
 export function planPhotoMerge({ photos, local, cited }) {
   const localFiles = new Map(local.map((file) => [file.path, file]));
@@ -49,7 +53,8 @@ export function planPhotoMerge({ photos, local, cited }) {
   for (const photo of photos) {
     const current = localFiles.get(photo.path);
     const slot = REFERENCE.exec(photo.path)?.[1];
-    const linked = slot ? Boolean(current) || !slots.has(slot) : cited.has(photo.path);
+    const damaged = (ORIGINAL.exec(photo.path)?.[1] ?? photo.sha256) !== photo.sha256;
+    const linked = damaged ? false : slot ? Boolean(current) || !slots.has(slot) : cited.has(photo.path);
     if (current && current.size === photo.size && current.sha256 === photo.sha256) plan.same.push(photo);
     else if (!linked) plan.unlinked.push(photo);
     else plan[current ? "replace" : "add"].push(photo);
@@ -86,29 +91,33 @@ export async function readPhotoMerge({ dataDir, photos }) {
   return { plan, inventory, fingerprint: inventoryFingerprint(inventory), empty };
 }
 
-/** Raises `archiveGeneration` (and nothing else) in the control catalogs the archive has, so open tabs load the new photos. */
+/**
+ * Raises `archiveGeneration` (and nothing else) in the control catalogs, so
+ * open tabs load the new photos. The browser reads it from `browser-state.json`,
+ * absent until a preference is saved: then it is created, standing for 1.
+ */
 async function bumpGeneration(root) {
   const generations = await Promise.all(CONTROL_CATALOGS.map((name) => catalogGeneration(root, name)));
-  const archiveGeneration = Math.max(...generations) + 1;
+  const archiveGeneration = Math.max(1, ...generations) + 1;
   for (const name of CONTROL_CATALOGS) {
     const file = path.join(root, name);
-    if (!await lstatOrNull(file)) continue;
-    await saveJson(file, { ...JSON.parse(await readFile(file, "utf8")), archiveGeneration });
+    const present = Boolean(await lstatOrNull(file));
+    if (!present && name !== "browser-state.json") continue;
+    await saveJson(file, { ...(present ? JSON.parse(await readFile(file, "utf8")) : newBrowserState()), archiveGeneration });
   }
   return archiveGeneration;
 }
 
-/** Copies the photos about to be replaced to `.local-backup/replaced-photos-<ts>/<path>`; resolves the folder. */
-async function keepReplaced({ root, control, replace, inventory, now }) {
+/**
+ * Copies the photos about to be replaced to `.local-backup/replaced-photos-<ts>/<path>`;
+ * resolves the folder. The copy is made in `staging`, which every caller
+ * cleans up, and gets its name once complete.
+ */
+async function keepReplaced({ root, control, staging, replace, inventory, now }) {
   const base = path.join(control, `replaced-photos-${importTimestamp(now())}`);
-  let directory = base;
-  for (let attempt = 1; ; attempt += 1) {
-    try { await mkdir(directory, { mode: 0o700 }); break; }
-    catch (error) {
-      if (error.code !== "EEXIST" || attempt >= 100) throw error;
-      directory = `${base}-${attempt}`;
-    }
-  }
+  const directory = path.join(staging, "replaced");
+  await rm(directory, { recursive: true, force: true });
+  await mkdir(directory, { mode: 0o700 });
   try {
     const current = new Map(inventory.files.map((file) => [file.path, file]));
     for (const photo of replace) {
@@ -119,7 +128,10 @@ async function keepReplaced({ root, control, replace, inventory, now }) {
       if ((await hashArchiveFile(copy)).sha256 !== current.get(photo.path).sha256) throw new LocalBackupError("archive_changed");
     }
     await syncTree(directory);
-    return directory;
+    let kept = base;
+    for (let attempt = 1; await lstatOrNull(kept); attempt += 1) kept = `${base}-${attempt}`;
+    await renameRetryingRaw(directory, kept);
+    return kept;
   } catch (error) {
     await rm(directory, { recursive: true, force: true }).catch(() => {});
     throw error;
@@ -127,8 +139,8 @@ async function keepReplaced({ root, control, replace, inventory, now }) {
 }
 
 /**
- * Puts the verified photos of `incomingDir` (on the archive's volume) in
- * place, under maintenance. `expectedLocalFingerprint` is the one of the
+ * Puts the verified photos of `incomingDir` (in a staging folder of its own,
+ * on the archive's volume) in place, under maintenance. `expectedLocalFingerprint` is the one of the
  * preview the user confirmed (`readPhotoMerge`), or `NO_PREVIEW`; anything
  * else, a missing one included, refuses with `local_changed_after_preview`.
  *
@@ -165,7 +177,7 @@ export async function applyPhotoMerge({
 
       const archiveGeneration = await bumpGeneration(root);
       await mkdir(control, { recursive: true, mode: 0o700 });
-      const replacedDir = plan.replace.length ? await keepReplaced({ root, control, replace: plan.replace, inventory, now }) : null;
+      const replacedDir = plan.replace.length ? await keepReplaced({ root, control, staging: path.dirname(incomingDir), replace: plan.replace, inventory, now }) : null;
       const done = { added: 0, replaced: 0 };
       const bytes = work.reduce((total, photo) => total + photo.size, 0);
       let doneBytes = 0;

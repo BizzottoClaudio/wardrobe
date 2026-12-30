@@ -114,13 +114,16 @@ export async function catalogGeneration(root, name) {
   try { const n = JSON.parse(await readFile(path.join(root, name), "utf8")).archiveGeneration; return Number.isSafeInteger(n) ? n : 0; } catch { return 0; }
 }
 
+/** What a missing `browser-state.json` stands for (`defaultBrowserState` in browser-state-api.mjs). */
+export const newBrowserState = () => ({ version: 1, archiveGeneration: 1, revision: 0, migrationSealed: false, migratedFields: [], declutterKeptIds: [], dismissedNudges: [], modelTier: "standard", onboardingDismissed: false, wornToday: { day: "", ids: [] } });
+
 /**
  * Bumps the generation of the incoming archive above the previous local one
  * and the incoming catalogs, and seals the legacy browser migration. Returns the new generation.
  */
 export async function transformRestoredArchive(incoming, old, onDurability) {
   const metadata = await readCatalog(incoming, "archive-metadata.json", { schemaVersion: 1, archiveGeneration: 0, referenceSources: {} });
-  const state = await readCatalog(incoming, "browser-state.json", { version: 1, archiveGeneration: 1, revision: 0, migrationSealed: false, migratedFields: [], declutterKeptIds: [], dismissedNudges: [], modelTier: "standard", onboardingDismissed: false, wornToday: { day: "", ids: [] } });
+  const state = await readCatalog(incoming, "browser-state.json", newBrowserState());
   const archiveGeneration = Math.max(await catalogGeneration(old, "archive-metadata.json"), await catalogGeneration(old, "browser-state.json"), metadata.archiveGeneration || 0, state.archiveGeneration || 0) + 1;
   await saveJson(path.join(incoming, "archive-metadata.json"), { ...metadata, schemaVersion: 1, archiveGeneration }, onDurability);
   await saveJson(path.join(incoming, "browser-state.json"), { ...state, version: 1, archiveGeneration, revision: Math.max(state.revision || 0, 0), migrationSealed: true, migratedFields: [...BROWSER_MIGRATED_FIELDS] }, onDurability);

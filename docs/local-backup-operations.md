@@ -139,6 +139,7 @@ The same card, commands and panel import a **Solo foto originali** or **Solo fot
 - In the web the preview shows **Da aggiungere**, **Da sostituire**, **Già presenti** and **Non usate da nessun capo**, and the button says what it does (for example **Aggiungi 12 foto e sostituiscine 3**). On the command line stop the server first, as for any `import-data`; `--replace` is not needed. The JSON line has `"backup": null` and `"photos": { "added", "replaced", "same", "unlinked", "replacedCopies" }`.
 - It is refused, changing nothing, while garment imports are in review (`import_jobs_pending`), when the catalogs of this wardrobe cannot be read (import a whole export first) and when there is nothing to add or replace (`photos_nothing`), an empty data folder included.
 - Each photo is put in place by a single rename, so after an interruption every photo is either the old one or the new one. An error halfway reports how many were done (`photos_partial`): import the same file again to finish.
+- Two side effects of any import, this one included: a `WARDROBE_MODEL_REFERENCE` or `WARDROBE_FACE_REFERENCE` outside the data folder is no longer used (the reference photos in the data folder are), and a `bulk-import --prepare` manifest not applied yet must be prepared again.
 
 ## 5. After an import
 
@@ -191,7 +192,7 @@ Versions up to 0.4.0 could sync the archive with Google Drive or Cloudflare R2. 
 2. If a more recent copy exists only on Drive or R2, restore it on the computer: after the update Wardrobe cannot read it.
 3. If a cloud restore was interrupted, let it finish. The new version does not start over one (`legacy_cloud_restore_pending`): it changes nothing and asks you to complete it with the previous version.
 
-At the first start the new version deletes its old connection data, `<data>/.google-drive/` and `<data>/.cloudflare-r2/` (tokens and sync state, never photos); the desktop app also deletes the Drive and R2 secrets from the keychain and their settings from `config.json`. **After** updating:
+At the first start the new version deletes its old connection data, `<data>/.google-drive/` and `<data>/.cloudflare-r2/` (tokens and sync state, never photos); the desktop app also deletes the Drive and R2 secrets from the keychain and their settings from `config.json`, at the next start if those folders were still there. **After** updating:
 
 1. Remove the `GOOGLE_DRIVE_*` and `CLOUDFLARE_R2_*` lines from `.env`: Wardrobe ignores them but does not edit the file on its own.
 2. Delete `.google-drive` and `.cloudflare-r2` from old `<data>.before-import-*` folders, if any: they may hold a token.

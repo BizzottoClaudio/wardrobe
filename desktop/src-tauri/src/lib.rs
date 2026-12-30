@@ -1127,10 +1127,17 @@ pub fn run() {
             for warning in warnings {
                 log::warn!("{warning}");
             }
-            // What a version with cloud sync left in config.json.
+            // What a version with cloud sync left in config.json and in the
+            // keychain (below). Kept while its folders are in the data
+            // directory: a cloud restore cut short there may need them, in the
+            // version that started it. The server removes the folders.
+            let data_dir = config.effective_data_dir(&dirs);
+            let cloud_data_left = [".google-drive", ".cloudflare-r2"]
+                .iter()
+                .any(|name| data_dir.join(name).exists());
             let retired: Vec<&str> = config::RETIRED_STORE_KEYS
                 .into_iter()
-                .filter(|key| store.delete(key))
+                .filter(|key| !cloud_data_left && store.delete(key))
                 .collect();
             if !retired.is_empty() {
                 if let Err(error) = store.save() {
@@ -1189,8 +1196,10 @@ pub fn run() {
             );
             let (secret_store, secrets_persistent) = secret_store();
             // The secrets of the cloud sync an earlier version had.
-            for error in secrets::delete_retired(secret_store.as_ref()) {
-                log::warn!("cannot remove an old cloud secret: {error}");
+            if !cloud_data_left {
+                for error in secrets::delete_retired(secret_store.as_ref()) {
+                    log::warn!("cannot remove an old cloud secret: {error}");
+                }
             }
             app.manage(AppState {
                 sidecar: manager.clone(),

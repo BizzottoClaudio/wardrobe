@@ -6,6 +6,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promi
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { defaultBrowserState, readBrowserState } from "../scripts/browser-state-api.mjs";
 import { ensureArchiveRecovered } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory, validateArchive } from "../scripts/archive-store.mjs";
 import { cleanStaleImportStagings, importDataFolder, runImportDataCli } from "../scripts/data-import.mjs";
@@ -76,6 +77,9 @@ test("planPhotoMerge: identical, unlinked, missing and different photos, and one
   assert.deepEqual(names(plan.unlinked), ["uncited.png", "model-reference-face.jpg"]);
   assert.deepEqual(names(plan.add), ["new.png"]);
   assert.deepEqual(names(plan.replace), ["changed.png", "model-reference.png"]);
+  const good = "a".repeat(64);
+  const damaged = planPhotoMerge({ photos: [photo(`originals/${good}.jpg`, "b".repeat(64))], local: [photo(`originals/${good}.jpg`, good)], cited: new Set([`originals/${good}.jpg`]) });
+  assert.deepEqual([damaged.replace.length, damaged.unlinked.length], [0, 1], "a damaged original never replaces a good one");
   const missingReference = planPhotoMerge({ photos: [photo("model-reference.png", "1")], local: [], cited: new Set() });
   assert.equal(missingReference.add.length, 1);
 });
@@ -110,6 +114,15 @@ test("import-data with a photo-only file adds, replaces (keeping the previous co
   const settled = await catalogs(dataDir);
   await assert.rejects(importDataFolder({ from: zips.generated.zip, to: dataDir }), isCode("photos_nothing"));
   assert.deepEqual(await catalogs(dataDir), settled);
+});
+
+test("a wardrobe that never saved a preference still gets a new generation, or the browser would keep the old photos", async (t) => {
+  const { dataDir, zips } = await setup(t);
+  for (const name of CONTROL) await rm(path.join(dataDir, name), { force: true });
+  await write(dataDir, "imported/a.png", "edited here");
+  const result = await importDataFolder({ from: zips.generated.zip, to: dataDir });
+  assert.equal(result.photos.replaced, 1);
+  assert.deepEqual(await readBrowserState(dataDir), { ...defaultBrowserState(), archiveGeneration: 2 });
 });
 
 test("the two photo files repair an archive in either order", async (t) => {
