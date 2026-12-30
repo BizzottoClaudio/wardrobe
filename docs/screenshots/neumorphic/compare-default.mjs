@@ -90,8 +90,10 @@ function inject(css) {
 function snapshot() {
   const origin = location.origin;
   const table = [], index = new Map();
+  // React numbers the ids of useId in mount order: the number says nothing about the page.
+  const unnumbered = (value) => value.replace(/_r_[0-9a-z]+_/g, "_r_");
   const intern = (value) => {
-    const v = value.replaceAll(origin, "ORIGIN");
+    const v = unnumbered(value.replaceAll(origin, "ORIGIN"));
     let i = index.get(v);
     if (i === undefined) { i = table.length; table.push(v); index.set(v, i); }
     return i;
@@ -114,8 +116,7 @@ function snapshot() {
     }
     const r = el.getBoundingClientRect();
     const cls = classes(el), parent = el.parentElement;
-    // React numbers the ids of useId in mount order: the number says nothing about the page.
-    const id = el.id.replace(/_r_[0-9a-z]+_/, "_r_");
+    const id = unnumbered(el.id);
     const self = `${tag}${id ? `#${id}` : ""}${cls.length ? "." + cls.slice(0, 4).join(".") : ""}`;
     const slot = el.getAttribute("data-slot");
     els.push({
