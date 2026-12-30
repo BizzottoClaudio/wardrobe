@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { apiPlugins } from "./scripts/api-plugins.mjs";
 import { precompress } from "./vite-precompress.mjs";
+import { phosphorWeights } from "./vite-phosphor-weights.mjs";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -50,6 +51,6 @@ export default defineConfig(({ mode }) => {
     // The plugin list and its order live in scripts/api-plugins.mjs, shared
     // with the standalone server (scripts/server.mjs). Tailwind only builds
     // the CSS (dev server and vite build): it goes last, outside that list.
-    plugins: [...apiPlugins({ env, react: react() }), tailwindcss(), precompress()],
+    plugins: [...apiPlugins({ env, react: react() }), tailwindcss(), phosphorWeights(), precompress()],
   };
 });
