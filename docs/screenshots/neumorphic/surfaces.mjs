@@ -4,7 +4,7 @@
 // `run` only opens things: it never confirms, saves or generates (non-GET /api/
 // requests are refused by the page's route table anyway, see cdp.mjs).
 // `area` follows the plan's steps (wardrobe, item, overview, outfits, cheat,
-// picker, inspo, settings, backup, import, mirror, color, declutter, onboarding,
+// picker, inspo, travel, settings, backup, import, mirror, color, declutter, onboarding,
 // shell) so `--area` can pick what a step owns.
 
 // ---------------------------------------------------------------------------
@@ -97,6 +97,12 @@ async function openOutfit(page, ctx, name) {
   await page.wait(ctx.settle(1800));
 }
 
+async function openSuitcase(page, ctx, name) {
+  await open(page, ctx, "Travel");
+  await page.click(page.css("[data-slot=suitcase-list] button", name));
+  await page.wait(ctx.settle(1000));
+}
+
 async function onboarding(page, ctx, steps = []) {
   await ONBOARDING(page);
   await open(page, ctx);
@@ -177,6 +183,20 @@ export const SURFACES = [
   s("inspo-sources", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.button(/^Sources/)); await p.wait(c.settle(1200)); }),   // pins: full-bleed photos
   s("inspo-pin-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.button(/^Sources/)); await p.wait(c.settle(1200)); await p.click(".gallery-item:has(.gallery-item__art--photo)"); await p.wait(c.settle(1600)); }),
   s("inspo-wishlist-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".gallery-item", "Cream trench coat")); await p.wait(c.settle(1600)); }),
+  // Travel
+  s("travel", "travel", (p, c) => open(p, c, "Travel")),
+  s("travel-empty", "travel", (p, c) => open(p, c, "Travel", { server: "empty" }), { server: "empty" }),
+  s("travel-new", "travel", async (p, c) => { await open(p, c, "Travel"); await p.click(p.button("New suitcase")); await p.wait(c.settle(1000)); }),
+  s("travel-suitcase", "travel", (p, c) => openSuitcase(p, c, "Lisbon in spring")),
+  s("travel-suitcase-packed", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Packed")); await p.wait(c.settle(800)); }),
+  s("travel-suitcase-empty", "travel", (p, c) => openSuitcase(p, c, "Mountain weekend")),
+  s("travel-suitcase-actions", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Suitcase actions")); await p.wait(c.settle(800)); }),
+  s("travel-suitcase-confirm-delete", "travel", async (p, c) => {
+    await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Suitcase actions")); await p.wait(c.settle(800));
+    await p.click(p.button("Delete suitcase")); await p.wait(c.settle(1000));
+  }),
+  s("travel-suitcase-picker", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Edit pieces")); await p.wait(c.settle(1800)); }),
+  s("travel-suitcase-piece", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Open Cream knit sweater")); await p.wait(c.settle(1800)); }),
   // Settings
   s("settings-ai", "settings", (p, c) => settings(p, c)),
   s("settings-appearance", "settings", (p, c) => settings(p, c, "Appearance")),

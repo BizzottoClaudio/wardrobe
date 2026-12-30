@@ -7,10 +7,12 @@ Strumenti per vedere e confrontare l'app durante il piano [neumorphic-restyle-pl
 | [vite.skin.config.mjs](vite.skin.config.mjs) | Avvolge `vite.config.mjs` della copia servita con una `cacheDir` propria (per porta), `--host 127.0.0.1`, e `preserveSymlinks` per una `node_modules` collegata. Rifiuta la cartella `data/` vera |
 | [serve.mjs](serve.mjs) | Avvia Vite con la configurazione qui sopra, togliendo dall'ambiente chiavi AI e `WARDROBE_*` |
 | [seed.mjs](seed.mjs) | Archivio demo sintetico (sagome SVG, nessuna foto vera, nessuna AI). `--empty` archivio vuoto, `--many N` capi in più |
-| [surfaces.mjs](surfaces.mjs) | Elenco delle superfici (nome, area, server, risposte finte) e risposte finte per le API |
+| [surfaces.mjs](surfaces.mjs) | Elenco delle superfici (nome, area, server, risposte finte), Travel compreso, e risposte finte per le API |
 | [capture.mjs](capture.mjs) | Schermate: skin, modalità di accessibilità, filtro per area o superficie, 4 contesti in parallelo |
-| [compare-default.mjs](compare-default.mjs) | Stile calcolato di ogni elemento tra due server (A e B), senza attributo di skin e con animazioni ferme |
+| [compare-default.mjs](compare-default.mjs) | Stile calcolato di ogni elemento tra due server (A e B), in una delle due skin e con animazioni ferme |
 | [cdp.mjs](cdp.mjs) | Il driver: avvio di Chrome con profilo temporaneo, contesti isolati, click, tastiera, emulazione di telefono e media, intercettazione delle richieste, schermate. Il profilo `wardrobe-cdp-*` nella cartella temporanea si cancella alla chiusura, anche dopo un errore, SIGINT o un Chrome morto (non dopo un'uccisione forzata del processo Node); un caricamento che scade è un errore della sola superficie |
+| [measure-client.mjs](measure-client.mjs) | Tempi del client (primo disegno, app pronta, task lunghi, script, memoria, byte, richieste ripetute) di un server o di due a coppie alternate |
+| [image-fit.mjs](image-fit.mjs) | Pixel dell'immagine servita contro pixel mostrati, per ogni immagine di ogni superficie |
 | [baseline/](baseline/) | Schermate di partenza dell'aspetto attuale, desktop e telefono |
 
 ## Avvio rapido
@@ -132,6 +134,40 @@ git worktree remove --force $T/wardrobe-base
 ```
 
 Con tre porte libere si tengono anche i due server vuoti e si passano `--a-empty`/`--b-empty`.
+
+### Confronto di due build di produzione
+
+È il controllo da fare prima di integrare una modifica al client: **le due skin**, desktop e telefono, tutte le superfici, build contro build. A è il commit di partenza, B il ramo. Servono quattro porte e quattro archivi, perché ogni server vuole il suo.
+
+```bash
+B=docs/screenshots/neumorphic
+npx vite build --outDir $T/dist-b --emptyOutDir          # B; per A lo stesso comando nel worktree del commit di partenza
+for d in demoA demoB; do node $B/seed.mjs $T/$d; done
+for d in emptyA emptyB; do node $B/seed.mjs $T/$d --empty; done
+
+# --root sceglie anche il codice del server: senza, è quello di questo worktree
+node $B/serve.mjs --port 5510 --data $T/demoA  --cache $T/c5510 --dist $T/dist-a --root <worktree di A>
+node $B/serve.mjs --port 5511 --data $T/emptyA --cache $T/c5511 --dist $T/dist-a --root <worktree di A>
+node $B/serve.mjs --port 5513 --data $T/demoB  --cache $T/c5513 --dist $T/dist-b
+node $B/serve.mjs --port 5514 --data $T/emptyB --cache $T/c5514 --dist $T/dist-b
+
+S="--a http://127.0.0.1:5510/ --b http://127.0.0.1:5513/ --a-empty http://127.0.0.1:5511/ --b-empty http://127.0.0.1:5514/ --parallel 6"
+node $B/compare-default.mjs $S --skin neumorphic --out $T/cmp-neumorphic &
+node $B/compare-default.mjs $S --skin default    --out $T/cmp-default &
+wait
+```
+
+`--skin` scrive la skin chiesta e fa fallire la superficie se la pagina ne indossa un'altra; senza, confronta la classica. Le due esecuzioni insieme durano circa 4 minuti e danno 115 coppie ciascuna. Prova del 2026-12-30: base contro base 115 su 115 identiche in entrambe le skin; con `--inject-b` una spaziatura di 0,3 px viene trovata in entrambe.
+
+Il banco tiene in memoria le immagini dell'archivio dopo la prima richiesta e spegne la cache HTTP di Chrome: misura l'aspetto, non i tempi. Per i tempi:
+
+```bash
+node $B/seed.mjs $T/manyA --many 300     # e manyB; --heavy usa foto grandi e con grana, come quelle vere
+node $B/measure-client.mjs --url http://127.0.0.1:5516/ --against http://127.0.0.1:5512/ --runs 5 --cold --device phone
+node $B/image-fit.mjs --url http://127.0.0.1:5516/ --out $T/fit.tsv --dpr 1 --device desktop
+```
+
+`measure-client.mjs` alterna i due server e stampa la mediana delle coppie: a macchina occupata le differenze piccole sono rumore. `ready` è il momento in cui la galleria ha i capi e la pagina risponde.
 
 ### Prova di accettazione (N02, 2026-12-29)
 

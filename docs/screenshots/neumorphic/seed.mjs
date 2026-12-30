@@ -2,6 +2,7 @@
 // no AI: every image is drawn here from SVG with the repo's `sharp`.
 //
 //   node docs/screenshots/neumorphic/seed.mjs <emptyDataDir> [--many N]
+//   node docs/screenshots/neumorphic/seed.mjs <emptyDataDir> --heavy [--many N]   (cutouts as big as real ones)
 //   node docs/screenshots/neumorphic/seed.mjs <emptyDataDir> --empty   (empty archive, onboarding dismissed)
 //
 // Contents (names are used by surfaces.mjs, keep them in sync):
@@ -11,9 +12,12 @@
 //   Declutter has pieces set aside;
 // - outfits: flat-lay worn today, with photo, generating, failed, out of date;
 // - 14 days of wear history and old never-worn pieces: Declutter is unlocked;
+// - two suitcases in Travel, one half packed (with a sold piece) and one empty;
 // - inspo pins (full-bleed photos), wishlist pieces, one saved cheat sheet
 //   with an AI version.
 // --many N adds N more pieces (shapes and colours cycled) for performance runs.
+// --heavy draws every image at the size a real import has (1254 px cutouts,
+// 1024x1536 photos) with a fabric grain, so that a PNG weighs 1-2 MB like them.
 import { createRequire } from "node:module";
 import { mkdir, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -53,17 +57,22 @@ const shapes = {
   accessories_up: (c) => `<rect x="130" y="200" width="252" height="200" rx="30" fill="${c}"/><path d="M190 200 Q256 80 322 200" stroke="${c}" stroke-width="18" fill="none"/>`,
 };
 // A light outline so white garments stay visible on white, like a real cutout's edge shading.
-const garmentSvg = (shape, color, size = 512) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512"><g stroke="#00000014" stroke-width="2">${shapes[shape](color)}</g></svg>`;
+const heavy = args.includes("--heavy");
+const GRAIN = `<filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .5 0 0 0 0" result="a"/><feComposite in="a" in2="SourceAlpha" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter>`;
+const garmentSvg = (shape, color, size = 512) => {
+  const side = heavy ? 1254 : size;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 512 512">${heavy ? GRAIN : ""}<g stroke="#00000014" stroke-width="2"${heavy ? ' filter="url(#grain)"' : ""}>${shapes[shape](color)}</g></svg>`;
+};
 // A stylised, faceless figure on a studio backdrop: a stand-in for a modeled photo.
-const photoSvg = ({ bg = ["#d9cbb5", "#efe6d8"], top = "#f5f2ea", bottom = "#2a2a2a", accent = "#7a5236", w = 768, h = 1024 }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 768 1024">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient>
+const photoSvg = ({ bg = ["#d9cbb5", "#efe6d8"], top = "#f5f2ea", bottom = "#2a2a2a", accent = "#7a5236", w = heavy ? 1024 : 768, h = heavy ? 1536 : 1024 }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 768 1024">
+  ${heavy ? GRAIN : ""}<g${heavy ? ' filter="url(#grain)"' : ""}><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient>
   <radialGradient id="l" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
   <rect width="768" height="1024" fill="url(#g)"/><rect width="768" height="1024" fill="url(#l)"/>
   <ellipse cx="384" cy="975" rx="170" ry="22" fill="#0002"/>
   <circle cx="384" cy="170" r="62" fill="#c9a88a"/><rect x="362" y="222" width="44" height="40" fill="#c9a88a"/>
   <path d="M270 262 L498 262 L540 520 L500 530 L476 400 L476 560 L292 560 L292 400 L268 530 L228 520 Z" fill="${top}" stroke="#0000001a" stroke-width="2"/>
   <path d="M292 556 L476 556 L470 940 L404 940 L384 640 L364 940 L298 940 Z" fill="${bottom}"/>
-  <path d="M290 936 L366 936 L370 966 L276 966 Z M402 936 L478 936 L492 966 L398 966 Z" fill="${accent}"/>
+  <path d="M290 936 L366 936 L370 966 L276 966 Z M402 936 L478 936 L492 966 L398 966 Z" fill="${accent}"/></g>
 </svg>`;
 const sheetSvg = (tiles, { ai = false } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600"><rect width="1200" height="1600" fill="${ai ? "#f6efe4" : "#ffffff"}"/>
   <text x="80" y="140" font-family="Georgia, serif" font-size="72" fill="#2b2420">Capsule week</text>
@@ -212,6 +221,13 @@ const cheatSheets = [{
   aiImage: "cheat-sheets-assets/sheet-capsule-ai.png", aiThumbnailImage: "cheat-sheets-assets/sheet-capsule-ai-thumb.png", beautifyStatus: "ready", beautifyTier: "standard",
 }];
 
+// --- suitcases -------------------------------------------------------------------
+const packing = [["Cream knit sweater", true], ["White poplin shirt", true], ["Dark denim jeans", true], ["Navy oxford shirt", false], ["Black wool coat", false], ["White leather sneakers", false], ["Black tote bag", false]];
+const suitcases = [
+  { id: uuid(), title: "Lisbon in spring", createdAt: iso(2), updatedAt: iso(1), pieces: packing.map(([name, packed]) => ({ itemId: piece(name).id, packed })) },
+  { id: uuid(), title: "Mountain weekend", createdAt: iso(3), updatedAt: iso(3), pieces: [] },
+];
+
 // --- catalogs -------------------------------------------------------------------
 const write = (name, value) => writeFile(path.join(dir, name), JSON.stringify(value, null, 2) + "\n");
 await write("archive-metadata.json", { schemaVersion: 1, archiveGeneration: 1, referenceSources: {} });
@@ -225,5 +241,6 @@ await write("outfits.json", outfits);
 await write("inspo.json", inspo);
 await write("wishlist.json", wishlist);
 await write("cheat-sheets.json", cheatSheets);
+await write("suitcases.json", suitcases);
 await write("preferences.json", { version: 1, signals });
-console.log(`seeded ${dir}: ${library.length} pieces (${library.filter((x) => x.status).length} sold), ${outfits.length} outfits, ${inspo.length} pins, ${wishlist.length} wishlist, ${cheatSheets.length} cheat sheet`);
+console.log(`seeded ${dir}: ${library.length} pieces (${library.filter((x) => x.status).length} sold), ${outfits.length} outfits, ${inspo.length} pins, ${wishlist.length} wishlist, ${cheatSheets.length} cheat sheet, ${suitcases.length} suitcases`);
