@@ -619,6 +619,12 @@ export async function removeChromaBackground(bytes, key, options = {}) {
   return result.bytes;
 }
 
+export const BACKGROUND_REMOVAL_MODEL = "onnx-community/BiRefNet-ONNX";
+// Without its memory arena onnxruntime gives the working memory back after each
+// image; with it (the default) the server keeps about 8 GB for as long as it
+// runs. The pixels are the same (scripts/background-removal-bench.mjs).
+export const BACKGROUND_REMOVAL_OPTIONS = Object.freeze({ dtype: "fp16", session_options: Object.freeze({ enableCpuMemArena: false }) });
+
 let backgroundRemovalPipelinePromise = null;
 
 /**
@@ -638,7 +644,7 @@ function loadBackgroundRemovalPipeline(cacheDir) {
     backgroundRemovalPipelinePromise = import("@huggingface/transformers")
       .then((transformers) => {
         configureTransformersCache(transformers, cacheDir);
-        return transformers.pipeline("background-removal", "onnx-community/BiRefNet-ONNX", { dtype: "fp16" });
+        return transformers.pipeline("background-removal", BACKGROUND_REMOVAL_MODEL, { ...BACKGROUND_REMOVAL_OPTIONS, session_options: { ...BACKGROUND_REMOVAL_OPTIONS.session_options } });
       });
   }
   return backgroundRemovalPipelinePromise;
