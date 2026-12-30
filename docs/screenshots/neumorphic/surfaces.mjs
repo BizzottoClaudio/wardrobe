@@ -133,7 +133,7 @@ export const SURFACES = [
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards
   s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click(".top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
-  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css('.top-actions .top-action--secondary', "Autumn")); await p.locate(".modeled-hero-photo"); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
+  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css('.top-actions .top-action--secondary', "Autumn")); await p.locate(p.css(".modeled-hero-photo")); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
   s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('.top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
   // Global actions
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
