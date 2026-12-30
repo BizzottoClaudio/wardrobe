@@ -14,7 +14,7 @@ const render = () => createRoot(document.getElementById("root")).render(
   </React.StrictMode>,
 );
 const view = preloadStoredView();
-if (view) view.then(render, render);
+if (view) view.then(render);
 else render();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
