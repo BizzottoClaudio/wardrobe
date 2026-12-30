@@ -813,3 +813,44 @@ fn keys_and_provider_from_the_environment_do_not_reach_the_server() {
         "no provider is configured: {providers}"
     );
 }
+
+/// The time `start()` adds around the server's own: from the call to the
+/// spawn, and from the READY line to the return. For comparisons, not a check:
+/// `cargo test --test sidecar_lifecycle start_overhead -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn start_overhead() {
+    if !prerequisites() {
+        return;
+    }
+    let mut times: Vec<(u128, u128)> = (0..10)
+        .map(|_| {
+            let fx = fixture();
+            let (manager, _) = manager(&fx, &app_version(), Timing::default());
+            let spec = spec(&fx, &dev_layout(), free_port());
+            let started = Instant::now();
+            let watcher = {
+                let manager = manager.clone();
+                std::thread::spawn(move || {
+                    let seen = |text: &str| {
+                        while !manager.logs().lines(None).iter().any(|l| l.text.starts_with(text)) {
+                            std::thread::sleep(Duration::from_millis(1));
+                        }
+                        Instant::now()
+                    };
+                    (seen("server process started"), seen("READY"))
+                })
+            };
+            assert!(manager.start(&spec).is_running());
+            let returned = Instant::now();
+            let (spawned, ready) = watcher.join().unwrap();
+            manager.stop();
+            (
+                (spawned - started).as_millis(),
+                returned.saturating_duration_since(ready).as_millis(),
+            )
+        })
+        .collect();
+    times.sort_unstable_by_key(|(before, after)| before + after);
+    println!("(ms to spawn, ms after READY): {times:?}");
+}

@@ -1442,15 +1442,19 @@ pub enum PortStatus {
 
 /// Tries to bind the loopback port and releases it at once. A listener on
 /// `127.0.0.1` or `[::1]` (where `localhost` may resolve) counts as in use.
+/// Both are tried at the same time: Windows retries a refused loopback
+/// connection for two seconds, so a free port always costs the full timeout.
 pub fn port_status(port: u16) -> PortStatus {
-    let timeout = Duration::from_millis(300);
-    for addr in [
-        SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
-        SocketAddr::from((Ipv6Addr::LOCALHOST, port)),
-    ] {
-        if TcpStream::connect_timeout(&addr, timeout).is_ok() {
-            return PortStatus::InUse;
-        }
+    let listens = |addr: SocketAddr| {
+        TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok()
+    };
+    let in_use = thread::scope(|scope| {
+        let v6 = scope.spawn(|| listens(SocketAddr::from((Ipv6Addr::LOCALHOST, port))));
+        let v4 = listens(SocketAddr::from((Ipv4Addr::LOCALHOST, port)));
+        v4 || v6.join().unwrap_or(false)
+    });
+    if in_use {
+        return PortStatus::InUse;
     }
     match TcpListener::bind((Ipv4Addr::LOCALHOST, port)) {
         Ok(listener) => {
@@ -2067,29 +2071,36 @@ impl SidecarManager {
         let (ready_tx, ready_rx) = mpsc::channel::<()>();
         let mut readers = Vec::new();
         if let Some(stdout) = child.stdout.take() {
-            readers.push(self.spawn_reader("out", stdout, Some(ready_tx)));
+            readers.push(self.spawn_reader("out", stdout, Some(ready_tx.clone())));
         }
         if let Some(stderr) = child.stderr.take() {
             readers.push(self.spawn_reader("err", stderr, None));
         }
         *lock(&self.inner.child) = Some(OwnedChild { child, readers });
 
+        // The health check is the fallback for a READY line that never comes.
+        // It has its own thread: on Windows a connection to a port nobody
+        // listens on yet blocks for the whole timeout, and READY must not wait
+        // for it. Dropping `probe_stop` (on every way out) ends the thread.
+        let (probe_stop, probe_stopped) = mpsc::channel::<()>();
+        thread::spawn(move || {
+            while let Err(mpsc::RecvTimeoutError::Timeout) =
+                probe_stopped.recv_timeout(timing.poll)
+            {
+                if probe_health(port, Duration::from_millis(500)).is_some() {
+                    let _ = ready_tx.send(());
+                    return;
+                }
+            }
+        });
+
         let deadline = Instant::now() + timing.ready_timeout;
-        let mut ready = false;
         loop {
             if self.current_generation() != generation {
                 // stop() was called; it owns the child from here.
                 return self.state();
             }
-            match ready_rx.recv_timeout(timing.poll) {
-                Ok(()) => ready = true,
-                Err(mpsc::RecvTimeoutError::Timeout)
-                | Err(mpsc::RecvTimeoutError::Disconnected) => {}
-            }
-            if !ready && probe_health(port, Duration::from_millis(500)).is_some() {
-                ready = true;
-            }
-            if ready {
+            if ready_rx.recv_timeout(timing.poll).is_ok() {
                 break;
             }
             if let Some(status) = self.reap_if_exited() {
@@ -2112,6 +2123,8 @@ impl SidecarManager {
                 );
             }
         }
+
+        drop(probe_stop);
 
         let health = (0..8).find_map(|attempt| {
             if attempt > 0 {
