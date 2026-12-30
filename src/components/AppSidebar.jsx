@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { VIEWS } from "./BottomNav.jsx";
 import { aiModeBadge } from "./AiModeBadge.jsx";
-import { SETTINGS_TABS } from "../settings-modal.jsx";
+import { SETTINGS_TABS } from "../settings-tabs.js";
 import { OVERVIEW_SECTIONS } from "../overview-sections.js";
 
 /** Appearance is chosen in the Settings window only (`sidebar: false`). */
