@@ -4,7 +4,7 @@
  */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { readdir, rm, stat } from "node:fs/promises";
+import { readFile, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,8 +22,29 @@ export const DOWNLOAD_CACHE_DIR = path.join(DESKTOP_DIR, ".cache");
  * installs per target into resources/server/node_modules. `@img/*` are the
  * sharp platform packages, which npm pulls in as sharp's optional dependencies.
  */
-export const NATIVE_PACKAGES = Object.freeze(["sharp", "onnxruntime-node", "@huggingface/transformers", "ipx"]);
-export const ESBUILD_EXTERNALS = Object.freeze(["sharp", "@img/*", "onnxruntime-node", "@huggingface/transformers", "ipx"]);
+export const NATIVE_PACKAGES = Object.freeze(["sharp", "onnxruntime-node", "@huggingface/transformers"]);
+export const ESBUILD_EXTERNALS = Object.freeze(["sharp", "@img/*", "onnxruntime-node", "@huggingface/transformers"]);
+
+/**
+ * Dependencies the native packages declare but never load here: the browser
+ * runtime of transformers and the two libraries its build already contains,
+ * and what onnxruntime-node's install script downloads GPU binaries with.
+ */
+const UNUSED_DEPENDENCIES = Object.freeze({
+  "@huggingface/transformers": ["onnxruntime-web", "@huggingface/jinja", "@huggingface/tokenizers"],
+  "onnxruntime-node": ["adm-zip", "global-agent"],
+});
+
+/** Parts of the native packages for browsers, for building or for installing. */
+const UNUSED_PATHS = Object.freeze({
+  sharp: ["src", "install"],
+  "onnxruntime-node": ["script"],
+  "@huggingface/transformers": ["src", "types"],
+});
+/** The one file of transformers' dist/ that Node imports. */
+const TRANSFORMERS_ENTRY = "transformers.node.mjs";
+/** Type declarations, TypeScript sources, source maps and readmes. Licenses stay. */
+const UNUSED_FILE = /(?:\.[cm]?ts|\.map|^readme\.md)$/i;
 
 /** The two supported Rust target triples and what they mean for npm and nodejs.org. */
 export const TARGETS = Object.freeze({
@@ -135,12 +156,40 @@ export function nodeArchive(version, triple) {
  */
 const GPU_RUNTIME_FILES = Object.freeze(["DirectML.dll", "dxcompiler.dll", "dxil.dll"]);
 
+/** The package folders under `nodeModules` that NATIVE_PACKAGES can load, nested ones included. */
+async function runtimePackages(nodeModules) {
+  const found = new Set();
+  const visit = async (name, from) => {
+    // Node's lookup: the nearest node_modules on the way up.
+    for (let dir = from; ; dir = path.dirname(dir)) {
+      const folder = path.join(dir, "node_modules", name);
+      if (path.basename(dir) !== "node_modules" && await exists(path.join(folder, "package.json"))) {
+        if (found.has(folder)) return;
+        found.add(folder);
+        const { dependencies, optionalDependencies } = JSON.parse(await readFile(path.join(folder, "package.json"), "utf8"));
+        for (const dependency of Object.keys({ ...dependencies, ...optionalDependencies })) {
+          if (!UNUSED_DEPENDENCIES[name]?.includes(dependency)) await visit(dependency, folder);
+        }
+        return;
+      }
+      // Not installed: an optional dependency for another platform.
+      if (dir === path.dirname(nodeModules)) return;
+    }
+  };
+  for (const name of NATIVE_PACKAGES) {
+    if (!await exists(path.join(nodeModules, name, "package.json"))) throw new Error(`${name} is not installed in ${nodeModules}`);
+    await visit(name, path.dirname(nodeModules));
+  }
+  return found;
+}
+
 /**
- * Removes the onnxruntime-node binaries of every other platform and CPU, the
- * GPU runtime of the target's own (GPU_RUNTIME_FILES), and onnxruntime-web,
- * which `@huggingface/transformers` only loads in browsers (its Node build
- * imports onnxruntime-node and onnxruntime-common only).
- * Returns the removed paths, relative to nodeModules.
+ * Leaves in `nodeModules` only what the packaged server can load: the native
+ * packages and their real dependencies, without the onnxruntime-node binaries
+ * of every other platform and CPU, the GPU runtime of the target's own
+ * (GPU_RUNTIME_FILES), and the files listed above. The smoke test then uses
+ * each package, so a file removed by mistake fails the build.
+ * Returns the removed binaries and packages, relative to nodeModules.
  */
 export async function pruneNativeModules(nodeModules, triple) {
   const { os, cpu } = targetInfo(triple);
@@ -160,8 +209,19 @@ export async function pruneNativeModules(nodeModules, triple) {
       }
     }
   }
-  if (await exists(path.join(nodeModules, "onnxruntime-web"))) await remove("onnxruntime-web");
-  if (await exists(path.join(nodeModules, ".bin"))) await remove(".bin");
+  const keep = await runtimePackages(nodeModules);
+  for (const name of await listDirs(nodeModules)) {
+    const names = name.startsWith("@") ? (await listDirs(path.join(nodeModules, name))).map((child) => path.join(name, child)) : [name];
+    for (const item of names) if (!keep.has(path.join(nodeModules, item))) await remove(item);
+  }
+  for (const [name, paths] of Object.entries(UNUSED_PATHS)) {
+    for (const item of paths) await rm(path.join(nodeModules, name, item), { recursive: true, force: true });
+  }
+  const dist = path.join(nodeModules, "@huggingface", "transformers", "dist");
+  for (const file of await readdir(nodeModules, { withFileTypes: true, recursive: true })) {
+    if (!file.isFile()) continue;
+    if (UNUSED_FILE.test(file.name) || (file.parentPath === dist && file.name !== TRANSFORMERS_ENTRY)) await rm(path.join(file.parentPath, file.name));
+  }
   return removed;
 }
 

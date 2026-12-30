@@ -33,7 +33,10 @@ export async function prepare({ target, skipWebBuild = false } = {}) {
   if (!await exists(path.join(dist, "index.html"))) throw new Error(`${dist}/index.html is missing. Run npm run build at the repo root.`);
   await rm(WEB_RESOURCES_DIR, { recursive: true, force: true });
   await mkdir(RESOURCES_DIR, { recursive: true });
-  await cp(dist, WEB_RESOURCES_DIR, { recursive: true });
+  // Of the precompressed copies (vite-precompress.mjs) only Brotli ships: the
+  // app's server is reached from a phone over Tailscale's HTTPS, where every
+  // browser accepts it. gzip is for plain HTTP, which the app does not serve.
+  await cp(dist, WEB_RESOURCES_DIR, { recursive: true, filter: (source) => !source.endsWith(".gz") });
   log(`web app → ${WEB_RESOURCES_DIR}`);
 
   // Placeholders a debug cargo build may have left (src-tauri/build.rs).

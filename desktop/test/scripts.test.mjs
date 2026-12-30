@@ -79,7 +79,8 @@ test("the server package.json pins the root lockfile versions", () => {
 });
 
 test("pruning keeps only the target's onnxruntime binaries, without the GPU runtime", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "wardrobe-prune-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "wardrobe-prune-"));
+  const dir = path.join(root, "node_modules");
   try {
     const napi = path.join(dir, "onnxruntime-node", "bin", "napi-v6");
     for (const folder of ["darwin/arm64", "linux/x64", "linux/arm64", "win32/x64", "win32/arm64"]) {
@@ -90,7 +91,26 @@ test("pruning keeps only the target's onnxruntime binaries, without the GPU runt
     for (const file of [...gpu, "onnxruntime.dll"]) await writeFile(path.join(napi, "win32", "x64", file), "x");
     await mkdir(path.join(dir, "onnxruntime-web", "dist"), { recursive: true });
     await mkdir(path.join(dir, ".bin"), { recursive: true });
-    await mkdir(path.join(dir, "sharp"), { recursive: true });
+    const pack = async (name, manifest, files = []) => {
+      const folder = path.join(dir, ...name.split("/"));
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, "package.json"), JSON.stringify(manifest));
+      for (const file of files) {
+        await mkdir(path.dirname(path.join(folder, file)), { recursive: true });
+        await writeFile(path.join(folder, file), "x");
+      }
+    };
+    await pack("sharp", { dependencies: { semver: "7" }, optionalDependencies: { "@img/sharp-win32-x64": "1", "@img/sharp-linux-x64": "1" } }, ["lib/index.js", "lib/index.d.ts", "src/common.cc", "LICENSE"]);
+    await pack("semver", { dependencies: {} }, ["index.js", "README.md"]);
+    await pack("@img/sharp-win32-x64", {}, ["lib/sharp.node", "LICENSE.md"]);
+    await pack("onnxruntime-node", { dependencies: { "onnxruntime-common": "1", "adm-zip": "1" } }, ["dist/index.js", "dist/index.js.map", "script/install.js"]);
+    await pack("onnxruntime-common", {}, ["dist/index.js"]);
+    await pack("adm-zip", {});
+    await pack("@huggingface/transformers", { dependencies: { "onnxruntime-web": "1", "@huggingface/jinja": "1", sharp: "1", nested: "1" } }, ["dist/transformers.node.mjs", "dist/transformers.web.js", "types/a.d.ts", "LICENSE"]);
+    await pack("@huggingface/jinja", {});
+    await pack("@huggingface/transformers/node_modules/nested", { dependencies: { deep: "1" } }, ["index.js"]);
+    await pack("deep", {}, ["index.js"]);
+    await pack("unrelated", {});
     const removed = await pruneNativeModules(dir, "x86_64-pc-windows-msvc");
     assert.deepEqual(await readdir(napi), ["win32"]);
     assert.deepEqual(await readdir(path.join(napi, "win32")), ["x64"]);
@@ -98,13 +118,33 @@ test("pruning keeps only the target's onnxruntime binaries, without the GPU runt
     for (const file of gpu) assert.ok(removed.includes(`onnxruntime-node/bin/napi-v6/win32/x64/${file}`), file);
     assert.ok(removed.includes("onnxruntime-web"));
     assert.ok(removed.includes("onnxruntime-node/bin/napi-v6/linux"));
-    assert.deepEqual((await readdir(dir)).sort(), ["onnxruntime-node", "sharp"]);
+    assert.deepEqual((await readdir(dir)).sort(), ["@huggingface", "@img", "deep", "onnxruntime-common", "onnxruntime-node", "semver", "sharp"]);
+    assert.deepEqual(await readdir(path.join(dir, "@huggingface")), ["transformers"]);
+    const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile() && entry.name !== "package.json");
+    assert.deepEqual(files.map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")).sort(), [
+      "@huggingface/transformers/LICENSE",
+      "@huggingface/transformers/dist/transformers.node.mjs",
+      "@huggingface/transformers/node_modules/nested/index.js",
+      "@img/sharp-win32-x64/LICENSE.md",
+      "@img/sharp-win32-x64/lib/sharp.node",
+      "deep/index.js",
+      "onnxruntime-common/dist/index.js",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node",
+      "onnxruntime-node/dist/index.js",
+      "semver/index.js",
+      "sharp/LICENSE",
+      "sharp/lib/index.js",
+    ]);
 
     await mkdir(path.join(napi, "darwin", "arm64"), { recursive: true });
     await pruneNativeModules(dir, "aarch64-apple-darwin");
     assert.deepEqual(await readdir(napi), ["darwin"]);
+
+    await rm(path.join(dir, "sharp"), { recursive: true });
+    await assert.rejects(pruneNativeModules(dir, "aarch64-apple-darwin"), /sharp is not installed/);
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 });
 
@@ -229,7 +269,7 @@ test("the CommonJS bundle starts with --root and reports the defined version", {
   const work = await mkdtemp(path.join(os.tmpdir(), "wardrobe-bundle-"));
   try {
     const result = await bundleServer({ outDir, version: "9.8.7-test" });
-    assert.deepEqual(result.externals, ["@huggingface/transformers", "ipx", "sharp"]);
+    assert.deepEqual(result.externals, ["@huggingface/transformers", "sharp"]);
     const dist = path.join(work, "dist");
     await mkdir(dist, { recursive: true });
     await writeFile(path.join(dist, "index.html"), "<!doctype html><div id=\"root\"></div>");

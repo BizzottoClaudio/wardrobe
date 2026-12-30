@@ -63,14 +63,16 @@ ships without its server.
 2. `scripts/bundle-server.mjs`: esbuild bundles `scripts/server.mjs` and its imports
    into `src-tauri/resources/server/server.cjs` (CommonJS, `node24`,
    `WARDROBE_VERSION` defined from the root `package.json`).
-   `sharp`, `@img/*`, `onnxruntime-node`, `@huggingface/transformers` and `ipx` stay external.
+   `sharp`, `@img/*`, `onnxruntime-node` and `@huggingface/transformers` stay external.
 3. `scripts/install-native.mjs`: writes `resources/server/package.json` with exactly
    those packages at the root lockfile's versions and runs
    `npm install --omit=dev --ignore-scripts --os=<os> --cpu=<cpu>` there, then removes
-   the other platforms' `onnxruntime-node/bin/napi-v6/*` folders, the GPU runtime
+   what the server never loads (`pruneNativeModules` in `scripts/common.mjs`): the
+   other platforms' `onnxruntime-node/bin/napi-v6/*` folders, the GPU runtime
    (`DirectML.dll`, `dxcompiler.dll`, `dxil.dll`: 38 MB, and background removal runs
-   on the CPU), `onnxruntime-web` (only the browser build of transformers uses it)
-   and `node_modules/.bin`.
+   on the CPU), packages only a browser or an install script uses, type
+   declarations, source maps. `npm run smoke` uses each package afterwards: after
+   an upgrade of one of them, run it before anything else.
    For Windows it then copies the Visual C++ runtime DLLs that the native
    modules import (`msvcp140.dll`, `vcruntime140.dll` and the like, read from
    their import tables by `scripts/msvc-runtime.mjs`) next to them, so

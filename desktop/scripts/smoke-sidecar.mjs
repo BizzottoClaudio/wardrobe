@@ -11,7 +11,7 @@
  * bundle.
  *
  * 1. Loads the native modules with the packaged Node from resources/server
- *    (sharp, onnxruntime-node, @huggingface/transformers, ipx), runs a small
+ *    (sharp, onnxruntime-node, @huggingface/transformers), runs a small
  *    ONNX model on the CPU and encodes the image formats the server writes:
  *    prepare removes files from these packages, and a missing one can show up
  *    only when it is used. For Windows
@@ -96,7 +96,6 @@ const sharp = require("sharp");
 const ort = require("onnxruntime-node");
 (async () => {
   const transformers = await import("@huggingface/transformers");
-  const ipx = await import("ipx");
   const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#808080" } }).png().toBuffer();
   const meta = await sharp(png).metadata();
   if (meta.width !== 4) throw new Error("sharp round trip failed");
@@ -116,7 +115,6 @@ const ort = require("onnxruntime-node");
   // [[0,1],[1,0]] squared is the identity: sigmoid(1) on the diagonal, sigmoid(0) elsewhere.
   if ([0.731, 0.5, 0.5, 0.731].some((expected, i) => Math.abs(y.data[i] - expected) > 0.001)) throw new Error("onnxruntime computed " + [...y.data]);
   if (typeof transformers.pipeline !== "function" || !transformers.env) throw new Error("@huggingface/transformers did not load");
-  if (typeof ipx.createIPX !== "function") throw new Error("ipx did not load");
   process.stdout.write(JSON.stringify({ sharp: sharp.versions.sharp, vips: sharp.versions.vips, ort: ort.env?.versions?.node ?? "loaded", backends: ort.listSupportedBackends().map((b) => b.name) }) + "\\n");
 })().catch((error) => { process.stderr.write(String(error?.stack || error) + "\\n"); process.exit(1); });
 `;
