@@ -14,7 +14,7 @@
 
 ## 1. Misurato
 
-Gli script indicati sono nel repo.
+Gli script indicati nelle tabelle sono nel repo, salvo dove è scritto il contrario.
 
 ### Byte, file e pacchetti (esatti)
 
@@ -41,13 +41,15 @@ Script: `desktop/scripts/weights.mjs` per i pesi, `docs/screenshots/neumorphic/m
 | Desktop in locale: blocchi oltre 50 ms, totale | 0 ms | 147 ms, il più lungo 79 (**peggiora**) | come sopra |
 | 120 immagini su 6 connessioni (3 coppie) | 2.318 / 2.753 / 2.200 ms | 130 / 130 / 116 ms | `scripts/server-bench.mjs` |
 | 8 API della prima schermata insieme (3 coppie) | 166 / 661 / 196 ms | 39 / 38 / 29 ms | come sopra |
-| Avvio del server, mediana di 20 coppie | 866 ms | 602 ms (-23%) | come sopra |
+| Avvio del server, mediana di 20 coppie | 866 ms | 602 ms (-23% nella mediana dei rapporti) | fuori dal repo (vedi sotto) |
 | Memoria del server dopo uno scontorno | 12,9 GB | 0,8 GB | `scripts/background-removal-bench.mjs` |
 | Picco di memoria durante lo scontorno | 13,0 GB | 7,1 GB | come sopra |
 | App desktop: attesa prima di lanciare il server | 639 ms | 340 ms | `cargo test --test sidecar_lifecycle start_overhead -- --ignored` |
 | App desktop: ritardo dopo che il server è pronto | 252 ms | 11 ms | come sopra |
 
-Misura senza script nel repo: ogni aggiornamento delle preferenze (ogni 15 secondi) costava 164 ms di CPU su un telefono simulato, ora 47.
+Misure fatte con script temporanei, fuori dal repo:
+- **Avvio del server**: le 20 coppie alternano i singoli avvii. `scripts/server-bench.mjs` misura lo stesso valore, ma senza alternarli.
+- **Aggiornamento delle preferenze**, ogni 15 secondi: costava 164 ms di CPU su un telefono simulato, ora 47.
 
 **Il valore peggiorato sul desktop**: il lavoro totale è quasi uguale (629 e 658 ms), ma si concentra in blocchi più lunghi. Uno, di circa 75 ms, è stato tolto dopo questa misura (`07f96c7`). Rimisurato su `07f96c7` con il PC più carico, in 5 coppie: 219 ms prima, 196 dopo. Il peggioramento non si vede più, ma con quel carico non è una prova che sia sparito.
 
@@ -68,7 +70,7 @@ Misura senza script nel repo: ogni aggiornamento delle preferenze (ogni 15 secon
 - Il service worker non tiene più una cache di immagini e cancella quella vecchia.
 
 **Server**
-- **Lock dell'archivio**: le richieste contemporanee di un processo condividono un solo file di lock, che resta 100 ms dopo l'ultima. Manutenzione, journal, `fsync` e scritture atomiche sono quelli di prima. All'avvio si tolgono i lock dei processi morti, mai quelli di un processo vivo. Prova di carico: 4.112 scritture e 205 manutenzioni in 40 s, nessuna sovrapposizione.
+- **Lock dell'archivio**: le richieste contemporanee di un processo condividono un solo file di lock, che resta 100 ms dopo l'ultima. Manutenzione, journal, `fsync` e scritture atomiche sono quelli di prima. All'avvio si tolgono i lock dei processi morti, mai quelli di un processo vivo. Prova di carico: 4.112 scritture e 205 manutenzioni in 40 s, nessuna sovrapposizione (script fuori dal repo).
 - **File statici**: compressi dalla build. Quelli sotto `/assets/` restano in cache un anno, tutto il resto si rivalida a ogni visita.
 - **Rotta `/_ipx`**: tolta, non la usava più nessuno. Ora risponde 404.
 - **Scontorno**: una sola opzione di onnxruntime, `enableCpuMemArena: false` in `scripts/import-job-api.mjs`. Stessi pixel in 10 prove su 10.
