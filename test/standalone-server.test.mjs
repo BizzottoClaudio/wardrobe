@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { apiPlugins } from "../scripts/api-plugins.mjs";
 import { fsyncDirectory } from "../scripts/fs-durability.mjs";
@@ -197,6 +198,65 @@ test("the standalone server serves health, the SPA, the APIs, images and 404s", 
   assert.equal(unknownApi.status, 404);
   assert.equal(unknownApi.json.error.code, "not_found");
   assert.equal((await request(server, "/missing-file.js")).status, 404);
+});
+
+test("static files: compressed copies, a year in cache only for hashed assets that exist", async (t) => {
+  const root = await makeRoot(t);
+  const dist = path.join(root, "dist");
+  const script = "console.log('wardrobe');\n".repeat(200);
+  await writeFile(path.join(dist, "assets", "index-abc.js"), script);
+  await writeFile(path.join(dist, "assets", "index-abc.js.br"), brotliCompressSync(script));
+  await writeFile(path.join(dist, "assets", "index-abc.js.gz"), gzipSync(script));
+  await writeFile(path.join(dist, "sw.js"), "// worker\n");
+  await mkdir(path.join(root, "data", ".local-backup"), { recursive: true });
+  await writeFile(path.join(root, "data", ".local-backup", "secret.json"), "private-marker");
+  const server = await start(t, root);
+  const asset = "/assets/index-abc.js";
+  const year = "public, max-age=31536000, immutable";
+  const encoded = (accept, extra = {}) => request(server, asset, { headers: { ...(accept ? { "accept-encoding": accept } : {}), ...extra } });
+
+  const br = await encoded("gzip, deflate, br");
+  const gz = await encoded("gzip");
+  const plain = await encoded();
+  assert.equal(br.headers["content-encoding"], "br");
+  assert.equal(brotliDecompressSync(br.buffer).toString(), script);
+  assert.equal(gz.headers["content-encoding"], "gzip");
+  assert.equal(gunzipSync(gz.buffer).toString(), script);
+  assert.equal(plain.headers["content-encoding"], undefined);
+  assert.equal(plain.text, script);
+  assert.equal(new Set([br, gz, plain].map((res) => res.headers.etag)).size, 3, "one ETag per encoding");
+  for (const res of [br, gz, plain]) {
+    assert.equal(res.status, 200);
+    assert.match(res.headers["content-type"], /javascript/);
+    assert.equal(res.headers.vary, "Accept-Encoding");
+    assert.equal(res.headers["cache-control"], year);
+  }
+  assert.equal((await encoded("br", { "if-none-match": br.headers.etag })).status, 304);
+
+  const range = await encoded("br", { range: "bytes=0-6" });
+  assert.equal(range.status, 206);
+  assert.equal(range.headers["content-encoding"], undefined);
+  assert.equal(range.text, "console");
+  const head = await request(server, asset, { method: "HEAD", headers: { "accept-encoding": "br" } });
+  assert.equal(head.status, 200);
+  assert.equal(head.buffer.length, 0);
+
+  for (const pathname of ["/", "/outfits/some-id", "/sw.js", "/pixel.png"]) {
+    const res = await request(server, pathname);
+    assert.equal(res.status, 200, pathname);
+    assert.equal(res.headers["cache-control"], "no-cache", pathname);
+  }
+  for (const pathname of ["/assets/index-old.js", "/assets/index-old", "/assets/"]) {
+    const res = await request(server, pathname, { headers: { "accept-encoding": "br" } });
+    assert.equal(res.status, 404, pathname);
+    assert.equal(res.headers["cache-control"], undefined, pathname);
+  }
+  for (const pathname of ["/data/.local-backup/secret.json", "/assets/..%2f..%2fdata/.local-backup/secret.json"]) {
+    const res = await request(server, pathname, { headers: { "accept-encoding": "br" } });
+    assert.equal(res.status, 404, pathname);
+    assert.equal(res.text.includes("private-marker"), false, pathname);
+  }
+  assert.equal((await encoded("br", { host: "evil.example" })).status, 403);
 });
 
 test("the host allow-list guards every route of the running server", async (t) => {

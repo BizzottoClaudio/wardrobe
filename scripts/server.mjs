@@ -288,13 +288,27 @@ export async function startServer(options = {}) {
   }
   for (const post of postHooks) await post();
 
-  app.use(sirv(dist, {
+  const serveStatic = sirv(dist, {
     single: true,
     etag: true,
     dev: false,
-    // API and image routes never fall back to index.html.
-    ignores: ["^/api(/|$)", "^/_ipx(/|$)"],
-  }));
+    // The build writes a .br and a .gz next to the text files.
+    brotli: true,
+    gzip: true,
+    // Vite puts a content hash in every name under /assets/. sirv calls this
+    // only for a file it found, so a missing one is never cached for a year.
+    setHeaders(res, pathname) {
+      res.setHeader("Cache-Control", pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+    },
+    // API and image routes never fall back to index.html, nor does a missing
+    // asset: the page of an older build must see a 404, not HTML.
+    ignores: ["^/api(/|$)", "^/_ipx(/|$)", "^/assets/"],
+  });
+  app.use((req, res, next) => {
+    // A range counts bytes of the plain file, not of its compressed copy.
+    if (req.headers.range) delete req.headers["accept-encoding"];
+    return serveStatic(req, res, next);
+  });
   app.use((req, res) => {
     const pathname = new URL(req.url || "/", "http://localhost").pathname;
     if (pathname.startsWith("/api/") || pathname === "/api") return json(res, 404, { error: { code: "not_found", message: "Not found" } });
