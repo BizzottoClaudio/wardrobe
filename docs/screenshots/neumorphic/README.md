@@ -5,7 +5,7 @@ Strumenti per vedere e confrontare l'app durante il piano [neumorphic-restyle-pl
 | File | A cosa serve |
 | --- | --- |
 | [vite.skin.config.mjs](vite.skin.config.mjs) | Avvolge `vite.config.mjs` della copia servita con una `cacheDir` propria (per porta), `--host 127.0.0.1`, e `preserveSymlinks` per una `node_modules` collegata. Rifiuta la cartella `data/` vera |
-| [serve.mjs](serve.mjs) | Avvia Vite con la configurazione qui sopra, togliendo dall'ambiente chiavi AI, credenziali cloud e `WARDROBE_*` |
+| [serve.mjs](serve.mjs) | Avvia Vite con la configurazione qui sopra, togliendo dall'ambiente chiavi AI e `WARDROBE_*` |
 | [seed.mjs](seed.mjs) | Archivio demo sintetico (sagome SVG, nessuna foto vera, nessuna AI). `--empty` archivio vuoto, `--many N` capi in più |
 | [surfaces.mjs](surfaces.mjs) | Elenco delle superfici (nome, area, server, risposte finte) e risposte finte per le API |
 | [capture.mjs](capture.mjs) | Schermate: skin, modalità di accessibilità, filtro per area o superficie, 4 contesti in parallelo |
@@ -79,7 +79,7 @@ node capture.mjs --out <cartella> [--skin default|neumorphic] [--mode none,contr
 - Desktop 1280×800; telefono 390×844, `mobile` e tocco. Solo l'area visibile.
 - Ogni superficie apre soltanto: non conferma, non salva, non genera. Ogni richiesta non GET a `/api/` che una risposta finta non soddisfa viene rifiutata con 409 (salvo lo stato del browser) ed elencata nel rapporto.
 
-Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `drive-connected` (Google Drive collegato e sincronizzato), `r2-configured` (R2 salvato e verificato), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
+Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
 
 ### Superfici (51 su desktop, 50 su telefono)
 
@@ -94,7 +94,7 @@ Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che n
 | cheat | `overview-cheat-sheets`, `-empty`, `cheat-sheet-new` (**l'editor**: capi scelti, Next, titolo scritto, anteprima composta), `cheat-sheet-view` (foglio salvato a schermo intero) |
 | overview | `overview-pieces`, `-empty`, `-selection`, `-search` (fuoco, nessun risultato) |
 | inspo | `inspo` (All: wishlist), `inspo-empty`, `inspo-sources` (pin a pieno riquadro), `inspo-pin-viewer`, `inspo-wishlist-viewer` |
-| settings, backup | `settings-ai`, `settings-cloud-backup-drive`, `-drive-connected`, `settings-cloud-backup-r2`, `-r2-configured`, `settings-local-backup` |
+| settings, backup | `settings-ai`, `settings-local-backup` |
 | onboarding | `onboarding-welcome`, `-provider`, `-keys`, `-photos` |
 
 Non catturate: l'ultimo passo della procedura guidata (con chiave e foto la procedura non si apre), revisione di un import reale, Mirror con risultato, generazioni in corso dal vivo, stati intermedi di animazioni e gesture, finestre di Settings che richiedono flussi reali (OAuth, test di connessione, anteprime di ripristino, import di un backup locale), manutenzione dell'archivio, offline, app desktop.

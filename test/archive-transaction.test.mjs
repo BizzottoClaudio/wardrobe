@@ -6,7 +6,7 @@ import test from "node:test";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { withArchiveMaintenance } from "../scripts/archive-coordinator.mjs";
 import { copyInventory, inventoryFingerprint, readSwapJournal, recoverArchiveSwap, runArchiveSwap, syncFile } from "../scripts/archive-transaction.mjs";
-import { seedPopulated, tempDir } from "./helpers/r2-archive-fixture.mjs";
+import { seedPopulated, tempDir } from "./helpers/archive-fixture.mjs";
 
 const KIND = "test-provider";
 
@@ -35,18 +35,18 @@ test("runArchiveSwap replaces the archive, bumps the generation and cleans up", 
   const seen = [];
   const result = await withArchiveMaintenance(s.root, () => runArchiveSwap({
     root: s.root, controlDir: s.controlDir, transactionId: s.transactionId, incomingDir: s.incomingDir,
-    expectedLocalFingerprint: inventoryFingerprint(s.localInventory), minimumGeneration: 9, kind: KIND,
+    expectedLocalFingerprint: inventoryFingerprint(s.localInventory), kind: KIND,
     hooks: { beforeCommit: async ({ archiveGeneration }) => seen.push(["before", archiveGeneration]), afterCommit: async ({ archiveGeneration }) => seen.push(["after", archiveGeneration]) },
   }));
-  assert.equal(result.archiveGeneration, 10);
-  assert.deepEqual(seen, [["before", 10], ["after", 10]]);
+  assert.equal(result.archiveGeneration, 8);
+  assert.deepEqual(seen, [["before", 8], ["after", 8]]);
   const live = await buildArchiveInventory(s.root);
   assert.deepEqual(withoutControl(live), withoutControl(s.remoteInventory));
   assert.ok(!live.files.some((file) => file.path.startsWith("imported/local-")), "local-only files are removed");
   const metadata = JSON.parse(await readFile(path.join(s.root, "archive-metadata.json"), "utf8"));
   const browser = JSON.parse(await readFile(path.join(s.root, "browser-state.json"), "utf8"));
-  assert.equal(metadata.archiveGeneration, 10);
-  assert.equal(browser.archiveGeneration, 10);
+  assert.equal(metadata.archiveGeneration, 8);
+  assert.equal(browser.archiveGeneration, 8);
   assert.equal(browser.migrationSealed, true);
   assert.deepEqual(await readdir(s.controlDir), []);
 });
@@ -141,7 +141,7 @@ test("a crash at every journal and rename boundary recovers to one whole archive
     if (recovered.outcome === "committed") assert.deepEqual(withoutControl(live), withoutControl(s.remoteInventory), `boundary ${index}`);
     else assert.deepEqual(live, s.localInventory, `boundary ${index} (${boundaries[index]})`);
     // Before the first journal record nothing was moved: the staging stays
-    // (R2 resumes from it); afterwards recovery removes the whole transaction.
+    // (the caller owns it); afterwards recovery removes the whole transaction.
     if (recovered.recovered) assert.deepEqual(await readdir(s.controlDir), [], `boundary ${index} cleaned`);
     else assert.ok(!(await readdir(s.controlDir)).includes("restore-journal.json"), `boundary ${index} has no journal`);
   }
@@ -169,7 +169,7 @@ test("a lease temporary left by a killed writer does not block maintenance; anyt
   const base = await tempDir(t, "wardrobe-lease-tmp-");
   const root = path.join(base, "data");
   await seedPopulated(root, { count: 1, tag: "local" });
-  const leases = path.join(root, ".google-drive", "archive-coordination", "leases");
+  const leases = path.join(root, ".archive-control", "leases");
   await mkdir(leases, { recursive: true });
   // writeExclusiveJson's temporary: `<owner>.json.<uuid>.tmp`, never renamed.
   await writeFile(path.join(leases, `${randomUUID()}.json.${randomUUID()}.tmp`), "{\"kind\":\"wri");

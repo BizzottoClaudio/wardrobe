@@ -17,7 +17,7 @@ import {
   applySettingsToEnvFile, extractBackup, inspectBackup, prepareExtractionPath, readBackupSettings, runBackupInspectCli,
 } from "../scripts/local-backup-import.mjs";
 import { portableValueError } from "../shared/portable-settings.mjs";
-import { DECOY_PATHS, readBackupEntries, seedBackupArchive, sentinelSettings, sha256, tempDir, textSink } from "./helpers/local-backup-fixture.mjs";
+import { DECOY_PATHS, LEGACY_CLOUD_BACKUP, readBackupEntries, seedBackupArchive, sentinelSettings, sha256, tempDir, textSink } from "./helpers/local-backup-fixture.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SECRET_VALUES = Object.values(sentinelSettings().secrets);
@@ -240,9 +240,10 @@ test("import over an archive of higher generation lifts the generation, seals br
 
   assert.equal(summary.backup, `${target}.before-import-20261202T101500Z`);
   const aside = await treeOf(summary.backup);
-  assert.deepEqual(aside, before, "the previous folder is kept whole, private state included");
-  assert.ok(aside[".google-drive/token.json"] && aside["jobs/x/job.json"]);
-  assert.ok(!(await exists(path.join(target, ".google-drive"))) && !(await exists(path.join(target, "jobs"))));
+  const cloudState = (name) => /^\.(google-drive|cloudflare-r2)\//.test(name);
+  assert.deepEqual(aside, Object.fromEntries(Object.entries(before).filter(([name]) => !cloudState(name))), "the previous folder is kept whole, minus the old cloud tokens");
+  assert.ok(Object.keys(before).some(cloudState) && aside["jobs/x/job.json"]);
+  assert.ok(!(await exists(path.join(target, "jobs"))));
   assert.deepEqual((await readdir(path.dirname(target))).sort(), ["data", "data.before-import-20261202T101500Z"]);
 });
 
@@ -311,7 +312,7 @@ test("hostile or inconsistent backups exit 2 and leave the target and its folder
       manifest.archive.inventory.files.push({ path: "imported/CON.png", size: 0, sha256: "0".repeat(64) });
       manifest.archive.inventory.files.sort((a, b) => a.path.localeCompare(b.path, "en"));
     },
-    "manifest from a future version": ({ manifest }) => { manifest.version = 2; },
+    "manifest from a future version": ({ manifest }) => { manifest.version = 3; },
     "encrypted archive": ({ manifest }) => { manifest.encryption = { name: "future" }; },
     "secrets envelope with other KDF parameters": ({ entries }) => {
       const envelope = JSON.parse(entries.get(SECRETS_ENTRY).toString("utf8"));
@@ -473,7 +474,7 @@ test("extractBackup removes its folder on abort and refuses an existing folder",
 test("import-data refuses a target in use by a live process, a full disk and an unpacked backup folder", async (t) => {
   const { base, zip } = await makeBackup(t);
   const target = await makeTarget(base);
-  const leases = path.join(target, ".google-drive", "archive-coordination", "leases");
+  const leases = path.join(target, ".archive-control", "leases");
   await mkdir(leases, { recursive: true });
   const owner = randomUUID();
   await writeFile(path.join(leases, `${owner}.json`), JSON.stringify({ kind: "writer", pid: process.pid, owner, createdAt: Date.now(), generation: null }));
@@ -485,7 +486,7 @@ test("import-data refuses a target in use by a live process, a full disk and an 
 
   // A lease of a dead process does not block.
   await writeFile(path.join(leases, `${owner}.json`), JSON.stringify({ kind: "writer", pid: 2 ** 31 - 2, owner, createdAt: Date.now(), generation: null }));
-  const maintenance = path.join(target, ".google-drive", "archive-coordination", "maintenance.json");
+  const maintenance = path.join(target, ".archive-control", "maintenance.json");
   await writeFile(maintenance, JSON.stringify({ kind: "maintenance", pid: process.pid, owner: randomUUID(), createdAt: Date.now(), recovery: false }));
   run = await runImport(["--from", zip, "--to", target, "--replace"], { cwd: base });
   assert.equal(errorOf(run.stderr).code, "archive_maintenance");
@@ -742,7 +743,6 @@ test("--settings apply writes only the chosen groups to .env after the data, rep
   assert.match(written, /^AI_PROVIDER=openai$/m);
   assert.match(written, /^OPENAI_IMAGE_MODEL=gpt-image-sentinel-model$/m);
   assert.match(written, new RegExp(`^OPENAI_API_KEY=${sentinel.secrets.OPENAI_API_KEY}$`, "m"));
-  assert.doesNotMatch(written, /CLOUDFLARE_R2_|GOOGLE_DRIVE_/);
   for (const text of [run.stdout, run.stderr, lines.join("\n")]) assertNoSecrets(text, "output");
   assert.ok((await validateArchive(target, await buildArchiveInventory(target))).valid);
 
@@ -752,10 +752,9 @@ test("--settings apply writes only the chosen groups to .env after the data, rep
     { cwd: base, env: {}, stdin: Readable.from([Buffer.from(`${sentinel.passphrase}\n`)]), now: () => new Date("2027-01-01T00:00:00Z") },
   );
   assert.equal(again.code, IMPORT_DATA_EXIT.ok, again.stderr);
-  assert.deepEqual(JSON.parse(again.stdout).settings, { applied: ["ai", "google-drive", "cloudflare-r2"], skipped: [], shadowed: [] });
+  assert.deepEqual(JSON.parse(again.stdout).settings, { applied: ["ai"], skipped: [], shadowed: [] });
   const all = await readFile(path.join(root, ".env"), "utf8");
-  assert.match(all, new RegExp(`^CLOUDFLARE_R2_SECRET_ACCESS_KEY=${sentinel.secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY}$`, "m"));
-  assert.match(all, /^GOOGLE_DRIVE_FOLDER_ID=SentinelFolder_123$/m);
+  assert.match(all, new RegExp(`^MINIMAX_API_KEY=${sentinel.secrets.MINIMAX_API_KEY}$`, "m"));
   assertNoSecrets(again.stdout + again.stderr, "second import output");
 });
 
@@ -812,11 +811,7 @@ test("a settings write that fails after the data is in place exits 0 with write_
   assert.equal(run.code, IMPORT_DATA_EXIT.ok, run.stderr);
   const summary = JSON.parse(run.stdout);
   assert.deepEqual(summary.settings.applied, []);
-  assert.deepEqual(summary.settings.skipped, [
-    { group: "ai", reason: "write_failed" },
-    { group: "google-drive", reason: "write_failed" },
-    { group: "cloudflare-r2", reason: "write_failed" },
-  ]);
+  assert.deepEqual(summary.settings.skipped, [{ group: "ai", reason: "write_failed" }]);
   assert.ok(summary.warnings.some((line) => line.includes("settings could not be written")));
   assert.ok(await exists(path.join(fresh, "library.json")));
 });
@@ -825,7 +820,7 @@ test("settings/config.json tampering: a hash mismatch is backup_invalid; a resyn
   const sentinel = sentinelSettings();
   const { base, zip } = await makeBackup(t, { settings: sentinel });
   const tamper = ({ entries }) => {
-    entries.set(CONFIG_ENTRY, Buffer.from(entries.get(CONFIG_ENTRY).toString("utf8").replace("sentinel-bucket", "attacker-bucket")));
+    entries.set(CONFIG_ENTRY, Buffer.from(entries.get(CONFIG_ENTRY).toString("utf8").replace("gemini-sentinel-model", "gemini-attacker-model")));
   };
   const plain = await forgeBackup(zip, path.join(base, "plain.zip"), tamper);
   await rejectsWith(inspectBackup({ from: plain }), "backup_invalid");
@@ -834,12 +829,12 @@ test("settings/config.json tampering: a hash mismatch is backup_invalid; a resyn
   const resynced = await forgeBackup(zip, path.join(base, "resynced.zip"), tamper, { resync: true });
   const summary = await inspectBackup({ from: resynced });
   assert.equal(summary.settings.passphrase, "required");
-  assert.equal(summary.settings.config.CLOUDFLARE_R2_BUCKET, "attacker-bucket", "without the passphrase the change is not detectable");
+  assert.equal(summary.settings.config.GEMINI_IMAGE_MODEL, "gemini-attacker-model", "without the passphrase the change is not detectable");
   await rejectsWith(inspectBackup({ from: resynced, passphrase: sentinel.passphrase }), "passphrase_invalid");
   await rejectsWith(readBackupSettings({ from: resynced, passphrase: sentinel.passphrase }), "passphrase_invalid");
 
   const renamed = await forgeBackup(zip, path.join(base, "renamed.zip"), ({ manifest }) => {
-    manifest.settings.secrets.names = manifest.settings.secrets.names.filter((name) => name !== "GOOGLE_DRIVE_CLIENT_SECRET");
+    manifest.settings.secrets.names = manifest.settings.secrets.names.filter((name) => name !== "MINIMAX_API_KEY");
   });
   await rejectsWith(readBackupSettings({ from: renamed, passphrase: sentinel.passphrase }), "backup_invalid");
 });
@@ -867,38 +862,92 @@ test("readBackupSettings reads a folder with backup.json and settings/* like the
   await mkdir(root);
   const partial = await applySettingsToEnvFile({
     root,
-    settings: { config: { AI_PROVIDER: "gemini", CLOUDFLARE_R2_BUCKET: "bucket-ok" }, secrets: {}, invalid: [{ key: "CLOUDFLARE_R2_PREFIX", reason: "invalid_value" }] },
-    groups: ["ai", "google-drive", "cloudflare-r2"],
+    settings: { config: { AI_PROVIDER: "gemini", CLOUDFLARE_R2_BUCKET: "bucket" }, secrets: {}, invalid: [] },
+    groups: ["ai"],
     env: {},
   });
   assert.deepEqual(partial.applied, ["ai"]);
-  assert.deepEqual(partial.skipped, [{ group: "google-drive", reason: "empty" }, { group: "cloudflare-r2", reason: "invalid" }]);
-  assert.deepEqual(partial.removed, []);
+  assert.deepEqual(partial.skipped, []);
   assert.match(partial.content, /^AI_PROVIDER=gemini$/m);
   assert.doesNotMatch(await readFile(path.join(root, ".env"), "utf8"), /CLOUDFLARE/);
+  const refused = await applySettingsToEnvFile({
+    root, settings: { config: { AI_PROVIDER: "gemini" }, secrets: {}, invalid: [{ key: "OPENAI_IMAGE_MODEL", reason: "invalid_value" }] }, groups: ["ai"], env: {},
+  });
+  assert.deepEqual(refused.skipped, [{ group: "ai", reason: "invalid" }]);
+  const none = await applySettingsToEnvFile({ root, settings: { config: {}, secrets: {} }, groups: ["ai"], env: {} });
+  assert.deepEqual(none.skipped, [{ group: "ai", reason: "empty" }]);
   // A value that would inject another line is never written.
   const injected = await applySettingsToEnvFile({ root, settings: { config: { OPENAI_IMAGE_MODEL: "x\nOPENAI_API_KEY=stolen" }, secrets: {} }, groups: ["ai"], env: {} });
   assert.deepEqual(injected.skipped, [{ group: "ai", reason: "invalid" }]);
   assert.equal(injected.content, null);
   await rejectsWith(applySettingsToEnvFile({ root, settings: fromZip, groups: ["ai"], env: { WARDROBE_MANAGED_CONFIG: "true" } }), "managed_by_desktop");
   const nothing = await applySettingsToEnvFile({ root, settings: fromZip, groups: [], env: {} });
-  assert.deepEqual(nothing, { applied: [], skipped: [], shadowed: [], content: null, removed: [] });
+  assert.deepEqual(nothing, { applied: [], skipped: [], shadowed: [], content: null });
+});
+
+test("a backup of a version with cloud sync: data and AI settings come in, the cloud settings are dropped in silence", async (t) => {
+  const { zip, passphrase, files, env: expectedEnv } = LEGACY_CLOUD_BACKUP;
+  const base = await tempDir(t, "wardrobe-lb-legacy-");
+  const root = path.join(base, "checkout");
+  await mkdir(root);
+  const manifest = JSON.parse((await readBackupEntries(zip)).get(MANIFEST_ENTRY).toString("utf8"));
+  assert.ok(manifest.settings.secrets.names.includes("CLOUDFLARE_R2_SECRET_ACCESS_KEY") && manifest.settings.config.keys.includes("GOOGLE_DRIVE_FOLDER_ID"), "the fixture has cloud settings");
+
+  const inspected = await runInspect(["--from", zip, "--passphrase-stdin"], { cwd: base, stdin: Readable.from([Buffer.from(`${passphrase}\n`)]) });
+  assert.equal(inspected.code, 0, inspected.stderr);
+  assert.deepEqual(JSON.parse(inspected.stdout).settings, {
+    config: { AI_PROVIDER: "openai", OPENAI_IMAGE_MODEL: "gpt-image-sentinel-model" }, secretNames: ["OPENAI_API_KEY"], passphrase: "valid", invalid: [],
+  });
+
+  const target = path.join(base, "imported", "data");
+  const run = await runImport(["--from", zip, "--to", target, "--settings", "apply", "--root", root, "--passphrase-stdin"], {
+    cwd: base, stdin: Readable.from([Buffer.from(`${passphrase}\n`)]),
+  });
+  assert.equal(run.code, IMPORT_DATA_EXIT.ok, run.stderr);
+  const summary = JSON.parse(run.stdout);
+  assert.equal(summary.files, files);
+  assert.deepEqual(summary.settings, { applied: ["ai"], skipped: [], shadowed: [] });
+  assert.equal(await readFile(path.join(root, ".env"), "utf8"), expectedEnv);
+  assert.ok((await validateArchive(target, await buildArchiveInventory(target))).valid);
+  for (const text of [inspected.stdout, inspected.stderr, run.stdout, run.stderr]) assert.doesNotMatch(text, /GOOGLE_DRIVE_|CLOUDFLARE_R2_/);
+});
+
+test("a backup whose only secrets are cloud ones needs no passphrase, and one with cloud settings only has none", async (t) => {
+  const base = await tempDir(t, "wardrobe-lb-retired-");
+  const root = path.join(base, "checkout");
+  await mkdir(root);
+  const retiredOnly = await forgeBackup(LEGACY_CLOUD_BACKUP.zip, path.join(base, "retired-secrets.zip"), ({ manifest }) => {
+    manifest.settings.secrets.names = manifest.settings.secrets.names.filter((name) => name !== "OPENAI_API_KEY");
+  });
+  const { settings } = await inspectBackup({ from: retiredOnly });
+  assert.deepEqual({ secretNames: settings.secretNames, passphrase: settings.passphrase }, { secretNames: [], passphrase: "not_needed" });
+  const run = await runImport(["--from", retiredOnly, "--to", path.join(base, "data"), "--settings", "apply", "--root", root], { cwd: base });
+  assert.equal(run.code, IMPORT_DATA_EXIT.ok, run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout).settings.applied, ["ai"]);
+
+  const cloudOnly = await forgeBackup(retiredOnly, path.join(base, "cloud-only.zip"), ({ entries, manifest }) => {
+    const document = JSON.parse(entries.get(CONFIG_ENTRY).toString("utf8"));
+    for (const key of ["AI_PROVIDER", "OPENAI_IMAGE_MODEL"]) delete document.values[key];
+    entries.set(CONFIG_ENTRY, Buffer.from(`${JSON.stringify(document, null, 2)}\n`));
+    manifest.settings.config.keys = Object.keys(document.values).sort();
+  }, { resync: true });
+  assert.equal((await inspectBackup({ from: cloudOnly })).settings, null);
 });
 
 test("applySettingsToEnvFile never writes a value with $ (Vite's .env loader would expand it)", async (t) => {
   const root = await tempDir(t, "wardrobe-lb-env-dollar-");
-  const expanding = { OPENAI_IMAGE_MODEL: "${OPENAI_API_KEY}", GOOGLE_DRIVE_CLIENT_SECRET: "GOCSPX-a$HOME-b" };
+  const expanding = { OPENAI_IMAGE_MODEL: "${OPENAI_API_KEY}", MINIMAX_API_KEY: "mm-a$HOME-b" };
   // The generic validator accepts both: the refusal belongs to the .env sink.
   for (const [key, value] of Object.entries(expanding)) assert.equal(portableValueError(key, value), null, key);
-  const result = await applySettingsToEnvFile({
-    root,
-    settings: { config: { AI_PROVIDER: "openai", OPENAI_IMAGE_MODEL: expanding.OPENAI_IMAGE_MODEL, GOOGLE_DRIVE_FOLDER_ID: "Folder_12345" }, secrets: { GOOGLE_DRIVE_CLIENT_SECRET: expanding.GOOGLE_DRIVE_CLIENT_SECRET }, invalid: [] },
-    groups: ["ai", "google-drive"],
-    env: {},
-  });
-  assert.deepEqual(result.applied, []);
-  assert.deepEqual(result.skipped, [{ group: "ai", reason: "invalid" }, { group: "google-drive", reason: "invalid" }]);
-  assert.equal(result.content, null);
+  for (const settings of [
+    { config: { AI_PROVIDER: "openai", OPENAI_IMAGE_MODEL: expanding.OPENAI_IMAGE_MODEL }, secrets: {}, invalid: [] },
+    { config: { AI_PROVIDER: "openai" }, secrets: { MINIMAX_API_KEY: expanding.MINIMAX_API_KEY }, invalid: [] },
+  ]) {
+    const result = await applySettingsToEnvFile({ root, settings, groups: ["ai"], env: {} });
+    assert.deepEqual(result.applied, []);
+    assert.deepEqual(result.skipped, [{ group: "ai", reason: "invalid" }]);
+    assert.equal(result.content, null);
+  }
   assert.ok(!(await exists(path.join(root, ".env"))));
 });
 
@@ -994,7 +1043,7 @@ test("backup-inspect: summary without, with a correct and with a wrong passphras
   await mkdir(root);
   const applied = await runImport(["--from", bad, "--to", fresh, "--settings", "apply", "--root", root], { cwd: base });
   assert.equal(applied.code, 0, applied.stderr);
-  assert.deepEqual(JSON.parse(applied.stdout).settings, { applied: ["google-drive", "cloudflare-r2"], skipped: [{ group: "ai", reason: "invalid" }], shadowed: [] });
+  assert.deepEqual(JSON.parse(applied.stdout).settings, { applied: [], skipped: [{ group: "ai", reason: "invalid" }], shadowed: [] });
 });
 
 test("backup-inspect --settings-out works only in managed mode, writes a new owner-only file and keeps secrets off stdout", async (t) => {
@@ -1024,7 +1073,7 @@ test("backup-inspect --settings-out works only in managed mode, writes a new own
   const written = JSON.parse(await readFile(out, "utf8"));
   assert.deepEqual(Object.keys(written), ["config", "secrets"]);
   assert.deepEqual(written.secrets, Object.fromEntries(Object.entries(sentinel.secrets).sort(([a], [b]) => (a < b ? -1 : 1))));
-  assert.equal(written.config.CLOUDFLARE_R2_BUCKET, "sentinel-bucket");
+  assert.equal(written.config.GEMINI_IMAGE_MODEL, "gemini-sentinel-model");
   if (process.platform !== "win32") assert.equal((await stat(out)).mode & 0o777, 0o600);
 
   run = await runInspect(["--from", zip, "--passphrase-stdin", "--settings-out", out], { cwd: base, env: managed, stdin: stdin() });

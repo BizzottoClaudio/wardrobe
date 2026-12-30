@@ -7,9 +7,9 @@ import { parseEnv } from "node:util";
 /**
  * The `.env` file of a checkout: parsing and serialized, atomic edits.
  *
- * Shared by the setup API (AI keys) and the Cloudflare R2 settings API, so two
- * saves from different screens never lose each other's lines. The desktop app
- * never writes here (WARDROBE_MANAGED_CONFIG refuses both APIs first).
+ * Shared by the setup API (AI keys) and the import of a backup's settings, so
+ * two saves never lose each other's lines. The desktop app
+ * never writes here (WARDROBE_MANAGED_CONFIG refuses both first).
  */
 
 const ENV_LINE = /^([A-Z0-9_]+)=/;
@@ -40,22 +40,6 @@ export function upsertEnvValues(content, values) {
 }
 
 /**
- * Removes every `KEY=...` (or `export KEY=...`) line for the given keys. The
- * lines are dropped, not emptied: an empty value would still shadow nothing,
- * but a removed key reads the same as one never set.
- */
-export function removeEnvKeys(content, keys) {
-  const remove = new Set(keys);
-  const lines = (content ?? "").split("\n").filter((line) => {
-    const match = line.match(/^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=/);
-    return !(match && remove.has(match[1]));
-  });
-  while (lines.length > 1 && lines[lines.length - 1] === "" && lines[lines.length - 2] === "") lines.pop();
-  const joined = lines.join("\n").replace(/\n+$/, "");
-  return joined ? `${joined}\n` : "";
-}
-
-/**
  * Parses .env text the way `node --env-file` does (`KEY=value`, quotes,
  * `export`, comments), so a reload sees exactly what a restart would.
  */
@@ -76,23 +60,19 @@ export async function readEnvFile(root) {
 let queue = Promise.resolve();
 
 /**
- * Applies `set` (key → value) and `remove` (keys) to `<root>/.env`, one edit
- * at a time per process. A missing `.env` starts from `.env.example` (as the
+ * Applies `set` (key → value) to `<root>/.env`, one edit at a time per
+ * process. A missing `.env` starts from `.env.example` (as the
  * setup wizard always did). The file is replaced atomically; a new file is
  * created owner-only (0600) where the platform supports it.
  *
- * Resolves `{ envPath, content, removed }`: `removed` lists the keys that
- * were in the file and are gone now.
+ * Resolves `{ envPath, content }`.
  */
-export function updateEnvFile(root, { set = {}, remove = [] } = {}) {
+export function updateEnvFile(root, { set = {} } = {}) {
   const run = queue.then(async () => {
     const envPath = path.join(root, ".env");
     const current = await readTextFile(envPath);
     const base = current ?? (await readTextFile(path.join(root, ".env.example"))) ?? "";
-    const before = parseEnvContent(base);
-    let content = remove.length ? removeEnvKeys(base, remove) : base;
-    if (Object.keys(set).length) content = upsertEnvValues(content, set);
-    const removed = remove.filter((key) => Object.prototype.hasOwnProperty.call(before, key) && !Object.prototype.hasOwnProperty.call(set, key));
+    const content = Object.keys(set).length ? upsertEnvValues(base, set) : base;
     let mode = 0o600;
     if (current !== null) {
       try { mode = (await stat(envPath)).mode & 0o777; } catch { /* keep the default */ }
@@ -107,7 +87,7 @@ export function updateEnvFile(root, { set = {}, remove = [] } = {}) {
       await rm(temporary, { force: true }).catch(() => {});
       throw error;
     }
-    return { envPath, content, removed };
+    return { envPath, content };
   });
   queue = run.catch(() => {});
   return run;

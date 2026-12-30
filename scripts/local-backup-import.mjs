@@ -30,7 +30,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, open, rm, stat, statfs as fsStatfs } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { groupOfKey, normalizePortableSettings, portableValueError, SETTINGS_GROUPS } from "../shared/portable-settings.mjs";
+import { groupOfKey, normalizePortableSettings, portableValueError, retiredSettingKind, SETTINGS_GROUPS } from "../shared/portable-settings.mjs";
 import { ARCHIVE_SCHEMA_VERSION, buildArchiveInventory, validateArchiveSnapshot } from "./archive-store.mjs";
 import { readEnvFile, updateEnvFile } from "./env-file.mjs";
 import { MIN_SPACE_MARGIN_BYTES, parseReason, readFirstLine, SPACE_MARGIN_RATIO, toLocalBackupError } from "./local-backup-export.mjs";
@@ -148,7 +148,10 @@ function parseJson(bytes, name) {
   catch { throw invalid([`${name} is not valid JSON`]); }
 }
 
-/** `settings/config.json` → `{ config (valid values, normalized), invalid: [{ key, reason }] }`. */
+/** The secrets a backup lists, without the retired ones (which only old backups have). */
+const currentSecretNames = (manifest) => (manifest.settings?.secrets?.names ?? []).filter((name) => !retiredSettingKind(name));
+
+/** `settings/config.json` → `{ config (valid values, normalized), invalid: [{ key, reason }] }`, without the retired keys. */
 async function loadConfig(source, manifest) {
   const half = manifest.settings?.config;
   if (!half) return { config: {}, invalid: [] };
@@ -161,6 +164,7 @@ async function loadConfig(source, manifest) {
   const problems = [];
   const valid = {};
   for (const key of keys) {
+    if (retiredSettingKind(key)) continue;
     const reason = portableValueError(key, document.values[key]);
     if (reason) problems.push({ key, reason });
     else valid[key] = document.values[key];
@@ -174,11 +178,12 @@ async function loadConfig(source, manifest) {
  * `backup_unsupported` even without a passphrase); no passphrase →
  * `passphrase_required`; wrong passphrase or tampered configuration (AAD) →
  * `passphrase_invalid`; decrypted names other than the manifest's →
- * `backup_invalid`.
+ * `backup_invalid`. Retired secrets are dropped; when there is nothing else the
+ * envelope is not opened, so no passphrase is needed.
  */
 async function loadSecrets(source, manifest, passphrase) {
   const half = manifest.settings?.secrets;
-  if (!half) return {};
+  if (!half || !currentSecretNames(manifest).length) return {};
   const envelope = parseJson(await readVerified(source, half), SECRETS_ENTRY);
   const aad = secretsAad({ backupId: manifest.backupId, configSha256: manifest.settings.config?.sha256 ?? null });
   const values = await decryptSecrets({ envelope, passphrase, aad });
@@ -199,8 +204,12 @@ async function readAiMode(source, manifest) {
   return value?.mode === "test" || value?.mode === "prod" ? value.mode : null;
 }
 
+/** What a backup holds: `all` or one kind of photo (`EXPORT_CONTENTS`). */
+export const backupContent = (manifest) => manifest.content ?? "all";
+
 function backupSummary(manifest) {
   return {
+    content: backupContent(manifest),
     backupId: manifest.backupId,
     createdAt: manifest.createdAt,
     appVersion: manifest.app.version,
@@ -223,7 +232,8 @@ async function summarizeSource(source, { passphrase, wantValues, aiSource = sour
     const { config, invalid: problems } = await loadConfig(source, manifest);
     let state = "not_needed";
     let secrets = {};
-    if (manifest.settings.secrets) {
+    const secretNames = currentSecretNames(manifest);
+    if (secretNames.length) {
       try {
         secrets = await loadSecrets(source, manifest, passphrase);
         state = "valid";
@@ -232,7 +242,8 @@ async function summarizeSource(source, { passphrase, wantValues, aiSource = sour
         else throw error;
       }
     }
-    settings = { config, secretNames: [...(manifest.settings.secrets?.names ?? [])], passphrase: state, invalid: problems };
+    // An old backup may hold nothing but retired settings: same as none.
+    if (Object.keys(config).length || secretNames.length || problems.length) settings = { config, secretNames, passphrase: state, invalid: problems };
     values = { config, secrets };
   }
   return {
@@ -258,7 +269,7 @@ async function inspectSource({ from, passphrase, wantValues }) {
 
 /**
  * Reads what a backup zip holds without reading its media:
- * `{ backup: { backupId, createdAt, appVersion, source },
+ * `{ backup: { content, backupId, createdAt, appVersion, source },
  *    archive: { files, bytes, archiveGeneration, aiMode },
  *    settings: { config: { KEY: value }, secretNames, passphrase: "not_needed" | "required" | "valid", invalid: [{ key, reason }] } | null }`.
  * The manifest is validated and every entry it lists must be in the zip with
@@ -399,7 +410,9 @@ export async function extractBackup({ from, targetDir, signal, onProgress } = {}
     const manifest = await loadManifest(source);
     verifyZipEntries(source.zip, manifest);
     const files = manifest.archive.inventory.files;
-    if (!files.some((file) => file.path === "library.json")) throw invalid(["No library.json: this is not a Wardrobe archive"]);
+    // A photo-only backup has no catalogs: only its files are checked.
+    const photosOnly = backupContent(manifest) !== "all";
+    if (!photosOnly && !files.some((file) => file.path === "library.json")) throw invalid(["No library.json: this is not a Wardrobe archive"]);
     const total = { files: files.length, bytes: manifest.archive.bytes };
     const report = (phase, doneFiles, doneBytes) => onProgress?.({ phase, files: total.files, doneFiles, bytes: total.bytes, doneBytes });
 
@@ -472,7 +485,7 @@ export async function extractBackup({ from, targetDir, signal, onProgress } = {}
     if (errors.length) throw invalid(errors);
     if (signal?.aborted) throw new LocalBackupError("cancelled");
 
-    const validation = await validateArchiveSnapshot({ catalogDir: target, inventory: { version: ARCHIVE_SCHEMA_VERSION, files: inventory.files } });
+    const validation = photosOnly ? { valid: true } : await validateArchiveSnapshot({ catalogDir: target, inventory: { version: ARCHIVE_SCHEMA_VERSION, files: inventory.files } });
     if (!validation.valid) throw invalid(validation.errors);
     report("verifying", files.length, manifest.archive.bytes);
     return { manifest, inventory, files: inventory.files.length, bytes: manifest.archive.bytes, historicalMissing: validation.historicalMissing || [] };
@@ -550,12 +563,11 @@ function envFileSafe(value) {
  * `settings` is `{ config, secrets, invalid }` (as `readBackupSettings`
  * returns; `secrets` may be `{}` when they were not decrypted).
  * `shadowed` lists the keys written whose effective value is still another
- * one: set non-empty in `env` but not from `.env` (the criterion of the R2
- * settings API: the process value differs from what `.env` held).
+ * one: set non-empty in `env` but not from `.env` (the process value differs
+ * from what `.env` held).
  *
- * Resolves `{ applied, skipped: [{ group, reason }], shadowed, content, removed }`
- * (`content`/`removed` from `updateEnvFile`, for an in-place reload;
- * `content` is null when nothing was written). Refuses with
+ * Resolves `{ applied, skipped: [{ group, reason }], shadowed, content }`
+ * (`content` from `updateEnvFile`, for an in-place reload, null when nothing was written). Refuses with
  * `managed_by_desktop` when `WARDROBE_MANAGED_CONFIG` is on in `env`.
  */
 export async function applySettingsToEnvFile({ root, settings, groups, env = process.env } = {}) {
@@ -578,14 +590,14 @@ export async function applySettingsToEnvFile({ root, settings, groups, env = pro
     Object.assign(set, values);
     applied.push(group);
   }
-  if (!applied.length) return { applied, skipped, shadowed: [], content: null, removed: [] };
+  if (!applied.length) return { applied, skipped, shadowed: [], content: null };
   const before = await readEnvFile(root);
-  const { content, removed } = await updateEnvFile(root, { set });
+  const { content } = await updateEnvFile(root, { set });
   const shadowed = Object.keys(set).filter((key) => {
     const current = env?.[key];
     return typeof current === "string" && current !== "" && current !== before[key] && current !== set[key];
   }).sort();
-  return { applied, skipped, shadowed, content, removed };
+  return { applied, skipped, shadowed, content };
 }
 
 // ---------------------------------------------------------------- CLI

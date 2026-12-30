@@ -30,8 +30,7 @@ pub const SECTION_UPDATES: &str = "updates";
 pub const SHOW_SECTION_EVENT: &str = "show-section";
 
 /// The address the window and the browser use. `localhost`, not `127.0.0.1`:
-/// the Google Drive redirect URI and same-origin checks assume
-/// `http://localhost:<port>`, and the window then shares its origin (browser
+/// same-origin checks assume `http://localhost:<port>`, and the window then shares its origin (browser
 /// storage, cookies) with "Open in browser".
 pub fn app_url(port: u16) -> String {
     format!("http://localhost:{port}/")
@@ -53,37 +52,21 @@ fn show(window: &WebviewWindow) {
     let _ = window.set_focus();
 }
 
-/// The web UI address of a control-panel section link: only known sections,
-/// as query parameters the web UI consumes and removes (like `googleDrive`).
-pub fn wardrobe_section_url(port: u16, section: Option<&str>) -> Option<String> {
-    match section {
-        None => Some(app_url(port)),
-        Some("cloud-backup") => Some(format!("{}?settings=archive&provider=r2", app_url(port))),
-        Some(_) => None,
-    }
-}
-
 /// Shows the Wardrobe window, creating it if needed, at the running server's
 /// address. Falls back to the control window when the server is not running.
 pub fn open_wardrobe(app: &AppHandle) -> Result<(), String> {
-    open_wardrobe_section(app, None)
-}
-
-/// `open_wardrobe` on a section of the web UI (`wardrobe_section_url`); a
-/// section always navigates, so the web UI opens it even when already loaded.
-pub fn open_wardrobe_section(app: &AppHandle, section: Option<&str>) -> Result<(), String> {
     let state = app.state::<AppState>();
     let Some(port) = state.sidecar.state().running_port() else {
         open_control(app)?;
         return Err("The Wardrobe server is not running".into());
     };
-    let url = wardrobe_section_url(port, section).ok_or_else(|| "Unknown Wardrobe section".to_string())?;
+    let url = app_url(port);
     if let Some(window) = app.get_webview_window(WARDROBE) {
         let at_server = window
             .url()
             .map(|current| is_server_url(&current, port))
             .unwrap_or(false);
-        if !at_server || section.is_some() {
+        if !at_server {
             let parsed: Url = url.parse().map_err(|e| format!("{e}"))?;
             window.navigate(parsed).map_err(|e| e.to_string())?;
         }
@@ -99,8 +82,7 @@ pub fn open_wardrobe_section(app: &AppHandle, section: Option<&str>) -> Result<(
         .center()
         .visible(true)
         // Links that ask for a new window (target="_blank") open in the
-        // default browser. Same-window navigation stays here: the Google
-        // Drive sign-in must return to this window with its cookie.
+        // default browser. Same-window navigation stays here.
         .on_new_window(move |url, _features| {
             if matches!(url.scheme(), "http" | "https" | "mailto") {
                 let _ = opener.opener().open_url(url.as_str(), None::<&str>);
@@ -277,17 +259,6 @@ pub fn update_tray(app: &AppHandle, state: &ServerState) {
 
 #[cfg(test)]
 mod tests {
-
-    #[test]
-    fn section_links_are_an_allowlist() {
-        assert_eq!(wardrobe_section_url(5183, None).as_deref(), Some("http://localhost:5183/"));
-        assert_eq!(
-            wardrobe_section_url(5183, Some("cloud-backup")).as_deref(),
-            Some("http://localhost:5183/?settings=archive&provider=r2")
-        );
-        assert_eq!(wardrobe_section_url(5183, Some("../evil")), None);
-    }
-
     use super::*;
 
     #[test]
@@ -298,6 +269,6 @@ mod tests {
         assert!(ok("http://127.0.0.1:5173/library?x=1"));
         assert!(!ok("http://localhost:5174/"));
         assert!(!ok("https://localhost:5173/"));
-        assert!(!ok("https://accounts.google.com/o/oauth2/v2/auth"));
+        assert!(!ok("https://example.com/"));
     }
 }

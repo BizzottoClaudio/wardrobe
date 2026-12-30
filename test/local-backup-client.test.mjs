@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   CANCEL_ROUTE, CHECK_ROUTE, CONFIRM_ROUTE, createLocalBackupController, formatArchiveSummary, formatBackupBytes, LOCAL_BACKUP_STATUS_ERROR,
-  localBackupDownloadUrl, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
+  localBackupDownloadUrl, photoImportAction, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
 } from "../src/local-backup.js";
 
 const STATUS = { managed: false, archive: { files: 3120, bytes: 2_147_483_648 }, export: { running: false }, import: null, maintenance: { active: false } };
@@ -45,6 +45,7 @@ test("formatting: Italian numbers and decimal units", () => {
   assert.equal(formatBackupBytes(312_000_000), "312 MB");
   assert.equal(formatArchiveSummary(null), "");
   assert.equal(localBackupDownloadUrl({ settings: true }), "/api/local-backup/export/download?settings=1");
+  assert.equal(localBackupDownloadUrl({ content: "originals" }), "/api/local-backup/export/download?content=originals");
   assert.equal(localBackupDownloadUrl(), "/api/local-backup/export/download?settings=0");
 });
 
@@ -68,7 +69,24 @@ test("a successful check starts the browser download with the chosen settings", 
   const snapshot = controller.getSnapshot();
   assert.equal(snapshot.busy, null);
   assert.equal(snapshot.exportError, null);
-  assert.deepEqual(snapshot.exported, { files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: { config: ["AI_PROVIDER"] } });
+  assert.deepEqual(snapshot.exported, { content: "all", files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: { config: ["AI_PROVIDER"] } });
+  controller.stop();
+});
+
+test("the confirmation of a photo-only import says what it does", () => {
+  assert.equal(photoImportAction({ add: 12, replace: 3 }), "Aggiungi 12 foto e sostituiscine 3");
+  assert.equal(photoImportAction({ add: 1200, replace: 0 }), "Aggiungi 1.200 foto");
+  assert.equal(photoImportAction({ add: 0, replace: 2 }), "Sostituisci 2 foto");
+});
+
+test("a photo export asks for its content only, without settings", async () => {
+  const server = fakeServer({ [STATUS_ROUTE]: () => response(200, STATUS), [CHECK_ROUTE]: () => response(200, CHECK) });
+  const { controller, downloads } = controllerFor(server);
+  await controller.start();
+  assert.equal(await controller.exportBackup({ content: "generated" }), true);
+  assert.deepEqual(downloads, ["/api/local-backup/export/download?content=generated"]);
+  assert.deepEqual(JSON.parse(server.calls.find((call) => call.path === CHECK_ROUTE).body), { content: "generated" });
+  assert.equal(controller.getSnapshot().exported.content, "generated");
   controller.stop();
 });
 
@@ -178,7 +196,6 @@ const PREVIEW = {
   local: { valid: true, populated: true, files: 5, bytes: 500 },
   decision: "different",
   settings: { config: { AI_PROVIDER: "openai" }, secretNames: ["OPENAI_API_KEY"], invalid: [], groups: [{ id: "ai", available: true, blockedReason: null, config: { AI_PROVIDER: "openai" }, secretNames: ["OPENAI_API_KEY"] }] },
-  sync: { r2Enabled: true, driveEnabled: false, driveLinked: false },
   jobsPending: 0, blockers: [],
 };
 
@@ -234,6 +251,21 @@ test("import: upload with progress, preview, confirmation without keeping the pa
   assert.equal(reloads.length, 1, "one reload after the import");
   assert.equal(maintenance.at(-1), false);
   controller.stop();
+});
+
+test("import: a photo import that stopped halfway reloads the archive too, any other failure does not", async () => {
+  for (const [code, expected] of [["photos_partial", 1], ["insufficient_space", 0]]) {
+    let failed = false;
+    const server = fakeServer({ [STATUS_ROUTE]: () => response(200, { ...STATUS, import: { stage: failed ? "failed" : "swapping", importId: "imp-3", transfer: null, preview: null, result: null, error: failed ? { code, message: "x", retryable: true } : null } }) });
+    let reloads = 0;
+    const { controller } = controllerFor(server, { onArchiveChanged: () => { reloads += 1; } });
+    await controller.start();
+    failed = true;
+    await controller.refresh();
+    await controller.refresh();
+    assert.equal(reloads, expected, code);
+    controller.stop();
+  }
 });
 
 test("import: refused upload and wrong passphrase are shown; cancel sends the import id", async () => {

@@ -16,15 +16,14 @@ const CONFIG = {
   config: { port: 5173, data_dir: null, cache_dir: null },
   data_dir: "/u/data", cache_dir: "/u/cache", default_data_dir: "/u/data", default_cache_dir: "/u/cache", default_port: 5173,
 };
+const SECRETS = { OPENAI_API_KEY: { present: true, last4: "1234" }, GEMINI_API_KEY_PROD: { present: false } };
 const INSPECTED = {
   status: "inspected",
   backup: { backupId: "b1", createdAt: "2026-12-02T10:15:00.000Z", appVersion: "0.2.0", source: "web" },
   archive: { files: 120, bytes: 3 * 1024 * 1024, archiveGeneration: 7, aiMode: "test" },
-  settings: { config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST", "CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"], passphrase: "required", invalid: [] },
+  settings: { config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST"], passphrase: "required", invalid: [] },
   groups: [
     { group: "ai", label: "AI", config: { AI_PROVIDER: "gemini" }, secretNames: ["GEMINI_API_KEY_TEST"], invalid: [], problem: null },
-    { group: "google-drive", label: "Google Drive", config: { GOOGLE_DRIVE_FOLDER_ID: "abc/def" }, secretNames: [], invalid: [], problem: "GOOGLE_DRIVE_FOLDER_ID has a value this app cannot use (invalid_value)" },
-    { group: "cloudflare-r2", label: "Cloudflare R2", config: {}, secretNames: ["CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"], invalid: [], problem: null },
   ],
 };
 
@@ -86,6 +85,7 @@ afterEach(async () => {
 describe("backup helpers", () => {
   it("names the file in local time", () => {
     expect(backupFileName(new Date(2026, 11, 2, 9, 5, 7))).toBe("wardrobe-backup-20261202-090507.zip");
+    expect(backupFileName(new Date(2026, 11, 2, 9, 5, 7), "originals")).toBe("wardrobe-originals-20261202-090507.zip");
   });
   it("checks the passphrase like the CLI", () => {
     expect(validateBackupPassphrase("", "")).toBe("Enter a passphrase.");
@@ -121,12 +121,17 @@ describe("outcome views", () => {
   it("reports settings per group after an import", async () => {
     await render(<ImportResult outcome={{
       status: "imported", files: 3, bytes: 10, warnings: [], to: "/u/data", backup: null,
-      settings: { applied: ["ai", "google-drive"], failed: [{ group: "cloudflare-r2", reason: "keychain: access denied" }], skipped: [] },
+      settings: { applied: [], failed: [{ group: "ai", reason: "keychain: access denied" }], skipped: [] },
       rejected: [],
     }} />);
-    expect(container.textContent).toContain("Settings applied: AI, Google Drive.");
-    expect(container.textContent).toContain("Data imported. Cloudflare R2 settings were not applied: keychain: access denied");
-    expect(container.textContent).toContain("Wardrobe › Settings › Cloud backup");
+    expect(container.textContent).toContain("Data imported. AI settings were not applied: keychain: access denied");
+    await act(async () => {
+      root.render(<ImportResult outcome={{
+        status: "imported", files: 3, bytes: 10, warnings: [], to: "/u/data", backup: null,
+        settings: { applied: ["ai"], failed: [], skipped: [] }, rejected: [],
+      }} />);
+    });
+    expect(container.textContent).toContain("Settings applied: AI.");
   });
   it("shows progress", async () => {
     await render(<BackupProgress label="Exporting…" progress={{ operation: "export", phase: "writing", files: 4, doneFiles: 1, bytes: 100, doneBytes: 50 }} />);
@@ -137,31 +142,33 @@ describe("outcome views", () => {
   });
 });
 
-describe("Export backup", () => {
+describe("Export", () => {
   it("asks for a matching passphrase, sends it once and forgets it", async () => {
     let finish;
     const calls = backend({
       pick_backup_destination: "/u/backups/wardrobe-backup.zip",
       data_export: () => new Promise((resolve) => { finish = resolve; }),
     });
-    await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await render(<StorageSection config={CONFIG} secrets={SECRETS} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
     const card = container.querySelector('[data-testid="export-backup"]');
-    expect(card.querySelector("#export-passphrase")).toBeNull();
-    await click(checkbox("Include API keys and tokens"));
-    expect(checkbox("Include settings").checked).toBe(true);
+    // Everything, with settings and keys, is the default: only the passphrase is missing.
+    expect(checkbox("Include the API keys").checked).toBe(true);
+    expect(checkbox("Include the AI settings").checked).toBe(true);
+    expect(button("Export…").disabled).toBe(true);
+    expect(card.textContent).toContain("Choose a passphrase, or untick the keys.");
     const field = card.querySelector("#export-passphrase");
     expect(field.type).toBe("password");
     await type(field, "too short");
     expect(card.querySelector('[data-testid="export-passphrase-error"]').textContent).toBe("Use at least 12 characters.");
-    expect(button("Export backup…").disabled).toBe(true);
+    expect(button("Export…").disabled).toBe(true);
     await type(field, PASSPHRASE);
     await type(card.querySelector("#export-confirm"), PASSPHRASE);
     expect(card.querySelector('[data-testid="export-passphrase-error"]')).toBeNull();
-    await click(button("Export backup…"));
+    await click(button("Export…"));
 
     const pick = calls.find(([cmd]) => cmd === "pick_backup_destination");
     expect(pick[1].fileName).toMatch(/^wardrobe-backup-\d{8}-\d{6}\.zip$/);
-    expect(calls).toContainEqual(["data_export", { to: "/u/backups/wardrobe-backup.zip", options: { settings: true, secrets: true, passphrase: PASSPHRASE } }]);
+    expect(calls).toContainEqual(["data_export", { to: "/u/backups/wardrobe-backup.zip", options: { content: "all", settings: true, secrets: true, passphrase: PASSPHRASE } }]);
     // Progress events while it runs.
     await act(async () => { await emit("backup-progress", { operation: "import", phase: "placing", files: 1, doneFiles: 1, bytes: 1, doneBytes: 1 }); });
     await act(async () => { await emit("backup-progress", { operation: "export", phase: "writing", files: 10, doneFiles: 4, bytes: 2048, doneBytes: 1024 }); });
@@ -176,16 +183,36 @@ describe("Export backup", () => {
     expect(container.innerHTML).not.toContain(PASSPHRASE);
   });
 
+  it("exports only photos, without settings or keys", async () => {
+    const calls = backend({
+      pick_backup_destination: "/u/photos.zip",
+      data_export: { status: "exported", to: "/u/photos.zip", backupId: "b1", files: 3, bytes: 2048, zipBytes: 3000, settings: null, warnings: [] },
+    });
+    await render(<StorageSection config={CONFIG} secrets={SECRETS} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await click(checkbox("Original photos only"));
+    expect(checkbox("Include the API keys")).toBeUndefined();
+    expect(container.querySelector("#export-passphrase")).toBeNull();
+    await click(button("Export…"));
+    expect(calls.find(([cmd]) => cmd === "pick_backup_destination")[1].fileName).toMatch(/^wardrobe-originals-/);
+    expect(calls).toContainEqual(["data_export", { to: "/u/photos.zip", options: { content: "originals", settings: false, secrets: false, passphrase: null } }]);
+    const result = container.querySelector('[data-testid="export-result"]').textContent;
+    expect(result).toContain("3 files, 2.0 KB of photos.");
+    expect(result).not.toContain("Settings");
+  });
+
   it("exports without settings and does nothing when the dialog is cancelled", async () => {
     const calls = backend({
       pick_backup_destination: [null, "/u/b.zip"],
       data_export: { status: "failed", exitCode: 2, code: "backup_unportable_path", message: "Some files in the wardrobe have names that cannot be copied to every system.", errors: ["imported/CON.png (reserved_name)"] },
     });
     await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
-    await click(button("Export backup…"));
+    // No key stored: the keys cannot be ticked and no passphrase is asked.
+    expect(checkbox("Include the API keys").disabled).toBe(true);
+    await click(checkbox("Include the AI settings"));
+    await click(button("Export…"));
     expect(calls.some(([cmd]) => cmd === "data_export")).toBe(false);
-    await click(button("Export backup…"));
-    expect(calls).toContainEqual(["data_export", { to: "/u/b.zip", options: { settings: false, secrets: false, passphrase: null } }]);
+    await click(button("Export…"));
+    expect(calls).toContainEqual(["data_export", { to: "/u/b.zip", options: { content: "all", settings: false, secrets: false, passphrase: null } }]);
     expect(container.querySelector('[data-testid="export-result"]').textContent).toContain("imported/CON.png (reserved_name)");
   });
 });
@@ -197,9 +224,9 @@ describe("Import backup file", () => {
       backup_inspect: INSPECTED,
       data_import: [
         { status: "failed", exitCode: 2, code: "passphrase_invalid", message: "Wrong passphrase.", errors: [], settings: null, rejected: [] },
-        { status: "failed", exitCode: null, code: "settings_rejected", message: "Some settings in this backup cannot be applied on this computer.", errors: ["Cloudflare R2: the Cloudflare R2 credential pair is incomplete"], settings: null, rejected: [{ group: "cloudflare-r2", reason: "the Cloudflare R2 credential pair is incomplete" }] },
+        { status: "failed", exitCode: null, code: "settings_rejected", message: "Some settings in this backup cannot be applied on this computer.", errors: ["AI: GEMINI_API_KEY_TEST is not a single line"], settings: null, rejected: [{ group: "ai", reason: "GEMINI_API_KEY_TEST is not a single line" }] },
         { status: "targetPopulated", to: "/u/data", message: "already", settings: null, rejected: [] },
-        { status: "imported", files: 120, bytes: 3145728, warnings: [], to: "/u/data", backup: "/u/data.before-import-x", settings: { applied: ["ai"], failed: [], skipped: [] }, rejected: [] },
+        { status: "imported", files: 120, bytes: 3145728, warnings: [], to: "/u/data", backup: "/u/data.before-import-x", settings: null, rejected: [] },
       ],
     });
     await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
@@ -211,42 +238,58 @@ describe("Import backup file", () => {
     expect(preview.textContent).toContain("TEST");
     expect(preview.textContent).toContain("AI_PROVIDER = gemini");
     expect(preview.textContent).toContain("GEMINI_API_KEY_TEST (encrypted)");
-    // The Drive group cannot be applied here.
-    expect(checkbox("Apply the Google Drive settings").disabled).toBe(true);
-    expect(container.querySelector('[data-testid="backup-group-google-drive"]').textContent).toContain("Cannot be applied: GOOGLE_DRIVE_FOLDER_ID");
     // No group chosen: no passphrase needed.
     expect(preview.querySelector("#import-passphrase")).toBeNull();
     await click(checkbox("Apply the AI settings"));
-    await click(checkbox("Apply the Cloudflare R2 settings"));
     expect(button("Import").disabled).toBe(true);
     await type(preview.querySelector("#import-passphrase"), "the wrong passphrase");
     await click(button("Import"));
     expect(calls.filter(([cmd]) => cmd === "data_import")[0][1]).toEqual({
-      from: "/u/Downloads/wardrobe-backup.zip", replace: false, settings: { groups: ["ai", "cloudflare-r2"], passphrase: "the wrong passphrase" },
+      from: "/u/Downloads/wardrobe-backup.zip", replace: false, settings: { groups: ["ai"], passphrase: "the wrong passphrase" },
     });
     expect(container.querySelector('[data-testid="import-passphrase-error"]').textContent).toBe("Wrong passphrase.");
     expect(container.querySelector('[data-testid="backup-preview"]')).toBeTruthy();
 
     await type(container.querySelector("#import-passphrase"), PASSPHRASE);
     await click(button("Import"));
-    // R2 was refused before anything changed: unticked, with the reason.
-    expect(checkbox("Apply the Cloudflare R2 settings").checked).toBe(false);
-    expect(checkbox("Apply the Cloudflare R2 settings").disabled).toBe(true);
-    expect(container.querySelector('[data-testid="backup-group-cloudflare-r2"]').textContent).toContain("credential pair is incomplete");
-    expect(checkbox("Apply the AI settings").checked).toBe(true);
+    // Refused before anything changed: unticked, with the reason.
+    expect(checkbox("Apply the AI settings").checked).toBe(false);
+    expect(checkbox("Apply the AI settings").disabled).toBe(true);
+    expect(container.querySelector('[data-testid="backup-group-ai"]').textContent).toContain("is not a single line");
 
     await click(button("Import"));
-    expect(calls.filter(([cmd]) => cmd === "data_import")[2][1].settings).toEqual({ groups: ["ai"], passphrase: PASSPHRASE });
+    expect(calls.filter(([cmd]) => cmd === "data_import")[2][1].settings).toBeNull();
     // Replace keeps the same choice.
     await click(button("Replace"));
     expect(calls.filter(([cmd]) => cmd === "data_import")[3][1]).toEqual({
-      from: "/u/Downloads/wardrobe-backup.zip", replace: true, settings: { groups: ["ai"], passphrase: PASSPHRASE },
+      from: "/u/Downloads/wardrobe-backup.zip", replace: true, settings: null,
     });
     const result = container.querySelector('[data-testid="import-result"]').textContent;
     expect(result).toContain("Imported 120 files");
-    expect(result).toContain("Settings applied: AI.");
     expect(container.querySelector('[data-testid="backup-preview"]')).toBeNull();
     expect(container.innerHTML).not.toContain(PASSPHRASE);
+  });
+
+  it("previews and imports a photo-only file without asking to replace the wardrobe", async () => {
+    const calls = backend({
+      pick_backup_file: "/u/wardrobe-originals.zip",
+      backup_inspect: { ...INSPECTED, backup: { ...INSPECTED.backup, content: "originals" }, archive: { files: 7, bytes: 2048, archiveGeneration: 7, aiMode: null }, settings: null, groups: [] },
+      data_import: {
+        status: "imported", files: 3, bytes: 2048, warnings: [], to: "/u/data", backup: null, settings: null, rejected: [],
+        photos: { added: 2, replaced: 1, same: 3, unlinked: 1, replacedCopies: "/u/data/.local-backup/replaced-photos-x" },
+      },
+    });
+    await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await click(button("Import backup file…"));
+    const preview = container.querySelector('[data-testid="backup-preview"]').textContent;
+    expect(preview).toContain("Original photos only: 7 files");
+    expect(preview).toContain("Items, outfits and tags do not change.");
+    expect(preview).not.toContain("replaced, not merged");
+    await click(button("Import"));
+    expect(calls).toContainEqual(["data_import", { from: "/u/wardrobe-originals.zip", replace: false, settings: null }]);
+    const result = container.querySelector('[data-testid="import-result"]').textContent;
+    expect(result).toContain("Photos imported: 2 added, 1 replaced, 3 already here, 1 left out because no item uses them.");
+    expect(result).toContain("replaced-photos-x");
   });
 
   it("imports a folder as before and shows a backup that cannot be read", async () => {

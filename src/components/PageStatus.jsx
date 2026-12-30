@@ -84,8 +84,8 @@ export function DecorativeSpinner({ className, ...props }) {
 }
 
 /**
- * One status line with an optional spinner: what `.drive-working` and
- * `.drive-spinner` draw today in Google Drive, Cloudflare R2 and Local backup.
+ * One status line with an optional spinner: what `.local-backup-working` and
+ * `.local-backup-spinner` draw today in Settings › Esporta e importa.
  * `role` (and `aria-live`, `lang`…) pass through unchanged, so a line keeps the
  * role it had: `<StatusLine busy role="status">Verifico…</StatusLine>`.
  */
@@ -98,5 +98,5 @@ export function StatusLine({ busy = false, className, children, ...props }) {
   );
 }
 
-/** The small muted hint under a control or section (`.drive-hint` today). */
+/** The small muted hint under a control or section (`.local-backup-hint` today). */
 export const statusHintClassName = "m-0 text-xs text-muted-foreground";

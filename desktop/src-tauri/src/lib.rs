@@ -309,7 +309,11 @@ pub fn export_data(
         (true, false) => " with settings",
         _ => "",
     };
-    logs.app(&format!("export-data to {}{included}", to.display()));
+    logs.app(&format!(
+        "export-data ({}) to {}{included}",
+        options.content.as_str(),
+        to.display()
+    ));
     let secrets = if options.secrets {
         secrets::present(state.secrets.as_ref())
     } else {
@@ -325,6 +329,7 @@ pub fn export_data(
         &state.layout,
         to,
         &data_dir,
+        options.content,
         options.settings,
         passphrase,
         &env,
@@ -621,8 +626,6 @@ fn next_differs(current: &DesktopConfig, next: &DesktopConfig, group: &str) -> b
         backup::GROUP_AI => {
             current.provider != next.provider || current.overrides != next.overrides
         }
-        backup::GROUP_DRIVE => current.google_drive != next.google_drive,
-        backup::GROUP_R2 => current.cloudflare_r2 != next.cloudflare_r2,
         _ => false,
     }
 }
@@ -1124,6 +1127,23 @@ pub fn run() {
             for warning in warnings {
                 log::warn!("{warning}");
             }
+            // What a version with cloud sync left in config.json and in the
+            // keychain (below). Kept while its folders are in the data
+            // directory: a cloud restore cut short there may need them, in the
+            // version that started it. The server removes the folders.
+            let data_dir = config.effective_data_dir(&dirs);
+            let cloud_data_left = [".google-drive", ".cloudflare-r2"]
+                .iter()
+                .any(|name| data_dir.join(name).exists());
+            let retired: Vec<&str> = config::RETIRED_STORE_KEYS
+                .into_iter()
+                .filter(|key| !cloud_data_left && store.delete(key))
+                .collect();
+            if !retired.is_empty() {
+                if let Err(error) = store.save() {
+                    log::warn!("cannot save config.json: {error}");
+                }
+            }
             // An earlier version left the launch-at-login entry unquoted.
             if let Err(error) = autostart::quote_run_entry(&app.package_info().name) {
                 log::warn!("launch at login: {error}");
@@ -1175,6 +1195,12 @@ pub fn run() {
                 Timing::default(),
             );
             let (secret_store, secrets_persistent) = secret_store();
+            // The secrets of the cloud sync an earlier version had.
+            if !cloud_data_left {
+                for error in secrets::delete_retired(secret_store.as_ref()) {
+                    log::warn!("cannot remove an old cloud secret: {error}");
+                }
+            }
             app.manage(AppState {
                 sidecar: manager.clone(),
                 dirs,
@@ -1256,10 +1282,6 @@ pub fn run() {
             commands::secret_status,
             commands::secret_set,
             commands::secret_delete,
-            commands::r2_set_credentials,
-            commands::r2_clear_credentials,
-            commands::r2_status,
-            commands::r2_verify,
             commands::app_info,
             commands::server_health,
             commands::data_import,

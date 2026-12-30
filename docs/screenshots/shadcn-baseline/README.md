@@ -42,8 +42,6 @@ In entrambi i casi `.env` era quello del clone: provider OpenRouter, nessuna fot
 | `overview-pieces-selection` | Pieces con 2 capi selezionati (barra di selezione; su telefono il cassetto) |
 | `inspo-empty` / `inspo-sources-empty` | Inspo vuota, schede All e Sources |
 | `settings-ai` | Settings › AI |
-| `settings-cloud-backup-drive` | Settings › Cloud backup › Google Drive (non configurato) |
-| `settings-cloud-backup-r2` | Settings › Cloud backup › Cloudflare R2 (non configurato) |
 | `settings-local-backup` | Settings › Local backup |
 | `onboarding-welcome` | procedura guidata, benvenuto |
 | `onboarding-provider` | procedura guidata, scelta del provider |
@@ -64,10 +62,9 @@ Richiedono dati, chiavi o azioni che scrivono nell'archivio, oppure una gesture 
 - **Mirror con risultato**: richiede una foto e una chiamata AI.
 - **Declutter sbloccato** (candidati da togliere, capi messi da parte): servono 14 giorni di "Wore it".
 - **Finestra di conferma** (`ConfirmDialog`, per es. "Delete from wardrobe"), rinomina con `EditableTitle`, `TagEditor` in modifica: confermare scriverebbe; si aprono dalle schermate già catturate.
-- **Settings con provider configurati**: Google Drive collegato o in sincronizzazione, R2 configurato, test di connessione, anteprime di ripristino, import di un backup locale (anteprima, conferma, `recovery_required`), sola lettura `409 managed_by_desktop` dell'app desktop, TEST/PROD e badge di Gemini.
+- **Settings con provider configurati**: import di un backup locale (anteprima, conferma, `recovery_required`), sola lettura `409 managed_by_desktop` dell'app desktop, TEST/PROD e badge di Gemini.
 - **Manutenzione dell'archivio** (avviso al posto del guardaroba, azioni nascoste), **errore di caricamento**, **offline**.
 - **Stati intermedi delle animazioni** (card → pannello, chip → pannello, trascinamento del bottom sheet), barra compatta di `MobileCompactBar` dopo lo scorrimento, menu delle categorie su telefono.
-- **Link diretti** `?googleDrive=…` e `?settings=archive&provider=r2`: portano alle stesse schermate di Settings già catturate, con un messaggio di esito che richiede un flusso OAuth reale.
 
 ## Rifare le schermate
 

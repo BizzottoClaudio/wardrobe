@@ -1,6 +1,6 @@
 # Via il cloud, export e import locali
 
-Piano del 2026-12-30, scritto su `main` a `5427f5f`. Sostituisce il piano "Via il cloud, backup completo in una cartella sul Desktop" del 29 dicembre. Rivisto in due giri da un agente avversario (Opus 5.6, effort high); le obiezioni accolte sono già nel testo. Stato: **da approvare**, nessun codice scritto.
+Piano del 2026-12-30, scritto su `main` a `5427f5f`. Sostituisce il piano "Via il cloud, backup completo in una cartella sul Desktop" del 29 dicembre. Rivisto in due giri da un agente avversario (Opus 5.6, effort high); le obiezioni accolte sono già nel testo. Stato: **approvato il 2026-12-30**, con i default delle domande in fondo; **realizzato** (F1–F7) su `feat/local-export-import`.
 
 ## Richiesta
 
@@ -69,20 +69,8 @@ L'ordine è obbligato: F1 prima di F2 (altrimenti si perde la protezione dei fil
 
 Nessun cambio di comportamento.
 
-1. **Nuovo plugin `wardrobe-archive-guard`** (`scripts/archive-guard-api.mjs`, `enforce: "pre"`, primo in `api-plugins.mjs`). Oggi queste due protezioni le monta il plugin di Google Drive (`google-drive-api.mjs:339-342, 513-514`):
-   - il blocco dell'accesso HTTP ai file privati: `createPrivateFileGuard` si sposta in `scripts/private-file-guard.mjs`, con `hasPrivateControlPathComponent` da `google-drive-private-path.mjs`, e con il controllo che durante `vite build` rifiuta dati privati sotto `public/`;
-   - `createArchiveAdmissionMiddleware`, che ferma le scritture durante uno scambio di archivio.
-
-   Il recupero all'avvio (`ensureArchiveRecovered`) resta nel plugin Drive fino a F2: se il guard lo eseguisse prima che Drive abbia registrato il suo, un journal Drive bloccherebbe invece di recuperare.
-2. **Funzioni da spostare**:
-
-   | Funzione | Da | A |
-   | --- | --- | --- |
-   | `isSemanticallyEmpty` | `google-drive-sync.mjs` | `archive-store.mjs` |
-   | `contentFingerprint` | `cloudflare-r2-layout.mjs` | `archive-store.mjs` |
-   | `isRemoteHostname` | `src/google-drive-storage.js` | `src/remote-host.js` |
-   | `formatTransfer` | `src/cloudflare-r2-storage.js` | `src/transfer-progress.jsx` |
-
+1. **Protezione dei file privati**: `createPrivateFileGuard`, `hasPrivateControlPathComponent` e il controllo che durante `vite build` rifiuta dati privati sotto `public/` passano da `google-drive-api.mjs` e `google-drive-private-path.mjs` a `scripts/private-file-guard.mjs`. Il plugin che li monta nasce in F2, insieme alla rimozione di quello di Drive: crearlo prima creerebbe solo un doppione temporaneo.
+2. **`isSemanticallyEmpty` e `contentFingerprint`** passano dai moduli Drive e R2 ad `archive-store.mjs`. `isRemoteHostname` e `formatTransfer` non si spostano: li usa solo il cloud.
 3. **Test**:
    - `test/helpers/r2-archive-fixture.mjs` diventa `archive-fixture.mjs`;
    - `manualClock` esce da `r2-sync-harness.mjs`;
@@ -92,12 +80,12 @@ Nessun cambio di comportamento.
 ### F2. Server e riga di comando senza cloud
 
 1. **Si cancellano**: `scripts/google-drive-*.mjs`, `scripts/cloudflare-r2-*.mjs`, `scripts/archive-restore.mjs`, `scripts/r2-spike.mjs`, il comando `r2-export` in `server.mjs`, la dipendenza `@aws-sdk/client-s3`. `shared/cloudflare-r2-config.mjs` resta fino a F4 perché lo importano il Rust, l'interfaccia web e il pannello desktop.
-2. **`api-plugins.mjs`**: escono i tre plugin cloud e l'opzione `sync`. Il recupero all'avvio passa al guard.
+2. **`api-plugins.mjs`**: escono i tre plugin cloud e l'opzione `sync`. Al posto del primo entra **`wardrobe-archive-guard`** (`scripts/archive-guard-api.mjs`, `enforce: "pre"`, sempre primo), che fa quello che oggi fa il plugin di Drive per tutti: blocco dei file privati, `createArchiveAdmissionMiddleware`, recupero all'avvio (`ensureArchiveRecovered`) e controllo di `vite build`.
 3. **`archive-coordinator.mjs`**:
    - `controlPaths` punta a `.archive-control/` (D9). Da allineare: l'elenco delle cartelle private del guard, `vite.config.mjs` (deny e watch), `.gitignore`, `storage.rs` (`drive_in_use`), i test che citano `archive-coordination`;
    - escono `setArchiveRecovery`, `onArchiveWritten` con l'opzione `notify`, le eccezioni Drive e R2 dell'admission;
-   - `registerArchiveRecovery` resta, con ordine `["legacy-cloud", "local-backup"]`.
-4. **Pulizia delle cartelle cloud** (nuovo `scripts/legacy-cloud-cleanup.mjs`, registrato come `legacy-cloud`, quindi vale anche per `bulk-import`). Una sola funzione, `cloudRestorePending(dataDir)`, è vera se esiste `.google-drive/restore/restore-journal.json` o `.cloudflare-r2/restore/restore-journal.json`, oppure se `.google-drive/sync-state.json` ha `restoreAuthorization.active`:
+   - escono anche `registerArchiveRecovery` e il registro: restano due passi fissi, `legacy-cloud` e poi `local-backup`.
+4. **Pulizia delle cartelle cloud** (nuovo `scripts/legacy-cloud-cleanup.mjs`, eseguito come passo `legacy-cloud`, quindi vale anche per `bulk-import`). Una sola funzione, `cloudRestorePending(dataDir)`, è vera se esiste `.google-drive/restore/restore-journal.json` o `.cloudflare-r2/restore/restore-journal.json`, oppure se `.google-drive/sync-state.json` ha `restoreAuthorization.active`:
    - **se è vera** non si cancella nulla e la recovery fallisce con `legacy_cloud_restore_pending`. Il server **non parte** (gli errori di recovery risalgono da `configResolved`) e scrive: "C'è un ripristino cloud interrotto: completalo con la versione precedente di Wardrobe, poi aggiorna". Va verificato che il pannello desktop mostri questo testo;
    - **altrimenti** le due cartelle si cancellano direttamente, senza rinominarle. Un errore finisce nel log e non blocca: al prossimo avvio la cartella c'è ancora, con lo stesso nome già protetto, e si riprova;
    - `data-import.mjs` non passa dalla recovery e sposta l'intera cartella dati in `…before-import-…`. Cancella le due cartelle cloud anche lì, ma **solo se `cloudRestorePending` è falsa**; altrimenti le lascia e aggiunge un avviso;

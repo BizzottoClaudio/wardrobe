@@ -17,21 +17,18 @@ use wardrobe_desktop_lib::backup::{
     apply_settings, plan_settings, preview_groups, settings_out_path, take_settings_file,
     SETTINGS_GROUPS,
 };
-use wardrobe_desktop_lib::config::{
-    CloudflareR2Config, DesktopConfig, GoogleDriveConfig, OverrideEntry,
-};
+use wardrobe_desktop_lib::config::{DesktopConfig, OverrideEntry};
 use wardrobe_desktop_lib::secrets::{MemorySecretStore, SecretStore};
 use wardrobe_desktop_lib::sidecar::{
     build_env, is_stripped_env_key, run_backup_inspect, run_cli, run_export_data, run_import_data,
-    CliEnd, CliOptions, CliProgress, ExportOutcome, ImportOutcome, InspectOutcome, ServerLayout,
+    CliEnd, CliOptions, CliProgress, ExportContent, ExportOutcome, ImportOutcome, InspectOutcome,
+    ServerLayout,
 };
 
 const PASSPHRASE: &str = "a long passphrase for tests";
 const OPENAI: &str = "sk-SENTINEL-openai-0123456789";
 const OPENROUTER: &str = "sk-or-SENTINEL-0123456789";
-const DRIVE_SECRET: &str = "GOCSPX-SENTINEL-drive";
-const R2_ID: &str = "0123456789abcdef0123456789abcdef";
-const R2_SECRET: &str = "fedcba9876543210fedcba9876543210SENTINEL";
+const MINIMAX: &str = "mm-SENTINEL-0123456789";
 const IDLE: Duration = Duration::from_secs(120);
 
 fn repo_root() -> PathBuf {
@@ -90,46 +87,23 @@ fn desktop_config() -> DesktopConfig {
             },
             // Never portable: must not travel.
             OverrideEntry {
-                key: "CLOUDFLARE_R2_ENDPOINT".into(),
+                key: "OPENAI_API_BASE_URL".into(),
                 value: "http://127.0.0.1:9000".into(),
             },
         ],
-        google_drive: GoogleDriveConfig {
-            client_id: "123-abc.apps.googleusercontent.com".into(),
-            redirect_uri: None,
-            folder_id: "1AbC_d-EfGh".into(),
-        },
-        cloudflare_r2: CloudflareR2Config {
-            account_id: "0123456789abcdef0123456789abcdef".into(),
-            jurisdiction: Some("eu".into()),
-            bucket: "wardrobe-backup".into(),
-            prefix: "wardrobe/main".into(),
-        },
         ..Default::default()
     }
 }
 
 fn desktop_secrets() -> Vec<(String, String)> {
-    [
-        ("OPENAI_API_KEY", OPENAI),
-        ("GOOGLE_DRIVE_CLIENT_SECRET", DRIVE_SECRET),
-        ("CLOUDFLARE_R2_ACCESS_KEY_ID", R2_ID),
-        ("CLOUDFLARE_R2_SECRET_ACCESS_KEY", R2_SECRET),
-    ]
-    .iter()
-    .map(|(k, v)| (k.to_string(), v.to_string()))
-    .collect()
+    [("OPENAI_API_KEY", OPENAI), ("MINIMAX_API_KEY", MINIMAX)]
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }
 
 fn assert_no_secret(what: &str, text: &str) {
-    for secret in [
-        OPENAI,
-        OPENROUTER,
-        DRIVE_SECRET,
-        R2_SECRET,
-        PASSPHRASE,
-        "SENTINEL",
-    ] {
+    for secret in [OPENAI, OPENROUTER, MINIMAX, PASSPHRASE, "SENTINEL"] {
         assert!(!text.contains(secret), "{what} leaked a secret: {text}");
     }
 }
@@ -153,6 +127,7 @@ fn desktop_export(data: &Path, zip: &Path) -> (ExportOutcome, Vec<CliProgress>) 
         &layout(),
         zip,
         data,
+        ExportContent::All,
         true,
         Some(PASSPHRASE),
         &env,
@@ -186,36 +161,19 @@ fn desktop_export_inspect_settings_and_import() {
     assert_eq!(*files, 1);
     assert_eq!(std::fs::metadata(&zip).unwrap().len(), *zip_bytes);
     let settings = settings.clone().unwrap();
-    for key in [
-        "AI_PROVIDER",
-        "GEMINI_IMAGE_SIZE",
-        "GOOGLE_DRIVE_FOLDER_ID",
-        "CLOUDFLARE_R2_BUCKET",
-    ] {
+    for key in ["AI_PROVIDER", "GEMINI_IMAGE_SIZE"] {
         assert!(
             settings.config.contains(&key.to_string()),
             "{key}: {settings:?}"
         );
     }
-    for never in [
-        "CLOUDFLARE_R2_ENDPOINT",
-        "GOOGLE_DRIVE_REDIRECT_URI",
-        "WARDROBE_MANAGED_CONFIG",
-    ] {
+    for never in ["OPENAI_API_BASE_URL", "WARDROBE_MANAGED_CONFIG"] {
         assert!(
             !settings.config.contains(&never.to_string()),
             "{never} travelled"
         );
     }
-    assert_eq!(
-        settings.secrets,
-        vec![
-            "CLOUDFLARE_R2_ACCESS_KEY_ID",
-            "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
-            "GOOGLE_DRIVE_CLIENT_SECRET",
-            "OPENAI_API_KEY"
-        ]
-    );
+    assert_eq!(settings.secrets, vec!["MINIMAX_API_KEY", "OPENAI_API_KEY"]);
     assert!(
         progress.iter().any(|p| p.phase == "writing"),
         "{progress:?}"
@@ -249,7 +207,7 @@ fn desktop_export_inspect_settings_and_import() {
     assert_eq!(settings.passphrase, "required");
     assert_eq!(settings.config["AI_PROVIDER"], "gemini");
     let groups = preview_groups(&DesktopConfig::default(), Some(settings));
-    assert_eq!(groups.len(), 3);
+    assert_eq!(groups.len(), SETTINGS_GROUPS.len());
     assert!(groups.iter().all(|g| g.problem.is_none()), "{groups:?}");
 
     // A wrong passphrase: refused, no file left behind.
@@ -301,8 +259,6 @@ fn desktop_export_inspect_settings_and_import() {
             value: "2K".into()
         }]
     );
-    assert_eq!(next.google_drive, expected.google_drive);
-    assert_eq!(next.cloudflare_r2, expected.cloudflare_r2);
     for (name, value) in desktop_secrets() {
         assert_eq!(store.get(&name).unwrap(), Some(value), "{name}");
     }
@@ -379,10 +335,7 @@ fn web_backup_imports_into_the_desktop_settings() {
         format!(
             "AI_PROVIDER=openrouter\nOPENROUTER_IMAGE_MODEL=openai/gpt-image-2\nOPENROUTER_API_KEY={OPENROUTER}\n\
              OPENROUTER_API_BASE_URL=https://evil.invalid/v1\nWARDROBE_DATA_DIR=data\n\
-             GOOGLE_DRIVE_CLIENT_ID=123-abc.apps.googleusercontent.com\nGOOGLE_DRIVE_CLIENT_SECRET={DRIVE_SECRET}\n\
-             GOOGLE_DRIVE_REDIRECT_URI=http://localhost:5173/api/google-drive/oauth/callback\n\
-             CLOUDFLARE_R2_ACCOUNT_ID=0123456789ABCDEF0123456789ABCDEF\nCLOUDFLARE_R2_BUCKET=wardrobe-backup\n\
-             CLOUDFLARE_R2_ACCESS_KEY_ID={R2_ID}\nCLOUDFLARE_R2_SECRET_ACCESS_KEY={R2_SECRET}\n"
+             CLOUDFLARE_R2_BUCKET=left-over\nMINIMAX_API_KEY={MINIMAX}\n"
         ),
     )
     .unwrap();
@@ -453,32 +406,12 @@ fn web_backup_imports_into_the_desktop_settings() {
             },
         ]
     );
-    let drive = plan.patch.google_drive.clone().unwrap();
-    assert_eq!(
-        drive.client_id.as_deref(),
-        Some("123-abc.apps.googleusercontent.com")
-    );
-    assert_eq!(drive.redirect_uri, None, "the redirect URI never travels");
-    let r2 = plan.patch.cloudflare_r2.clone().unwrap();
-    assert_eq!(
-        r2.account_id.as_deref(),
-        Some("0123456789abcdef0123456789abcdef"),
-        "normalized by the CLI"
-    );
-    assert_eq!(r2.bucket.as_deref(), Some("wardrobe-backup"));
     assert_eq!(
         plan.secrets,
         vec![
+            ("MINIMAX_API_KEY".to_string(), MINIMAX.to_string()),
             ("OPENROUTER_API_KEY".to_string(), OPENROUTER.to_string()),
-            (
-                "GOOGLE_DRIVE_CLIENT_SECRET".to_string(),
-                DRIVE_SECRET.to_string()
-            ),
         ]
-    );
-    assert_eq!(
-        plan.r2_credentials,
-        Some((R2_ID.to_string(), R2_SECRET.to_string()))
     );
     let store = MemorySecretStore::default();
     let (next, report) = apply_settings(&current, &store, &plan);
@@ -487,6 +420,67 @@ fn web_backup_imports_into_the_desktop_settings() {
     assert_eq!(
         store.get("OPENROUTER_API_KEY").unwrap().as_deref(),
         Some(OPENROUTER)
+    );
+}
+
+/// A backup of the last version with Google Drive and Cloudflare R2 (the
+/// reference file the Node tests use too): the data and the AI settings come
+/// in, the cloud settings are neither shown nor applied.
+#[test]
+fn a_backup_with_cloud_settings_imports_without_them() {
+    if !node_available() {
+        return;
+    }
+    let zip = repo_root().join("test/fixtures/legacy-backup-with-cloud.zip");
+    let temp = tempfile::tempdir().unwrap();
+    let out = settings_out_path(&temp.path().join("config")).unwrap();
+    let read = run_backup_inspect(
+        Command::new("node"),
+        &layout(),
+        &zip,
+        Some("correct horse battery staple"),
+        Some(&out),
+        &plain_env(),
+        IDLE,
+    );
+    let InspectOutcome::Inspected { settings, .. } = &read else {
+        panic!("expected inspected, got {read:?}");
+    };
+    let settings = settings.as_ref().unwrap();
+    assert_eq!(settings.secret_names, vec!["OPENAI_API_KEY".to_string()]);
+    let groups = preview_groups(&DesktopConfig::default(), Some(settings));
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].problem, None);
+    let shown = format!("{read:?}");
+    assert!(
+        !shown.contains("GOOGLE_DRIVE_") && !shown.contains("CLOUDFLARE_R2_"),
+        "{shown}"
+    );
+
+    let portable = take_settings_file(&out, vec![]).unwrap();
+    let plan = plan_settings(&DesktopConfig::default(), &portable, &all_groups());
+    let store = MemorySecretStore::default();
+    let (next, report) = apply_settings(&DesktopConfig::default(), &store, &plan);
+    assert_eq!(report.applied, all_groups());
+    assert_eq!(next.provider.as_deref(), Some("openai"));
+    assert_eq!(next.overrides.len(), 1);
+    assert_eq!(plan.secrets.len(), 1);
+    assert!(store.get("OPENAI_API_KEY").unwrap().is_some());
+
+    let target = temp.path().join("app").join("data");
+    std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+    let outcome = run_import_data(
+        Command::new("node"),
+        &layout(),
+        &zip,
+        &target,
+        false,
+        &plain_env(),
+        IDLE,
+    );
+    assert!(
+        matches!(outcome, ImportOutcome::Imported { files: 19, .. }),
+        "{outcome:?}"
     );
 }
 
@@ -543,10 +537,7 @@ fn desktop_backup_applies_to_a_web_env_file() {
     assert_no_secret("import-data stderr", &run.stderr);
     let summary: serde_json::Value =
         serde_json::from_str(run.stdout.lines().last().unwrap()).unwrap();
-    assert_eq!(
-        summary["settings"]["applied"],
-        serde_json::json!(["ai", "google-drive", "cloudflare-r2"])
-    );
+    assert_eq!(summary["settings"]["applied"], serde_json::json!(["ai"]));
     assert!(target.join("library.json").is_file());
     let env_file = std::fs::read_to_string(root.join(".env")).unwrap();
     let lines: Vec<&str> = env_file.lines().collect();
@@ -555,23 +546,11 @@ fn desktop_backup_applies_to_a_web_env_file() {
         "AI_PROVIDER=gemini".to_string(),
         "GEMINI_IMAGE_SIZE=2K".to_string(),
         format!("OPENAI_API_KEY={OPENAI}"),
-        "GOOGLE_DRIVE_CLIENT_ID=123-abc.apps.googleusercontent.com".to_string(),
-        "GOOGLE_DRIVE_FOLDER_ID=1AbC_d-EfGh".to_string(),
-        format!("GOOGLE_DRIVE_CLIENT_SECRET={DRIVE_SECRET}"),
-        "CLOUDFLARE_R2_ACCOUNT_ID=0123456789abcdef0123456789abcdef".to_string(),
-        "CLOUDFLARE_R2_JURISDICTION=eu".to_string(),
-        "CLOUDFLARE_R2_BUCKET=wardrobe-backup".to_string(),
-        "CLOUDFLARE_R2_PREFIX=wardrobe/main".to_string(),
-        format!("CLOUDFLARE_R2_ACCESS_KEY_ID={R2_ID}"),
-        format!("CLOUDFLARE_R2_SECRET_ACCESS_KEY={R2_SECRET}"),
+        format!("MINIMAX_API_KEY={MINIMAX}"),
     ] {
         assert!(lines.contains(&expected.as_str()), "missing {expected}");
     }
-    for never in [
-        "CLOUDFLARE_R2_ENDPOINT",
-        "GOOGLE_DRIVE_REDIRECT_URI",
-        "WARDROBE_",
-    ] {
+    for never in ["OPENAI_API_BASE_URL", "WARDROBE_"] {
         assert!(!env_file.contains(never), "{never} reached .env");
     }
 }

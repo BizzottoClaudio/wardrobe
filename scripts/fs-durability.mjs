@@ -23,7 +23,7 @@ export async function fsyncDirectory(directory) {
 
 // On Windows a rename over a file fails while any handle is open on it, even
 // a read-only handle that allows deletion and even one held by Wardrobe
-// itself (a request reading the catalog, the Drive snapshot stream). libuv
+// itself (a request reading the catalog, a backup export). libuv
 // reports that sharing violation as EPERM for a rename and EBUSY for an open;
 // EACCES covers a file an antivirus or indexer holds for a moment. The holder
 // almost always lets go within milliseconds, so the operation is retried for

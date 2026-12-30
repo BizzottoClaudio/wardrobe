@@ -1,5 +1,5 @@
 /**
- * Local backup controller (Settings › Local backup): dependency-light and
+ * Local backup controller (Settings › Esporta e importa): dependency-light and
  * importable by Node tests; `local-backup.jsx` is a thin React view on top.
  *
  * It reads `GET /api/local-backup/status` and runs the export: a check
@@ -50,7 +50,7 @@ export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
   backup_too_large: "L’archivio contiene troppi file per un backup (al massimo 50.000).",
   settings_invalid: "Alcune impostazioni non sono valide.",
   archive_changed: "L’archivio è cambiato durante l’operazione: riprova.",
-  archive_maintenance: "L’archivio è in manutenzione (ripristino o sincronizzazione in corso): riprova tra poco.",
+  archive_maintenance: "L’archivio è in manutenzione (ripristino in corso): riprova tra poco.",
   export_running: "C’è già un export in corso: aspetta che il download finisca.",
   managed_by_desktop: "Nell’app desktop il backup locale si gestisce dal pannello di controllo › Storage.",
   recovery_required: "Un’operazione precedente sull’archivio non si è chiusa correttamente: riavvia Wardrobe.",
@@ -61,12 +61,13 @@ export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
   backup_unsupported: "Questo backup è stato creato da una versione più recente di Wardrobe o usa un formato non supportato.",
   passphrase_required: "Serve la passphrase dei segreti per applicare le chiavi scelte.",
   passphrase_invalid: "Passphrase errata.",
+  export_empty: "Non ci sono foto di questo tipo. Le foto originali si conservano per i capi importati dall’8 ottobre 2026.",
+  photos_nothing: "In questo file non ci sono foto da aggiungere al guardaroba.",
+  photos_partial: "Non tutte le foto sono state aggiunte. Riprova con lo stesso file: quelle già aggiunte vengono saltate.",
   insufficient_space: "Spazio su disco insufficiente per importare questo backup.",
   import_running: "C’è già un import in corso.",
   import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare un backup.",
-  sync_restore_pending: "Un ripristino dal cloud è in corso o in attesa: riprova quando è terminato.",
-  drive_sync_active: "La sincronizzazione con Google Drive è attiva: disattivala prima di importare un backup.",
-  drive_sync_unreadable: "Non riesco a leggere lo stato della sincronizzazione con Google Drive, quindi non posso escludere che sia attiva: riprova tra poco; se il problema resta, controlla Cloud backup › Google Drive.",
+  legacy_cloud_restore_pending: "C’è un ripristino cloud interrotto: completalo con la versione precedente di Wardrobe, poi aggiorna.",
   local_changed_after_preview: "I dati locali sono cambiati dopo l’anteprima: controlla la nuova anteprima e conferma di nuovo.",
   sync_conflict: "Questa anteprima non è più valida: controlla quella nuova e riprova.",
   cancelled: "Operazione annullata.",
@@ -101,7 +102,7 @@ export function presentLocalBackupError(error) {
 
 const NUMBER = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
 
-/** Decimal bytes in Italian (10^6 = MB), like `formatArchiveBytes` of the Drive panel: "2,1 GB". */
+/** Decimal bytes in Italian (10^6 = MB), "2,1 GB". */
 export function formatBackupBytes(value) {
   const bytes = Number(value);
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 byte";
@@ -121,23 +122,33 @@ export function formatArchiveSummary(archive) {
 }
 
 /** The download URL; secrets are never requested (the server refuses them). */
-export function localBackupDownloadUrl({ settings = false } = {}) {
-  return `${DOWNLOAD_ROUTE}?settings=${settings ? 1 : 0}`;
+export function localBackupDownloadUrl({ settings = false, content = "all" } = {}) {
+  return `${DOWNLOAD_ROUTE}?${content === "all" ? `settings=${settings ? 1 : 0}` : `content=${content}`}`;
+}
+
+/** What can be exported, as the server names it (`EXPORT_CONTENTS`). */
+export const EXPORT_CHOICES = Object.freeze([
+  { id: "all", label: "Tutto", hint: "Capi, tag, outfit, cheat sheet, ispirazioni e tutte le foto. Serve questo per ripristinare il guardaroba." },
+  { id: "originals", label: "Solo foto originali", hint: "Le foto che hai caricato e quelle di riferimento." },
+  { id: "generated", label: "Solo foto generate e modificate", hint: "Scontorni, foto indossate, outfit, cheat sheet e ispirazioni." },
+]);
+
+/** The confirmation of a photo-only import, from the preview's counts: "Aggiungi 12 foto e sostituiscine 3". */
+export function photoImportAction({ add = 0, replace = 0 } = {}) {
+  if (add && replace) return `Aggiungi ${NUMBER.format(add)} foto e sostituiscine ${NUMBER.format(replace)}`;
+  if (replace) return `Sostituisci ${NUMBER.format(replace)} foto`;
+  return add ? `Aggiungi ${NUMBER.format(add)} foto` : "Importa le foto";
 }
 
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
-  ai: "AI (provider, modelli e chiavi)",
-  "google-drive": "Google Drive",
-  "cloudflare-r2": "Cloudflare R2",
+  ai: "Impostazioni AI (provider, modelli e chiavi)",
 });
 
 /** Why a group cannot be applied (or was skipped). */
 export const IMPORT_GROUP_REASONS = Object.freeze({
   invalid: "contiene valori non validi",
   empty: "non contiene valori",
-  r2_sync_active: "la sincronizzazione con Cloudflare R2 è attiva",
-  drive_linked: "Google Drive è collegato",
   interrupted: "l’import si è interrotto prima di applicarle",
   write_failed: "il file .env non si è potuto scrivere",
 });
@@ -244,7 +255,7 @@ export function createLocalBackupController({
     statusError: null,
     /** "export" while the check runs. */
     busy: null,
-    /** The last export started: `{ files, bytes, zipBytes, settings }`. */
+    /** The last export started: `{ content, files, bytes, zipBytes, settings }`. */
     exported: null,
     exportError: null,
     /** "upload" | "confirm" | "cancel" | "recover" while that request runs. */
@@ -297,7 +308,8 @@ export function createLocalBackupController({
     const current = status?.import;
     if (!current?.importId) return;
     if (IMPORT_ACTIVE_STAGES.includes(current.stage)) watchedImports.add(current.importId);
-    if (current.stage === "complete" && watchedImports.has(current.importId) && !notifiedImports.has(current.importId)) {
+    const changed = current.stage === "complete" || (current.stage === "failed" && current.error?.code === "photos_partial");
+    if (changed && watchedImports.has(current.importId) && !notifiedImports.has(current.importId)) {
       notifiedImports.add(current.importId);
       try { onArchiveChanged?.(); } catch { /* a listener never breaks polling */ }
     }
@@ -330,10 +342,10 @@ export function createLocalBackupController({
   }
 
   /** `POST export/check`: resolves the presented check, or null (the error is published). */
-  async function checkExport({ settings = false } = {}) {
+  async function checkExport({ settings = false, content = "all" } = {}) {
     const id = ++sequence;
     try {
-      const result = presentCheck(await send(CHECK_ROUTE, { method: "POST", body: JSON.stringify({ settings: settings === true }) }));
+      const result = presentCheck(await send(CHECK_ROUTE, { method: "POST", body: JSON.stringify(content === "all" ? { settings: settings === true } : { content }) }));
       if (id !== sequence || stopped) return null;
       if (!result) throw { code: "unknown" };
       return result;
@@ -348,18 +360,18 @@ export function createLocalBackupController({
    * The "Scarica backup" button: check, then start the browser download.
    * Resolves `true` when the download started.
    */
-  async function exportBackup({ settings = false } = {}) {
+  async function exportBackup({ settings = false, content = "all" } = {}) {
     if (snapshot.busy || snapshot.status?.managed || snapshot.status?.maintenance.active) return false;
     publish({ busy: "export", exportError: null, exported: null });
     try {
-      const check = await checkExport({ settings });
+      const check = await checkExport({ settings, content });
       if (!check || stopped) return false;
-      try { startDownload(localBackupDownloadUrl({ settings })); }
+      try { startDownload(localBackupDownloadUrl({ settings, content })); }
       catch {
         publish({ exportError: presentLocalBackupError({ code: "unknown" }) });
         return false;
       }
-      publish({ exported: check });
+      publish({ exported: { content, ...check } });
       return true;
     } finally {
       if (!stopped) {

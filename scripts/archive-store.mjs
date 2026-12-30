@@ -101,7 +101,7 @@ function isCanonicalReference(name) {
  * as before):
  * - `hashCache`: `{ get(path, stat) -> { size, sha256 } | null, set(path, stat, digest) }`.
  *   A hit (same size, mtimeMs, ino and ctimeMs) reuses the digest without
- *   reading the file; see `createFileHashCache`.
+ *   reading the file.
  * - `hashFile(absolutePath)`: the hashing function (tests count reads with it).
  */
 export async function buildArchiveInventory(dataDir, { hashCache = null, hashFile = hashArchiveFile } = {}) {
@@ -134,80 +134,6 @@ export async function buildArchiveInventory(dataDir, { hashCache = null, hashFil
   }
   entries.sort((a, b) => a.path.localeCompare(b.path, "en"));
   return { version: ARCHIVE_SCHEMA_VERSION, files: entries };
-}
-
-const HASH_CACHE_VERSION = 1;
-
-function statKey(info) {
-  return { size: info.size, mtimeMs: info.mtimeMs, ino: Number(info.ino), ctimeMs: info.ctimeMs };
-}
-
-/**
- * A persistent hash cache for `buildArchiveInventory({ hashCache })`:
- * `path -> { size, mtimeMs, ino, ctimeMs, sha256 }`. It is a cache, not state:
- * a missing, corrupt or oversized file is ignored and rebuilt. `load()`
- * before use, `flush()` to persist (atomic write, 0600). Only entries seen
- * since `load()` are kept, so deleted files drop out.
- */
-export function createFileHashCache({ file, maxEntries = 200_000 } = {}) {
-  if (!file) throw new TypeError("Hash cache file is required");
-  let entries = new Map();
-  let touched = new Map();
-  let dirty = false;
-  return {
-    async load() {
-      entries = new Map();
-      touched = new Map();
-      dirty = false;
-      try {
-        const info = await lstat(file);
-        if (info.isSymbolicLink() || !info.isFile() || info.size > 128 * 1024 * 1024) return this;
-        const value = JSON.parse(await readFile(file, "utf8"));
-        if (value?.version !== HASH_CACHE_VERSION || !value.entries || typeof value.entries !== "object") return this;
-        for (const [relative, entry] of Object.entries(value.entries)) {
-          if (entries.size >= maxEntries) break;
-          if (entry && Number.isSafeInteger(entry.size) && typeof entry.sha256 === "string" && /^[a-f0-9]{64}$/.test(entry.sha256)) entries.set(relative, entry);
-        }
-      } catch { /* A broken cache is simply empty. */ }
-      return this;
-    },
-    get(relative, info) {
-      const entry = entries.get(relative);
-      const key = statKey(info);
-      if (!entry || entry.size !== key.size || entry.mtimeMs !== key.mtimeMs || entry.ino !== key.ino || entry.ctimeMs !== key.ctimeMs) return null;
-      touched.set(relative, entry);
-      return { size: entry.size, sha256: entry.sha256 };
-    },
-    set(relative, info, digest) {
-      const key = statKey(info);
-      // A file that changed between stat and hash is not cached.
-      if (digest.size !== key.size) return;
-      const entry = { ...key, sha256: digest.sha256 };
-      entries.set(relative, entry);
-      touched.set(relative, entry);
-      dirty = true;
-    },
-    /** Forgets every entry: the next scan rehashes everything. */
-    clear() { entries = new Map(); touched = new Map(); dirty = true; },
-    get size() { return entries.size; },
-    async flush() {
-      if (!dirty && touched.size === entries.size) return;
-      const kept = [...touched.entries()].slice(0, maxEntries);
-      const value = { version: HASH_CACHE_VERSION, entries: Object.fromEntries(kept) };
-      await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-      const temporary = `${file}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temporary, JSON.stringify(value), { mode: 0o600 });
-        await renameWithRetry(temporary, file);
-      } catch (error) {
-        await rm(temporary, { force: true }).catch(() => {});
-        throw error;
-      }
-      entries = new Map(kept);
-      touched = new Map();
-      dirty = false;
-    },
-  };
 }
 
 function inventoryFingerprint(inventory) {
@@ -695,7 +621,8 @@ export async function resolveArchiveFile(dataDir, requestedPath) {
   return current;
 }
 
-function fileExtension({ mime, filename, bytes }) {
+/** The extension an original is stored with, from its signature (`.jpg` for every JPEG). Throws for anything else. */
+export function fileExtension({ mime, filename, bytes }) {
   const ext = path.extname(filename || "").toLowerCase();
   const mimeExtension = MIME_EXTENSIONS.get(String(mime || "").toLowerCase());
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return ".png";
@@ -766,7 +693,7 @@ async function originalsStillReferenced(dataDir) {
   const found = new Set();
   const read = async (file) => {
     try { originalsMentionedBy(JSON.parse(await readFile(file, "utf8")), found); }
-    catch (error) { if (error.code !== "ENOENT") throw error; }
+    catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
   };
   // archive-metadata.json carries the model-reference sources; jobs/ holds
   // imports still under review that will cite their original once accepted.
@@ -777,10 +704,25 @@ async function originalsStillReferenced(dataDir) {
 }
 
 /**
+ * Every media path something in the archive cites: the catalogs' asset fields,
+ * plus the originals (which imports still under review cite too). Throws when
+ * a catalog cannot be read, so an unreadable one never passes for "not cited".
+ */
+export async function citedMedia(dataDir) {
+  const found = await originalsStillReferenced(dataDir);
+  for (const name of ARCHIVE_CATALOGS) {
+    let content;
+    try { content = JSON.parse(await readFile(path.join(dataDir, name), "utf8")); }
+    catch (error) { if (error.code === "ENOENT") continue; throw error; }
+    visitMediaReferences(content, "", "", found, new Set());
+  }
+  return found;
+}
+
+/**
  * Deletes the originals a removed record cited once nothing in the archive
  * cites them any more. Originals are content-addressed, so one photo can back
  * several garments: a shared original survives until its last owner is gone.
- * Drive mirrors the local archive, so the next sync drops it from the cloud too.
  */
 export async function pruneUnreferencedOriginals(dataDir, removedRecord) {
   const originals = [...originalsMentionedBy(removedRecord)];
@@ -943,4 +885,79 @@ async function migrateCatalogAssetPathsUnlocked(dataDir, atomicJson, mutateLibra
     const converted = catalogForDisk(value);
     if (JSON.stringify(converted) !== JSON.stringify(value)) await atomicJson(file, converted);
   }
+}
+
+// Catalog emptiness is asynchronous because catalogs may be large even though media hashing is streamed.
+export async function isSemanticallyEmpty(inventory, directory) {
+  if (inventory.files.some((entry) => !ARCHIVE_CATALOGS.includes(entry.path))) return false;
+  for (const entry of inventory.files) {
+    let value;
+    try { value = JSON.parse(await readFile(path.join(directory, ...entry.path.split("/")), "utf8")); }
+    catch { return false; }
+    if (entry.path === "archive-metadata.json") {
+      if (!value || typeof value !== "object" || Array.isArray(value)
+          || !["schemaVersion", "archiveGeneration", "referenceSources"].every((key) => Object.hasOwn(value, key))
+          || Object.keys(value).some((key) => !["schemaVersion", "archiveGeneration", "referenceSources"].includes(key))
+          || value.schemaVersion !== ARCHIVE_SCHEMA_VERSION || !Number.isSafeInteger(value.archiveGeneration) || value.archiveGeneration < 1
+          || !value.referenceSources || typeof value.referenceSources !== "object" || Array.isArray(value.referenceSources)
+          || Object.keys(value.referenceSources).length > 0) return false;
+      continue;
+    }
+    if (entry.path === "ai-mode.json") {
+      if (!value || typeof value !== "object" || Array.isArray(value) || value.mode !== "prod"
+          || Object.keys(value).some((key) => key !== "mode")) return false;
+      continue;
+    }
+    if (entry.path === "preferences.json") {
+      if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 1 || !Array.isArray(value.signals)) return false;
+      if (value.signals.length) return false;
+      continue;
+    }
+    if (entry.path === "browser-state.json") {
+      const defaults = {
+        declutterKeptIds: [], dismissedNudges: [], modelTier: "standard",
+        onboardingDismissed: false, wornToday: { day: "", ids: [] },
+      };
+      const userState = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      if (userState.version !== 1 || !Number.isSafeInteger(userState.archiveGeneration) || userState.archiveGeneration < 1
+          || !Number.isSafeInteger(userState.revision) || userState.revision < 0
+          || typeof userState.migrationSealed !== "boolean" || !Array.isArray(userState.migratedFields)
+          || !Array.isArray(userState.declutterKeptIds) || !Array.isArray(userState.dismissedNudges)
+          || typeof userState.modelTier !== "string" || typeof userState.onboardingDismissed !== "boolean"
+          || !userState.wornToday || typeof userState.wornToday !== "object" || Array.isArray(userState.wornToday)
+          || typeof userState.wornToday.day !== "string" || !Array.isArray(userState.wornToday.ids)
+          || JSON.stringify(userState.declutterKeptIds) !== "[]"
+          || JSON.stringify(userState.dismissedNudges) !== "[]"
+          || userState.modelTier !== defaults.modelTier
+          || userState.onboardingDismissed !== defaults.onboardingDismissed
+          || JSON.stringify(userState.wornToday) !== JSON.stringify(defaults.wornToday)) return false;
+      for (const key of ["itemEdits", "deletedIds"]) {
+        const legacy = userState[key];
+        if (legacy && (Array.isArray(legacy) ? legacy.length : Object.keys(legacy).length)) return false;
+      }
+      const known = new Set(["version", "archiveGeneration", "revision", "migrationSealed", "migratedFields", ...Object.keys(defaults), "itemEdits", "deletedIds"]);
+      if (Object.keys(userState).some((key) => !known.has(key))) return false;
+      if (userState.migratedFields.some((field) => !["itemEdits", "deletedIds", "colorProfile", "declutterKeptIds", "dismissedNudges", "modelTier", "onboardingDismissed", "wornToday"].includes(field))) return false;
+      continue;
+    }
+    if (Array.isArray(value) && value.length > 0) return false;
+    if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0) return false;
+    if (value !== null && !Array.isArray(value) && typeof value !== "object" && value !== "") return false;
+  }
+  return true;
+}
+
+/** Catalogs a restore rewrites (generation bump): never part of the content identity. */
+export const CONTROL_CATALOGS = Object.freeze(["archive-metadata.json", "browser-state.json"]);
+
+/**
+ * The content identity of an archive: every file except the generation
+ * control catalogs, which a restore rewrites, so "restore then compare" is
+ * `equivalent`.
+ */
+export function contentFingerprint(manifestOrInventory) {
+  const files = manifestOrInventory.files
+    .filter((file) => !CONTROL_CATALOGS.includes(file.path))
+    .map(({ path: relative, size, sha256: digest }) => ({ path: relative, size, sha256: digest }));
+  return sha256(JSON.stringify(files));
 }

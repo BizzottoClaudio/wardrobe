@@ -21,6 +21,7 @@ import {
   MAX_MANIFEST_BYTES,
   MAX_SETTINGS_BYTES,
   parseManifest,
+  photoGroup,
   PLACEHOLDER_SHA256,
   portablePathError,
   portableNameKey,
@@ -84,10 +85,10 @@ test("the error table implements the plan's codes, HTTP statuses and exit codes"
     invalid_request: [400, 2], backup_invalid: [400, 2], backup_unsupported: [400, 2], backup_too_large: [400, 2],
     backup_unportable_path: [409, 2], archive_invalid: [409, 2], settings_invalid: [400, 2],
     passphrase_required: [400, 2], passphrase_invalid: [400, 2], passphrase_weak: [400, 2],
-    archive_changed: [503, 1], archive_maintenance: [503, 1], insufficient_space: [507, 1],
+    archive_changed: [503, 1], archive_maintenance: [503, 1], export_empty: [409, 2], photos_nothing: [409, 2], photos_partial: [500, 1], insufficient_space: [507, 1],
     target_exists: [409, 3], target_populated: [409, 3], target_busy: [null, 1], target_invalid: [null, 1],
     managed_by_desktop: [409, 2], export_running: [409, null], import_running: [409, null], import_jobs_pending: [409, null],
-    sync_restore_pending: [409, null], drive_sync_active: [409, null], drive_sync_unreadable: [409, null], local_changed_after_preview: [409, null], sync_conflict: [409, null],
+    legacy_cloud_restore_pending: [409, 1], local_changed_after_preview: [409, null], sync_conflict: [409, null],
     recovery_required: [409, null], cross_origin_request: [403, null], method_not_allowed: [405, null], not_found: [404, null],
     cancelled: [null, 1], internal_error: [500, 1],
   };
@@ -95,7 +96,7 @@ test("the error table implements the plan's codes, HTTP statuses and exit codes"
   for (const [code, [status, exitCode]] of Object.entries(expected)) {
     assert.equal(LOCAL_BACKUP_ERRORS[code].status, status, code);
     assert.equal(LOCAL_BACKUP_ERRORS[code].exitCode, exitCode, code);
-    assert.equal(LOCAL_BACKUP_ERRORS[code].retryable, ["archive_changed", "archive_maintenance", "drive_sync_unreadable"].includes(code), code);
+    assert.equal(LOCAL_BACKUP_ERRORS[code].retryable, ["archive_changed", "archive_maintenance", "photos_partial"].includes(code), code);
     assert.equal(typeof LOCAL_BACKUP_MESSAGES[code], "string");
     assert.ok(LOCAL_BACKUP_MESSAGES[code].length > 5);
   }
@@ -334,8 +335,8 @@ test("validateManifest refuses inconsistent totals, bad fields and settings", ()
 });
 
 test("validateManifest refuses future versions, encryption and too many files", () => {
-  assertCode(() => validateManifest(manifestWith((value) => { value.version = 2; })), "backup_unsupported");
-  assertCode(() => validateManifest({ format: BACKUP_FORMAT, version: 2, whatever: true }), "backup_unsupported");
+  assertCode(() => validateManifest(manifestWith((value) => { value.version = 3; })), "backup_unsupported");
+  assertCode(() => validateManifest({ format: BACKUP_FORMAT, version: 3, whatever: true }), "backup_unsupported");
   assertCode(() => validateManifest(manifestWith((value) => { value.encryption = { name: "aes-256-gcm" }; })), "backup_unsupported");
   assertCode(() => validateManifest(manifestWith((value) => { delete value.encryption; })), "backup_unsupported");
   const tooMany = manifestWith((value) => {
@@ -364,6 +365,37 @@ test("createConfigDocument sorts keys and backupFileName uses local time", () =>
   });
   assert.deepEqual(Object.keys(createConfigDocument({ B: "1", A: "2" }).values), ["A", "B"]);
   assert.equal(backupFileName(new Date(2026, 11, 2, 9, 5, 7)), "wardrobe-backup-20261202-090507.zip");
+  assert.equal(backupFileName(new Date(2026, 11, 2, 9, 5, 7), "originals"), "wardrobe-originals-20261202-090507.zip");
   assert.match(backupFileName(), /^wardrobe-backup-\d{8}-\d{6}\.zip$/);
   assert.throws(() => backupFileName(new Date(Number.NaN)), TypeError);
+});
+
+test("photoGroup puts every photo in exactly one group", () => {
+  for (const name of ["originals/a.jpg", "originals/sub/a.png", "model-reference.png", "model-reference-face.webp"]) assert.equal(photoGroup(name), "originals", name);
+  for (const name of ["imported/a.png", "outfits-assets/a.png", "outfit-images/a.png", "inspo-assets/a.png", "wishlist-assets/a.png", "cheat-sheets-assets/original-1.png"]) assert.equal(photoGroup(name), "generated", name);
+  for (const name of ["library.json", "browser-state.json", "ai-mode.json"]) assert.equal(photoGroup(name), null, name);
+});
+
+test("a photo manifest is version 2, holds one group and no settings; a whole archive stays version 1", () => {
+  const whole = createManifest(baseInput());
+  assert.equal(whole.version, 1);
+  assert.ok(!Object.hasOwn(whole, "content"));
+  const photos = () => structuredClone(createManifest(baseInput({ content: "generated", inventory: inventory(["imported/a.png", "inspo-assets/b.png"]) })));
+  const manifest = photos();
+  assert.equal(manifest.version, 2);
+  assert.equal(manifest.content, "generated");
+  assert.deepEqual(parseManifest(serializeManifest(manifest)), manifest);
+  for (const mutate of [
+    (value) => { value.content = "originals"; },
+    (value) => { value.content = "all"; },
+    (value) => { delete value.content; },
+    (value) => { value.version = 1; },
+    (value) => { value.settings = { config: { path: CONFIG_ENTRY, size: 1, sha256: HASH_A, keys: ["AI_PROVIDER"] }, secrets: null }; },
+  ]) {
+    const value = photos();
+    mutate(value);
+    assertCode(() => validateManifest(value), "backup_invalid");
+  }
+  assertCode(() => createManifest(baseInput({ content: "generated" })), "backup_invalid");
+  assertCode(() => validateManifest({ ...photos(), version: 3 }), "backup_unsupported");
 });

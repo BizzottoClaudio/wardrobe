@@ -1,5 +1,7 @@
 # Backup locale — piano di implementazione di export e import
 
+> **Aggiornamento del 2026-12-30.** Google Drive e Cloudflare R2 sono stati tolti da Wardrobe: tutto ciò che qui li riguarda (gruppi di impostazioni `google-drive` e `cloudflare-r2`, pause e blocchi della sincronizzazione, `r2-export`) non esiste più. Resta il solo gruppo `ai`. In compenso il formato ha il manifest versione 2 per gli export di sole foto. Vedi [remove-cloud-export-import-plan.md](remove-cloud-export-import-plan.md) e, per l'uso, [local-backup-operations.md](local-backup-operations.md). Il resto del documento è conservato come diario.
+
 Piano scritto il 2026-12-02 a partire dal branch `cloudflare-integration` (HEAD `1fa5516`), dopo una revisione avversariale (vedi [Esito della revisione](#esito-della-revisione-avversariale)). È un piano: nessun codice è stato scritto per questo documento. Il lavoro avviene sul branch `feat/local-backup`.
 
 Codice studiato: `scripts/archive-store.mjs`, `archive-transaction.mjs`, `archive-coordinator.mjs`, `archive-restore.mjs`, `data-import.mjs`, `cloudflare-r2-archive.mjs`, `cloudflare-r2-archive-api.mjs`, `cloudflare-r2-export.mjs`, `cloudflare-r2-recovery.mjs`, `cloudflare-r2-sync.mjs`, `google-drive-sync.mjs`, `env-file.mjs`, `setup-api.mjs`, `server.mjs`, `api-plugins.mjs`, `same-origin.mjs`, `google-drive-private-path.mjs`, `shared/portable-assets.mjs`, `src/settings-modal.jsx`, `src/browser-state.js`, `desktop/src-tauri/src/{lib,sidecar,commands,secrets,config,storage}.rs`, `desktop/src/sections/StorageSection.jsx`, `vite.config.mjs`.

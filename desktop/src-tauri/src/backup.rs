@@ -1,18 +1,16 @@
 //! Settings carried by a local backup file (docs/local-backup-feature-04.md).
 //!
-//! A backup names its settings by environment variable, in three groups
-//! (`ai`, `google-drive`, `cloudflare-r2`), exactly as
-//! `shared/portable-settings.mjs` does; the names here are checked against
+//! A backup names its settings by environment variable, in groups (today only
+//! `ai`), exactly as `shared/portable-settings.mjs` does; the names here are checked against
 //! `shared/fixtures/portable-settings.json`. On import the desktop app maps
 //! them onto `config.json` and the keychain ("Mappatura sul desktop" in
 //! docs/local-backup-implementation.md):
 //!
 //! - `AI_PROVIDER` → `provider`; the other `ai` configuration keys →
 //!   `overrides` (merged per key); the AI keys → keychain.
-//! - `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_FOLDER_ID` → `google_drive` (the
-//!   redirect URI stays the local one); the client secret → keychain.
-//! - `CLOUDFLARE_R2_*` destination → `cloudflare_r2`; the credential pair →
-//!   keychain, together.
+//!
+//! The settings of the cloud sync that older backups carry are dropped by the
+//! CLI (`RETIRED_SETTING_KEYS`): they never reach this module.
 //!
 //! [`plan_settings`] decides, before the server stops, what each chosen group
 //! would change and refuses a group that does not fit this app;
@@ -32,18 +30,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::config::{
-    normalize_r2_field, validate_overrides, validate_r2_field, CloudflareR2Patch, ConfigPatch,
-    DesktopConfig, GoogleDrivePatch, OverrideEntry, PROVIDERS,
-};
+use crate::config::{validate_overrides, ConfigPatch, DesktopConfig, OverrideEntry, PROVIDERS};
 use crate::secrets::{self, SecretStore};
 use crate::sidecar::{InspectedSettings, InvalidSetting};
 
 pub const GROUP_AI: &str = "ai";
-pub const GROUP_DRIVE: &str = "google-drive";
-pub const GROUP_R2: &str = "cloudflare-r2";
 /// The settings groups, in display order.
-pub const SETTINGS_GROUPS: [&str; 3] = [GROUP_AI, GROUP_DRIVE, GROUP_R2];
+pub const SETTINGS_GROUPS: [&str; 1] = [GROUP_AI];
 
 /// Non-secret `ai` keys (`PORTABLE_CONFIG_KEYS.ai`).
 pub const AI_CONFIG_KEYS: [&str; 37] = [
@@ -85,36 +78,18 @@ pub const AI_CONFIG_KEYS: [&str; 37] = [
     "MINIMAX_PROMPT_OPTIMIZER",
     "MINIMAX_IMAGE_SEED",
 ];
-pub const DRIVE_CONFIG_KEYS: [&str; 2] = ["GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_FOLDER_ID"];
-pub const R2_CONFIG_KEYS: [&str; 4] = [
-    "CLOUDFLARE_R2_ACCOUNT_ID",
-    "CLOUDFLARE_R2_JURISDICTION",
-    "CLOUDFLARE_R2_BUCKET",
-    "CLOUDFLARE_R2_PREFIX",
-];
 /// Secret `ai` keys: the provider keys the keychain holds.
-pub const AI_SECRET_KEYS: [&str; 5] = secrets::PROVIDER_KEY_NAMES;
-pub const DRIVE_SECRET_KEYS: [&str; 1] = ["GOOGLE_DRIVE_CLIENT_SECRET"];
-pub const R2_SECRET_KEYS: [&str; 2] = secrets::R2_SECRET_NAMES;
+pub const AI_SECRET_KEYS: [&str; 5] = secrets::SECRET_NAMES;
 /// Names that never travel in a backup (`*` = any run of `A-Z`, `0-9`, `_`).
-pub const NEVER_PORTABLE_PATTERNS: [&str; 6] = [
-    "WARDROBE_*",
-    "NODE_*",
-    "*_API_BASE_URL",
-    "CLOUDFLARE_R2_ENDPOINT",
-    "GOOGLE_DRIVE_REDIRECT_URI",
-    "GEMINI_API_KEY",
-];
+pub const NEVER_PORTABLE_PATTERNS: [&str; 4] =
+    ["WARDROBE_*", "NODE_*", "*_API_BASE_URL", "GEMINI_API_KEY"];
 pub const MAX_CONFIG_VALUE_LENGTH: usize = 512;
 pub const MAX_SECRET_VALUE_LENGTH: usize = 4096;
-pub const MAX_DRIVE_CLIENT_SECRET_LENGTH: usize = 1024;
 
 /// Panel label of a group.
 pub fn group_label(group: &str) -> &'static str {
     match group {
         GROUP_AI => "AI",
-        GROUP_DRIVE => "Google Drive",
-        GROUP_R2 => "Cloudflare R2",
         _ => "Unknown",
     }
 }
@@ -122,8 +97,6 @@ pub fn group_label(group: &str) -> &'static str {
 pub fn config_keys(group: &str) -> &'static [&'static str] {
     match group {
         GROUP_AI => &AI_CONFIG_KEYS,
-        GROUP_DRIVE => &DRIVE_CONFIG_KEYS,
-        GROUP_R2 => &R2_CONFIG_KEYS,
         _ => &[],
     }
 }
@@ -131,8 +104,6 @@ pub fn config_keys(group: &str) -> &'static [&'static str] {
 pub fn secret_keys(group: &str) -> &'static [&'static str] {
     match group {
         GROUP_AI => &AI_SECRET_KEYS,
-        GROUP_DRIVE => &DRIVE_SECRET_KEYS,
-        GROUP_R2 => &R2_SECRET_KEYS,
         _ => &[],
     }
 }
@@ -192,19 +163,6 @@ pub fn classify_setting_key(key: &str) -> (SettingKind, Option<&'static str>) {
     (SettingKind::Unknown, None)
 }
 
-/// The R2 field name of a `CLOUDFLARE_R2_*` key.
-fn r2_field(key: &str) -> Option<&'static str> {
-    Some(match key {
-        "CLOUDFLARE_R2_ACCOUNT_ID" => "accountId",
-        "CLOUDFLARE_R2_JURISDICTION" => "jurisdiction",
-        "CLOUDFLARE_R2_BUCKET" => "bucket",
-        "CLOUDFLARE_R2_PREFIX" => "prefix",
-        "CLOUDFLARE_R2_ACCESS_KEY_ID" => "accessKeyId",
-        "CLOUDFLARE_R2_SECRET_ACCESS_KEY" => "secretAccessKey",
-        _ => return None,
-    })
-}
-
 /// JavaScript's `String.prototype.trim` also strips the byte order mark.
 fn is_js_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
@@ -227,9 +185,7 @@ pub fn portable_value_error(key: &str, value: &Value) -> Option<&'static str> {
     if value.contains(['\r', '\n']) {
         return Some("multiline");
     }
-    let max = if key == "GOOGLE_DRIVE_CLIENT_SECRET" {
-        MAX_DRIVE_CLIENT_SECRET_LENGTH
-    } else if kind == SettingKind::Secret {
+    let max = if kind == SettingKind::Secret {
         MAX_SECRET_VALUE_LENGTH
     } else {
         MAX_CONFIG_VALUE_LENGTH
@@ -241,29 +197,11 @@ pub fn portable_value_error(key: &str, value: &Value) -> Option<&'static str> {
         || value.trim_matches(is_js_space) != value
         || value.contains('#')
         || value.starts_with(['"', '\'', '`'])
+        || (key == "AI_PROVIDER" && !PROVIDERS.contains(&value))
     {
         return Some("invalid_value");
     }
-    let ok = if key == "AI_PROVIDER" {
-        PROVIDERS.contains(&value)
-    } else if let Some(field) = r2_field(key) {
-        let normalized = normalize_r2_field(field, value);
-        !normalized.is_empty() && validate_r2_field(field, &normalized).is_ok()
-    } else if key == "GOOGLE_DRIVE_FOLDER_ID" {
-        (5..=200).contains(&value.len())
-            && value
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    } else if key == "GOOGLE_DRIVE_CLIENT_ID" {
-        !value.chars().any(is_js_space)
-    } else {
-        true
-    };
-    if ok {
-        None
-    } else {
-        Some("invalid_value")
-    }
+    None
 }
 
 // ---------------------------------------------------------------------------
@@ -353,13 +291,11 @@ impl PortableSettings {
 /// only. Built by [`plan_settings`], applied by [`apply_settings`].
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct SettingsPlan {
-    /// Every config change of the groups in `groups` (disjoint per group:
-    /// `provider` and `overrides` for `ai`, `google_drive`, `cloudflare_r2`).
+    /// Every config change of the groups in `groups` (`provider` and
+    /// `overrides` for `ai`).
     pub patch: ConfigPatch,
-    /// Keychain entries by name, except the R2 pair.
+    /// Keychain entries by name.
     pub secrets: Vec<(String, String)>,
-    /// The R2 Access Key ID and Secret Access Key, written together.
-    pub r2_credentials: Option<(String, String)>,
     /// The groups that will be applied, in `SETTINGS_GROUPS` order.
     pub groups: Vec<String>,
     /// Chosen groups that cannot be applied: `(group, reason)`.
@@ -378,7 +314,6 @@ impl fmt::Debug for SettingsPlan {
                     .map(|(name, _)| name)
                     .collect::<Vec<_>>(),
             )
-            .field("r2_credentials", &self.r2_credentials.is_some())
             .field("groups", &self.groups)
             .field("skipped", &self.skipped)
             .finish()
@@ -389,7 +324,6 @@ impl fmt::Debug for SettingsPlan {
 struct GroupPart {
     patch: ConfigPatch,
     secrets: Vec<(String, String)>,
-    r2_credentials: Option<(String, String)>,
 }
 
 fn invalid_reason(key: &str, reason: &str) -> String {
@@ -455,7 +389,6 @@ fn plan_group(
     let mut part = GroupPart {
         patch: ConfigPatch::default(),
         secrets: Vec::new(),
-        r2_credentials: None,
     };
     match group {
         GROUP_AI => {
@@ -482,51 +415,6 @@ fn plan_group(
                 .map(|(k, v)| ((*k).clone(), (*v).clone()))
                 .collect();
         }
-        GROUP_DRIVE => {
-            let client_id = value("GOOGLE_DRIVE_CLIENT_ID");
-            let folder_id = value("GOOGLE_DRIVE_FOLDER_ID");
-            if client_id.is_some() || folder_id.is_some() {
-                part.patch.google_drive = Some(GoogleDrivePatch {
-                    client_id,
-                    folder_id,
-                    // The redirect URI is this computer's: never from a backup.
-                    redirect_uri: None,
-                });
-            }
-            part.secrets = group_secrets
-                .iter()
-                .map(|(k, v)| ((*k).clone(), (*v).clone()))
-                .collect();
-        }
-        GROUP_R2 => {
-            let fields = [
-                value("CLOUDFLARE_R2_ACCOUNT_ID"),
-                value("CLOUDFLARE_R2_JURISDICTION"),
-                value("CLOUDFLARE_R2_BUCKET"),
-                value("CLOUDFLARE_R2_PREFIX"),
-            ];
-            if fields.iter().any(Option::is_some) {
-                let [account_id, jurisdiction, bucket, prefix] = fields;
-                part.patch.cloudflare_r2 = Some(CloudflareR2Patch {
-                    account_id,
-                    jurisdiction,
-                    bucket,
-                    prefix,
-                });
-            }
-            let id = settings.secrets.get(secrets::R2_ACCESS_KEY_ID);
-            let secret = settings.secrets.get(secrets::R2_SECRET_ACCESS_KEY);
-            match (id, secret) {
-                (Some(id), Some(secret)) => {
-                    for (field, raw) in [("accessKeyId", id), ("secretAccessKey", secret)] {
-                        validate_r2_field(field, &normalize_r2_field(field, raw))?;
-                    }
-                    part.r2_credentials = Some((id.clone(), secret.clone()));
-                }
-                (None, None) => {}
-                _ => return Err("the Cloudflare R2 credential pair is incomplete".into()),
-            }
-        }
         other => return Err(format!("unknown settings group {other:?}")),
     }
     // The config half must be valid on this app's current configuration.
@@ -537,8 +425,8 @@ fn plan_group(
 /// Plans applying `groups` of `settings` onto `config`: one config patch,
 /// the keychain entries, and the groups refused with a reason (an unknown
 /// group, a group the backup does not have, a refused or invalid value, a
-/// provider this app does not know, an override it does not accept, an
-/// incomplete R2 credential pair). Pure: nothing is written.
+/// provider this app does not know, an override it does not accept). Pure:
+/// nothing is written.
 pub fn plan_settings(
     config: &DesktopConfig,
     settings: &PortableSettings,
@@ -560,9 +448,6 @@ pub fn plan_settings(
             Ok(part) => {
                 merge_patch(&mut plan.patch, part.patch);
                 plan.secrets.extend(part.secrets);
-                if part.r2_credentials.is_some() {
-                    plan.r2_credentials = part.r2_credentials;
-                }
                 plan.groups.push(group.to_string());
             }
             Err(reason) => plan.skipped.push((group.to_string(), reason)),
@@ -571,7 +456,7 @@ pub fn plan_settings(
     plan
 }
 
-/// Copies the fields `part` sets into `into` (the groups' fields are disjoint).
+/// Copies the fields `part` sets into `into`.
 fn merge_patch(into: &mut ConfigPatch, part: ConfigPatch) {
     if part.provider.is_some() {
         into.provider = part.provider;
@@ -579,25 +464,14 @@ fn merge_patch(into: &mut ConfigPatch, part: ConfigPatch) {
     if part.overrides.is_some() {
         into.overrides = part.overrides;
     }
-    if part.google_drive.is_some() {
-        into.google_drive = part.google_drive;
-    }
-    if part.cloudflare_r2.is_some() {
-        into.cloudflare_r2 = part.cloudflare_r2;
-    }
 }
 
 /// The part of `plan.patch` that belongs to `group`.
 fn group_patch(plan: &SettingsPlan, group: &str) -> ConfigPatch {
     let mut patch = ConfigPatch::default();
-    match group {
-        GROUP_AI => {
-            patch.provider = plan.patch.provider.clone();
-            patch.overrides = plan.patch.overrides.clone();
-        }
-        GROUP_DRIVE => patch.google_drive = plan.patch.google_drive.clone(),
-        GROUP_R2 => patch.cloudflare_r2 = plan.patch.cloudflare_r2.clone(),
-        _ => {}
+    if group == GROUP_AI {
+        patch.provider = plan.patch.provider.clone();
+        patch.overrides = plan.patch.overrides.clone();
     }
     patch
 }
@@ -620,13 +494,9 @@ pub struct SettingsReport {
     pub skipped: Vec<GroupReason>,
 }
 
-/// Writes `entries` (and the R2 pair) to `store`, or nothing: on a failure
+/// Writes `entries` to `store`, or nothing: on a failure
 /// the entries already written get their previous values back.
-fn write_secrets(
-    store: &dyn SecretStore,
-    entries: &[(String, String)],
-    r2_credentials: Option<&(String, String)>,
-) -> Result<(), String> {
+fn write_secrets(store: &dyn SecretStore, entries: &[(String, String)]) -> Result<(), String> {
     let mut previous = Vec::new();
     for (name, _) in entries {
         previous.push((name.clone(), store.get(name)?));
@@ -642,13 +512,6 @@ fn write_secrets(
     for (index, (name, value)) in entries.iter().enumerate() {
         if let Err(error) = secrets::set(store, name, value) {
             restore(index);
-            return Err(error);
-        }
-    }
-    if let Some((id, secret)) = r2_credentials {
-        // Puts the previous Access Key ID back itself when the second half fails.
-        if let Err(error) = secrets::set_r2_credentials(store, id, secret) {
-            restore(entries.len());
             return Err(error);
         }
     }
@@ -696,10 +559,7 @@ pub fn apply_settings(
             .filter(|(name, _)| names.contains(&name.as_str()))
             .cloned()
             .collect();
-        let r2 = (group == GROUP_R2)
-            .then_some(plan.r2_credentials.as_ref())
-            .flatten();
-        if let Err(error) = write_secrets(store, &entries, r2) {
+        if let Err(error) = write_secrets(store, &entries) {
             report.failed.push(fail(error));
             continue;
         }
@@ -794,6 +654,8 @@ pub fn preview_groups(
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct ExportOptions {
+    /// The whole wardrobe (default) or only one kind of photo.
+    pub content: crate::sidecar::ExportContent,
     /// Include the non-secret settings.
     pub settings: bool,
     /// Include the keys and tokens, encrypted with `passphrase`.
@@ -804,6 +666,7 @@ pub struct ExportOptions {
 impl fmt::Debug for ExportOptions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ExportOptions")
+            .field("content", &self.content)
             .field("settings", &self.settings)
             .field("secrets", &self.secrets)
             .field("passphrase", &self.passphrase.as_ref().map(|_| "…"))
@@ -945,7 +808,6 @@ pub fn take_settings_file(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{CloudflareR2Config, GoogleDriveConfig};
     use crate::secrets::MemorySecretStore;
 
     fn fixture() -> Value {
@@ -983,16 +845,17 @@ mod tests {
         assert_eq!(strings(&fixture["never"]), NEVER_PORTABLE_PATTERNS.to_vec());
         assert_eq!(fixture["limits"]["config"], MAX_CONFIG_VALUE_LENGTH);
         assert_eq!(fixture["limits"]["secret"], MAX_SECRET_VALUE_LENGTH);
-        assert_eq!(
-            fixture["limits"]["GOOGLE_DRIVE_CLIENT_SECRET"],
-            MAX_DRIVE_CLIENT_SECRET_LENGTH
-        );
         for case in fixture["classify"].as_array().unwrap() {
             let key = case["key"].as_str().unwrap();
             let (kind, group) = classify_setting_key(key);
             assert_eq!(kind.as_str(), case["kind"].as_str().unwrap(), "{key}");
             assert_eq!(group, case["group"].as_str(), "{key}");
         }
+        // The secrets removed from the keychain are the ones backups drop.
+        assert_eq!(
+            strings(&fixture["retired"]["secret"]),
+            secrets::RETIRED_SECRET_NAMES.to_vec()
+        );
         // Every secret the keychain holds is portable, and nothing else is.
         let mut portable: Vec<&str> = SETTINGS_GROUPS
             .iter()
@@ -1035,9 +898,6 @@ mod tests {
 
     const OPENAI: &str = "sk-SENTINEL-openai-0123456789";
     const GEMINI_PROD: &str = "AIza-SENTINEL-prod-0123456789";
-    const DRIVE_SECRET: &str = "GOCSPX-SENTINEL-drive";
-    const R2_ID: &str = "0123456789abcdef0123456789abcdef";
-    const R2_SECRET: &str = "fedcba9876543210fedcba9876543210SENTINEL";
 
     fn map(entries: &[(&str, &str)]) -> BTreeMap<String, String> {
         entries
@@ -1052,25 +912,10 @@ mod tests {
                 ("AI_PROVIDER", "gemini"),
                 ("GEMINI_IMAGE_SIZE", "2K"),
                 ("OPENAI_IMAGE_MODEL", "gpt-image-2.5-sunburst"),
-                (
-                    "GOOGLE_DRIVE_CLIENT_ID",
-                    "123-abc.apps.googleusercontent.com",
-                ),
-                ("GOOGLE_DRIVE_FOLDER_ID", "1AbC_d-EfGh"),
-                (
-                    "CLOUDFLARE_R2_ACCOUNT_ID",
-                    "0123456789abcdef0123456789abcdef",
-                ),
-                ("CLOUDFLARE_R2_JURISDICTION", "eu"),
-                ("CLOUDFLARE_R2_BUCKET", "wardrobe-backup"),
-                ("CLOUDFLARE_R2_PREFIX", "wardrobe/main"),
             ]),
             secrets: map(&[
                 ("OPENAI_API_KEY", OPENAI),
                 ("GEMINI_API_KEY_PROD", GEMINI_PROD),
-                ("GOOGLE_DRIVE_CLIENT_SECRET", DRIVE_SECRET),
-                ("CLOUDFLARE_R2_ACCESS_KEY_ID", R2_ID),
-                ("CLOUDFLARE_R2_SECRET_ACCESS_KEY", R2_SECRET),
             ]),
             invalid: Vec::new(),
         }
@@ -1089,23 +934,16 @@ mod tests {
                     value: "gpt-image-2".into(),
                 },
                 OverrideEntry {
-                    key: "CLOUDFLARE_R2_ENDPOINT".into(),
+                    key: "OPENAI_API_BASE_URL".into(),
                     value: "http://127.0.0.1:9000".into(),
                 },
             ],
-            google_drive: GoogleDriveConfig {
-                client_id: "old.apps.googleusercontent.com".into(),
-                redirect_uri: Some(
-                    "https://machine.tail1234.ts.net/api/google-drive/oauth/callback".into(),
-                ),
-                folder_id: String::new(),
-            },
             ..Default::default()
         }
     }
 
     fn assert_no_secret(text: &str) {
-        for secret in [OPENAI, GEMINI_PROD, DRIVE_SECRET, R2_SECRET, "SENTINEL"] {
+        for secret in [OPENAI, GEMINI_PROD, "SENTINEL"] {
             assert!(!text.contains(secret), "a secret leaked: {text}");
         }
     }
@@ -1127,50 +965,36 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 ("OPENAI_IMAGE_MODEL", "gpt-image-2.5-sunburst"),
-                ("CLOUDFLARE_R2_ENDPOINT", "http://127.0.0.1:9000"),
+                ("OPENAI_API_BASE_URL", "http://127.0.0.1:9000"),
                 ("GEMINI_IMAGE_SIZE", "2K"),
             ]
         );
-        let drive = plan.patch.google_drive.clone().unwrap();
-        assert_eq!(drive.redirect_uri, None, "the local redirect URI is kept");
-        assert_eq!(drive.folder_id.as_deref(), Some("1AbC_d-EfGh"));
         assert_eq!(
             plan.secrets
                 .iter()
                 .map(|(n, _)| n.as_str())
                 .collect::<Vec<_>>(),
-            vec![
-                "GEMINI_API_KEY_PROD",
-                "OPENAI_API_KEY",
-                "GOOGLE_DRIVE_CLIENT_SECRET"
-            ]
+            vec!["GEMINI_API_KEY_PROD", "OPENAI_API_KEY"]
         );
-        assert_eq!(plan.r2_credentials, Some((R2_ID.into(), R2_SECRET.into())));
         assert_no_secret(&format!("{plan:?}"));
         assert_no_secret(&format!("{:?}", full_settings()));
     }
 
     #[test]
     fn plans_only_the_chosen_groups() {
-        let plan = plan_settings(
-            &DesktopConfig::default(),
-            &full_settings(),
-            &["google-drive".into()],
-        );
-        assert_eq!(plan.groups, vec!["google-drive".to_string()]);
-        assert!(plan.patch.provider.is_none() && plan.patch.cloudflare_r2.is_none());
-        assert_eq!(plan.secrets.len(), 1);
-        assert!(plan.r2_credentials.is_none());
         let plan = plan_settings(&DesktopConfig::default(), &full_settings(), &[]);
         assert!(plan.groups.is_empty() && plan.skipped.is_empty());
         let plan = plan_settings(
             &DesktopConfig::default(),
             &full_settings(),
-            &["other".into()],
+            &["cloudflare-r2".into()],
         );
         assert_eq!(
             plan.skipped,
-            vec![("other".to_string(), "unknown settings group".to_string())]
+            vec![(
+                "cloudflare-r2".to_string(),
+                "unknown settings group".to_string()
+            )]
         );
     }
 
@@ -1200,26 +1024,13 @@ mod tests {
         assert!(skipped(&settings, "ai").contains("OPENAI_VISION_MODEL"));
         let mut settings = full_settings();
         settings
-            .config
-            .insert("GOOGLE_DRIVE_FOLDER_ID".into(), "a/b".into());
-        assert!(skipped(&settings, "google-drive").contains("GOOGLE_DRIVE_FOLDER_ID"));
-        let mut settings = full_settings();
-        settings
-            .config
-            .insert("CLOUDFLARE_R2_BUCKET".into(), "Bad_Bucket".into());
-        assert!(skipped(&settings, "cloudflare-r2").contains("CLOUDFLARE_R2_BUCKET"));
-        let mut settings = full_settings();
-        settings.secrets.remove("CLOUDFLARE_R2_SECRET_ACCESS_KEY");
-        assert!(skipped(&settings, "cloudflare-r2").contains("incomplete"));
-        let mut settings = full_settings();
-        settings
             .secrets
-            .insert("CLOUDFLARE_R2_ACCESS_KEY_ID".into(), "short".into());
-        let reason = skipped(&settings, "cloudflare-r2");
-        assert!(reason.contains("CLOUDFLARE_R2_ACCESS_KEY_ID"), "{reason}");
+            .insert("OPENAI_API_KEY".into(), format!("{OPENAI}\nX=1"));
+        let reason = skipped(&settings, "ai");
+        assert!(reason.contains("OPENAI_API_KEY"), "{reason}");
         assert_no_secret(&reason);
         let empty = PortableSettings::default();
-        assert!(skipped(&empty, "google-drive").contains("no Google Drive settings"));
+        assert!(skipped(&empty, "ai").contains("no AI settings"));
     }
 
     #[test]
@@ -1266,31 +1077,10 @@ mod tests {
         assert_eq!(report.applied, all_groups());
         assert!(report.failed.is_empty() && report.skipped.is_empty());
         assert_eq!(next.provider.as_deref(), Some("gemini"));
-        assert_eq!(
-            next.google_drive.client_id,
-            "123-abc.apps.googleusercontent.com"
-        );
-        assert_eq!(next.google_drive.folder_id, "1AbC_d-EfGh");
-        assert_eq!(
-            next.google_drive.redirect_uri,
-            config.google_drive.redirect_uri
-        );
-        assert_eq!(
-            next.cloudflare_r2,
-            CloudflareR2Config {
-                account_id: "0123456789abcdef0123456789abcdef".into(),
-                jurisdiction: Some("eu".into()),
-                bucket: "wardrobe-backup".into(),
-                prefix: "wardrobe/main".into(),
-            }
-        );
         next.validate().unwrap();
         for (name, value) in [
             ("OPENAI_API_KEY", OPENAI),
             ("GEMINI_API_KEY_PROD", GEMINI_PROD),
-            ("GOOGLE_DRIVE_CLIENT_SECRET", DRIVE_SECRET),
-            ("CLOUDFLARE_R2_ACCESS_KEY_ID", R2_ID),
-            ("CLOUDFLARE_R2_SECRET_ACCESS_KEY", R2_SECRET),
             // Not in the backup: untouched.
             ("MINIMAX_API_KEY", "mm-existing-key-1234"),
         ] {
@@ -1324,7 +1114,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failing_group_leaves_the_others_applied() {
+    fn a_failing_keychain_write_keeps_nothing_of_the_group() {
         let config = existing_config();
         let store = FailingStore {
             inner: MemorySecretStore::default(),
@@ -1336,10 +1126,7 @@ mod tests {
             .unwrap();
         let plan = plan_settings(&config, &full_settings(), &all_groups());
         let (next, report) = apply_settings(&config, &store, &plan);
-        assert_eq!(
-            report.applied,
-            vec!["google-drive".to_string(), "cloudflare-r2".to_string()]
-        );
+        assert!(report.applied.is_empty());
         assert_eq!(report.failed.len(), 1);
         assert_eq!(report.failed[0].group, "ai");
         assert!(report.failed[0].reason.contains("write refused"));
@@ -1352,27 +1139,7 @@ mod tests {
             Some("previous-prod-key-1234")
         );
         assert_eq!(store.get("OPENAI_API_KEY").unwrap(), None);
-        // The other groups are in.
-        assert_eq!(next.google_drive.folder_id, "1AbC_d-EfGh");
-        assert_eq!(
-            store
-                .get("CLOUDFLARE_R2_SECRET_ACCESS_KEY")
-                .unwrap()
-                .as_deref(),
-            Some(R2_SECRET)
-        );
         assert_no_secret(&format!("{report:?}"));
-
-        // A failure on the second half of the R2 pair leaves no lone ID.
-        let store = FailingStore {
-            inner: MemorySecretStore::default(),
-            fail: "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
-        };
-        let plan = plan_settings(&config, &full_settings(), &["cloudflare-r2".into()]);
-        let (next, report) = apply_settings(&config, &store, &plan);
-        assert!(report.applied.is_empty());
-        assert_eq!(next.cloudflare_r2, CloudflareR2Config::default());
-        assert!(secrets::present(&store).is_empty());
     }
 
     #[test]
@@ -1388,6 +1155,7 @@ mod tests {
             r#"{"config":{"OPENAI_API_KEY":"x"},"secrets":{}}"#,
             r#"{"config":{},"secrets":{"AI_PROVIDER":"openai"}}"#,
             r#"{"config":{"WARDROBE_DATA_DIR":"x"},"secrets":{}}"#,
+            r#"{"config":{"CLOUDFLARE_R2_BUCKET":"x"},"secrets":{}}"#,
             r#"{"config":{"OPENAI_API_BASE_URL":"https://evil.invalid"},"secrets":{}}"#,
             r#"{"config":{"AI_PROVIDER":1},"secrets":{}}"#,
             r#"{"config":{},"secrets":{},"extra":{}}"#,
@@ -1407,38 +1175,32 @@ mod tests {
     #[test]
     fn preview_reports_groups_and_problems() {
         let inspected = InspectedSettings {
-            config: map(&[
-                ("AI_PROVIDER", "anthropic"),
-                (
-                    "GOOGLE_DRIVE_CLIENT_ID",
-                    "123-abc.apps.googleusercontent.com",
-                ),
-            ]),
-            secret_names: vec![
-                "CLOUDFLARE_R2_ACCESS_KEY_ID".into(),
-                "CLOUDFLARE_R2_SECRET_ACCESS_KEY".into(),
-                "OPENAI_API_KEY".into(),
-            ],
+            config: map(&[("AI_PROVIDER", "anthropic")]),
+            secret_names: vec!["OPENAI_API_KEY".into()],
             passphrase: "required".into(),
             invalid: vec![],
         };
         let groups = preview_groups(&DesktopConfig::default(), Some(&inspected));
         assert_eq!(
             groups.iter().map(|g| g.group.as_str()).collect::<Vec<_>>(),
-            vec!["ai", "google-drive", "cloudflare-r2"]
+            vec!["ai"]
         );
+        assert_eq!(groups[0].label, "AI");
         assert!(groups[0]
             .problem
             .as_deref()
             .unwrap()
             .contains("AI_PROVIDER"));
         assert_eq!(groups[0].secret_names, vec!["OPENAI_API_KEY".to_string()]);
-        assert_eq!(groups[1].problem, None);
+        let keys_only = InspectedSettings {
+            config: BTreeMap::new(),
+            ..inspected
+        };
+        let groups = preview_groups(&DesktopConfig::default(), Some(&keys_only));
         assert_eq!(
-            groups[2].problem, None,
+            groups[0].problem, None,
             "secrets only: checked after the passphrase"
         );
-        assert_eq!(groups[2].label, "Cloudflare R2");
         assert!(preview_groups(&DesktopConfig::default(), None).is_empty());
     }
 
@@ -1450,6 +1212,13 @@ mod tests {
         }))
         .unwrap();
         assert!(options.secrets && options.settings);
+        assert_eq!(options.content, crate::sidecar::ExportContent::All);
+        let photos: ExportOptions =
+            serde_json::from_value(serde_json::json!({ "content": "generated" })).unwrap();
+        assert_eq!(photos.content, crate::sidecar::ExportContent::Generated);
+        assert!(
+            serde_json::from_value::<ExportOptions>(serde_json::json!({ "content": "x" })).is_err()
+        );
         assert_no_secret(&format!("{options:?}"));
         let choice: ImportSettingsChoice = serde_json::from_value(serde_json::json!({
             "groups": ["ai"], "passphrase": passphrase
@@ -1466,6 +1235,7 @@ mod tests {
                 warnings: vec![],
                 to: "/u/data".into(),
                 backup: None,
+                photos: None,
             },
             settings: Some(SettingsReport {
                 applied: vec!["ai".into()],

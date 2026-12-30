@@ -154,26 +154,24 @@ function Dropzone({ label, hint, required, uploaded, previewUrl, busy, onFile })
   );
 }
 
-function WelcomeStep({ onNext, managed = false, onRestoreFromR2 }) {
+function WelcomeStep({ onNext, managed = false, onOpenBackup }) {
   return (
     <div className="onboarding-step">
       <p className="onboarding-eyebrow">Setup</p>
       <h2>Welcome to your wardrobe</h2>
-      <p className="onboarding-lede">A local-first closet: detect clothes from a photo, plan outfits, keep a mood board and a wishlist, and see yourself wearing anything in it. AI imports and modeled photos need an AI API key and a reference photo. Archive and cloud backup settings (Google Drive, Cloudflare R2) are available from the shortcut in this panel.</p>
+      <p className="onboarding-lede">A local-first closet: detect clothes from a photo, plan outfits, keep a mood board and a wishlist, and see yourself wearing anything in it. AI imports and modeled photos need an AI API key and a reference photo. You can export and import the whole archive from the shortcut in this panel.</p>
       <ul className="onboarding-highlights">
         <li>Detects every clothing item in a photo and cuts it out cleanly</li>
         <li>Generates an editorial photo of you wearing each piece — or a full outfit</li>
         <li>Suggests outfits from your own wardrobe, tuned to occasion, weather, and your colors</li>
         {managed
-          ? <li>The working archive lives on this computer; an optional Drive backup copies it. AI keys stay in the Wardrobe desktop app and are excluded from the archive.</li>
-          : <li>The working archive lives in <code>data/</code>; an optional Drive backup copies it. AI keys stay in the local <code>.env</code> and are excluded from the archive.</li>}
+          ? <li>The archive lives on this computer; you can export it to a file at any time. AI keys stay in the Wardrobe desktop app.</li>
+          : <li>The archive lives in <code>data/</code>; you can export it to a file at any time. AI keys stay in the local <code>.env</code>.</li>}
       </ul>
-      {onRestoreFromR2 && (
-        <p className="onboarding-r2-restore" lang="it">
-          <button type="button" className="secondary-button" onClick={onRestoreFromR2}>Ho già un backup su Cloudflare R2</button>
-          <span>Ripristina il tuo archivio da un altro computer. Non serve una chiave AI.</span>
-        </p>
-      )}
+      <p className="onboarding-restore" lang="it">
+        <button type="button" className="secondary-button" onClick={onOpenBackup}>Ho già un backup</button>
+        <span>Importa il file esportato da un altro computer. Non serve una chiave AI.</span>
+      </p>
       <div className="onboarding-actions">
         <span className="action-spacer" />
         <button className="primary-button" type="button" onClick={onNext}>Get started <ArrowRight size={14} weight="bold" /></button>
@@ -712,7 +710,7 @@ export function AiSettings({ setup, onSetupChange, onModeChange }) {
   );
 }
 
-export function Onboarding({ setup, onSetupChange, onModeChange, onClose, onOpenStorage, onRestoreFromR2, active = true }) {
+export function Onboarding({ setup, onSetupChange, onModeChange, onClose, onOpenBackup, active = true }) {
   const [step, setStep] = useState(() => initialStepFor(setup));
   // checkSetup() always resolves a provider — falling back to "openai" — even when nothing has
   // been configured yet, so that fallback can't be trusted as a real choice. Only treat
@@ -750,10 +748,10 @@ export function Onboarding({ setup, onSetupChange, onModeChange, onClose, onOpen
     >
       <StepDots step={step} steps={managed ? MANAGED_STEPS : STEPS} />
       <div className="onboarding-storage-shortcut">
-        <span>Archive settings</span>
-        <button type="button" onClick={onOpenStorage}><span aria-hidden="true">↗</span> Archive / Cloud backup</button>
+        <span>Archive</span>
+        <button type="button" onClick={onOpenBackup}><span aria-hidden="true">↗</span> Export / Import</button>
       </div>
-      {step === "welcome" && <WelcomeStep managed={managed} onNext={() => setStep("provider")} onRestoreFromR2={onRestoreFromR2} />}
+      {step === "welcome" && <WelcomeStep managed={managed} onNext={() => setStep("provider")} onOpenBackup={onOpenBackup} />}
       {(step === "provider" || step === "keys") && managed && (
         <ManagedProviderStep providers={providers} onNext={() => setStep("photos")} onBack={() => setStep("welcome")} />
       )}

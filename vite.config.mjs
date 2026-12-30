@@ -21,11 +21,12 @@ export default defineConfig(({ mode }) => {
       allowedHosts: ["terminal.local", "localhost"],
       fs: {
         // Keep Vite's built-in sensitive-file patterns and also deny the
-        // private OAuth control directory, including custom nested data roots.
+        // private folders of the data directory, including custom nested data roots
+        // and what older versions left there for their cloud backups.
         // The default data/ sits in the project root, so the previous archives
         // an import keeps next to it (<data>.before-import-*, personal photos)
         // land there too.
-        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.google-drive/**", "**/.cloudflare-r2/**", "**/.local-backup/**", "**/*.before-import-*/**"],
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.archive-control/**", "**/.local-backup/**", "**/.google-drive/**", "**/.cloudflare-r2/**", "**/*.before-import-*/**"],
       },
       // The runtime cache (WARDROBE_CACHE_DIR, default .cache/) holds the
       // ~470 MB background-removal model and the drape portrait: nothing in it
@@ -34,7 +35,7 @@ export default defineConfig(({ mode }) => {
       // .local-backup/ holds thousands of hard links while an export runs, and
       // a kept previous archive (<data>.before-import-*) thousands of photos.
       watch: {
-        ignored: ["**/.cache/**", "**/desktop/**", "**/.local-backup/**", "**/*.before-import-*/**"],
+        ignored: ["**/.cache/**", "**/desktop/**", "**/.archive-control/**", "**/.local-backup/**", "**/*.before-import-*/**"],
       },
       warmup: {
         clientFiles: ["./src/main.jsx"],

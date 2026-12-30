@@ -13,7 +13,7 @@ import {
 const PASSPHRASE = "correct horse battery staple";
 const SENTINEL_KEY = "sk-SENTINEL-7d1e0c55a9b84f2e";
 const SENTINEL_PASSPHRASE = "SENTINEL-passphrase-4b9f2c71";
-const VALUES = { OPENAI_API_KEY: SENTINEL_KEY, CLOUDFLARE_R2_ACCESS_KEY_ID: "0123456789abcdef0123456789abcdef", GEMINI_API_KEY_PROD: "AIza-test" };
+const VALUES = { OPENAI_API_KEY: SENTINEL_KEY, MINIMAX_API_KEY: "mm-0123456789abcdef", GEMINI_API_KEY_PROD: "AIza-test" };
 
 function aadFor(backupId = randomUUID(), configSha256 = null) {
   return secretsAad({ backupId, configSha256 });
@@ -72,8 +72,8 @@ test("encrypt and decrypt round-trip; the envelope holds no clear value", async 
   const serialized = JSON.stringify(envelope);
   assert.ok(!serialized.includes(SENTINEL_KEY) && !serialized.includes(PASSPHRASE));
   const values = await decryptSecrets({ envelope, passphrase: PASSPHRASE, aad });
-  assert.deepEqual(values, { CLOUDFLARE_R2_ACCESS_KEY_ID: VALUES.CLOUDFLARE_R2_ACCESS_KEY_ID, GEMINI_API_KEY_PROD: "AIza-test", OPENAI_API_KEY: SENTINEL_KEY });
-  assert.deepEqual(Object.keys(values), ["CLOUDFLARE_R2_ACCESS_KEY_ID", "GEMINI_API_KEY_PROD", "OPENAI_API_KEY"]);
+  assert.deepEqual(values, { GEMINI_API_KEY_PROD: "AIza-test", MINIMAX_API_KEY: VALUES.MINIMAX_API_KEY, OPENAI_API_KEY: SENTINEL_KEY });
+  assert.deepEqual(Object.keys(values), ["GEMINI_API_KEY_PROD", "MINIMAX_API_KEY", "OPENAI_API_KEY"]);
   const again = await encryptSecrets({ values: VALUES, passphrase: PASSPHRASE, aad });
   assert.notEqual(again.kdf.salt, envelope.kdf.salt);
   assert.notEqual(again.cipher.iv, envelope.cipher.iv);

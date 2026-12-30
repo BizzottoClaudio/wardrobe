@@ -62,7 +62,7 @@ const checkedRadios = (html) => [...html.matchAll(/<span[^>]*role="radio"[^>]*>/
 
 test("Appearance is the last Settings tab and stays out of the sidebar", () => {
   const tabs = settings.SETTINGS_TABS;
-  assert.deepEqual(tabs.map((tab) => tab.id), ["ai", "archive", "local", "appearance"]);
+  assert.deepEqual(tabs.map((tab) => tab.id), ["ai", "local", "appearance"]);
   assert.deepEqual(tabs.at(-1), { id: "appearance", label: "Appearance", sidebar: false });
 
   const html = renderToStaticMarkup(createElement(sidebarUi.SidebarProvider, null,

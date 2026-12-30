@@ -8,7 +8,7 @@ export const OWNERSHIP = {
   "shell.css": ["app-shell*"],
   "chrome.css": ["top-action*", "ai-action*", "bottom-nav*", "mobile-*", "setup-trigger__badge", "popover-identity*", "popover-eyebrow"],
   "settings.css": ["settings-*", "onboarding*", "photo-guide-*", "provider-switch*"],
-  "backup.css": ["drive-*", "r2-*", "archive-provider*", "local-backup-*", "link-button", "local-backup"],
+  "backup.css": ["local-backup-*", "local-backup"],
   "import.css": ["import-*"],
   "item-sheet.css": ["item-*", "variant-*", "detail-*", "color-slot*", "selected-color-control*", "palette", "editable-tag*", "tag-input-row*", "save-bar*", "sample-*", "add-secondary-button", "viewer-toolbar*", "viewer-art-floating", "colors-editor", "tag-editor", "selected-color-copy", "empty-color-slot"],
   "add-variant.css": ["add-variant-*", "variant-method-picker*", "variant-photo-upload*", "sheet-field*"],
@@ -32,7 +32,7 @@ export const SLOTS = {
 // State classes: never style them alone, only together with an owned class.
 export const STATES = ["active", "selected", "over", "error", "compact", "editing", "sampling", "shake", "do", "dont", "has-photo", "has-modeled-image"]; // plus every is-*
 // Rules with no element behind them (no JSX uses the class): do not port.
-export const DEAD = ["app-top-bar*", "app-view-switch*", "setup-trigger", "edit-button", "header-action-btn", "unsaved-notice", "native-color", "modeled-heading", "viewer-swatch*", "viewer-text-close", "color-controls", "detail-tags", "inspo-card", "inspo-drop-btn", "mirror-trigger", "mobile-header", "archive-provider__active", "r2-progress"];
+export const DEAD = ["app-top-bar*", "app-view-switch*", "setup-trigger", "edit-button", "header-action-btn", "unsaved-notice", "native-color", "modeled-heading", "viewer-swatch*", "viewer-text-close", "color-controls", "detail-tags", "inspo-card", "inspo-drop-btn", "mirror-trigger", "mobile-header"];
 /** [] = nobody, two entries = a hole in the map. */
 export function ownerOf(name) {
   let best = [], len = -1;

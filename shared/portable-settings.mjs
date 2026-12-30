@@ -11,9 +11,7 @@
  * Pure: no Node imports, so the web settings UI can bundle it too.
  */
 
-import { normalizeR2Field, validateR2Field } from "./cloudflare-r2-config.mjs";
-
-export const SETTINGS_GROUPS = Object.freeze(["ai", "google-drive", "cloudflare-r2"]);
+export const SETTINGS_GROUPS = Object.freeze(["ai"]);
 
 /** Non-secret configuration, stored in clear in `settings/config.json`. */
 export const PORTABLE_CONFIG_KEYS = Object.freeze({
@@ -56,13 +54,6 @@ export const PORTABLE_CONFIG_KEYS = Object.freeze({
     "MINIMAX_PROMPT_OPTIMIZER",
     "MINIMAX_IMAGE_SEED",
   ]),
-  "google-drive": Object.freeze(["GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_FOLDER_ID"]),
-  "cloudflare-r2": Object.freeze([
-    "CLOUDFLARE_R2_ACCOUNT_ID",
-    "CLOUDFLARE_R2_JURISDICTION",
-    "CLOUDFLARE_R2_BUCKET",
-    "CLOUDFLARE_R2_PREFIX",
-  ]),
 });
 
 /** Secrets: only ever stored inside the encrypted `settings/secrets.json`. */
@@ -74,8 +65,23 @@ export const PORTABLE_SECRET_KEYS = Object.freeze({
     "GEMINI_API_KEY_PROD",
     "MINIMAX_API_KEY",
   ]),
-  "google-drive": Object.freeze(["GOOGLE_DRIVE_CLIENT_SECRET"]),
-  "cloudflare-r2": Object.freeze(["CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"]),
+});
+
+/**
+ * Settings of the cloud sync that Wardrobe no longer has. Backups made by an
+ * older version may list them: they are accepted there and dropped, without
+ * being checked, shown or written. They are never exported.
+ */
+export const RETIRED_SETTING_KEYS = Object.freeze({
+  config: Object.freeze([
+    "GOOGLE_DRIVE_CLIENT_ID",
+    "GOOGLE_DRIVE_FOLDER_ID",
+    "CLOUDFLARE_R2_ACCOUNT_ID",
+    "CLOUDFLARE_R2_JURISDICTION",
+    "CLOUDFLARE_R2_BUCKET",
+    "CLOUDFLARE_R2_PREFIX",
+  ]),
+  secret: Object.freeze(["GOOGLE_DRIVE_CLIENT_SECRET", "CLOUDFLARE_R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"]),
 });
 
 /** Every portable configuration key, in group order. */
@@ -93,8 +99,6 @@ export const NEVER_PORTABLE_PATTERNS = Object.freeze([
   "WARDROBE_*",
   "NODE_*",
   "*_API_BASE_URL",
-  "CLOUDFLARE_R2_ENDPOINT",
-  "GOOGLE_DRIVE_REDIRECT_URI",
   "GEMINI_API_KEY",
 ]);
 
@@ -103,20 +107,11 @@ export const MAX_CONFIG_VALUE_LENGTH = 512;
 export const MAX_SECRET_VALUE_LENGTH = 4096;
 
 const AI_PROVIDERS = Object.freeze(["openai", "openrouter", "gemini", "minimax"]);
-const R2_FIELDS_BY_KEY = Object.freeze({
-  CLOUDFLARE_R2_ACCOUNT_ID: "accountId",
-  CLOUDFLARE_R2_JURISDICTION: "jurisdiction",
-  CLOUDFLARE_R2_BUCKET: "bucket",
-  CLOUDFLARE_R2_PREFIX: "prefix",
-  CLOUDFLARE_R2_ACCESS_KEY_ID: "accessKeyId",
-  CLOUDFLARE_R2_SECRET_ACCESS_KEY: "secretAccessKey",
-});
-/** The server's limit for the Drive client secret (`scripts/google-drive-auth.mjs`). */
-const MAX_DRIVE_CLIENT_SECRET_LENGTH = 1024;
-
 const CONFIG_GROUP = new Map(SETTINGS_GROUPS.flatMap((group) => PORTABLE_CONFIG_KEYS[group].map((key) => [key, group])));
 const SECRET_GROUP = new Map(SETTINGS_GROUPS.flatMap((group) => PORTABLE_SECRET_KEYS[group].map((key) => [key, group])));
 const NEVER_MATCHERS = NEVER_PORTABLE_PATTERNS.map((pattern) => new RegExp(`^${pattern.replace(/\*/g, "[A-Z0-9_]*")}$`));
+
+const RETIRED_KIND = new Map(Object.entries(RETIRED_SETTING_KEYS).flatMap(([kind, keys]) => keys.map((key) => [key, kind])));
 
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -127,6 +122,11 @@ export function classifySettingKey(key) {
   if (SECRET_GROUP.has(key)) return "secret";
   if (NEVER_MATCHERS.some((matcher) => matcher.test(key))) return "never";
   return "unknown";
+}
+
+/** `"config" | "secret"` for a `RETIRED_SETTING_KEYS` entry (what it was), otherwise null. */
+export function retiredSettingKind(key) {
+  return RETIRED_KIND.get(key) ?? null;
 }
 
 /** The settings group of a portable key (configuration or secret), or null. */
@@ -148,26 +148,11 @@ export function portableValueError(key, value) {
   if (typeof value !== "string") return "not_a_string";
   if (value === "") return "empty";
   if (/[\r\n]/.test(value)) return "multiline";
-  const max = key === "GOOGLE_DRIVE_CLIENT_SECRET"
-    ? MAX_DRIVE_CLIENT_SECRET_LENGTH
-    : kind === "secret" ? MAX_SECRET_VALUE_LENGTH : MAX_CONFIG_VALUE_LENGTH;
+  const max = kind === "secret" ? MAX_SECRET_VALUE_LENGTH : MAX_CONFIG_VALUE_LENGTH;
   if (value.length > max) return "too_long";
   if (value.includes("\0") || value.trim() !== value || value.includes("#") || /^["'`]/.test(value)) return "invalid_value";
   if (key === "AI_PROVIDER") return AI_PROVIDERS.includes(value) ? null : "invalid_value";
-  if (own(R2_FIELDS_BY_KEY, key)) {
-    const field = R2_FIELDS_BY_KEY[key];
-    const normalized = normalizeR2Field(field, value);
-    if (!normalized) return "invalid_value";
-    return validateR2Field(field, normalized).error ? "invalid_value" : null;
-  }
-  if (key === "GOOGLE_DRIVE_FOLDER_ID") return /^[A-Za-z0-9_-]{5,200}$/.test(value) ? null : "invalid_value";
-  if (key === "GOOGLE_DRIVE_CLIENT_ID") return /\s/u.test(value) ? "invalid_value" : null;
   return null;
-}
-
-/** The stored form of an accepted value: R2 fields use their normalized form. */
-function storedValue(key, value) {
-  return own(R2_FIELDS_BY_KEY, key) ? normalizeR2Field(R2_FIELDS_BY_KEY[key], value) : value;
 }
 
 function sortedObject(entries) {
@@ -181,7 +166,8 @@ function sortedObject(entries) {
  * `{ config, secrets, dropped: [{ key, reason }] }`; `dropped` never holds a
  * value. Reasons: the `portableValueError` codes, `never_portable`,
  * `misplaced` (a secret offered as configuration or the reverse) and
- * `superseded` (legacy Gemini key next to `GEMINI_API_KEY_PROD`).
+ * `superseded` (legacy Gemini key next to `GEMINI_API_KEY_PROD`). Retired keys
+ * are left out without being reported.
  */
 export function normalizePortableSettings({ config = {}, secrets = {} } = {}) {
   const dropped = [];
@@ -200,13 +186,14 @@ export function normalizePortableSettings({ config = {}, secrets = {} } = {}) {
   }
   for (const [half, values, expected] of [["config", input.config, "config"], ["secrets", secretInput, "secret"]]) {
     for (const key of Object.keys(values)) {
+      if (retiredSettingKind(key)) continue;
       const kind = classifySettingKey(key);
       if (kind === "never") { dropped.push({ key, reason: "never_portable" }); continue; }
       if (kind === "unknown") { dropped.push({ key, reason: "unknown_key" }); continue; }
       if (kind !== expected) { dropped.push({ key, reason: "misplaced" }); continue; }
       const reason = portableValueError(key, values[key]);
       if (reason) { dropped.push({ key, reason }); continue; }
-      result[half].push([key, storedValue(key, values[key])]);
+      result[half].push([key, values[key]]);
     }
   }
   dropped.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));

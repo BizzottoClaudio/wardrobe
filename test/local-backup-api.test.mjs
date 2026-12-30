@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  isAdmissionExempt, isLocalBackupRoute, isR2AdmissionExempt, withArchiveMaintenance,
+  isLocalBackupRoute, withArchiveMaintenance,
 } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { importDataFolder, STAGING_OWNER_FILE } from "../scripts/data-import.mjs";
@@ -22,7 +22,7 @@ const BIG_SIZE = 48 * 1024 * 1024;
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|GOOGLE_DRIVE_|WARDROBE_|CLOUDFLARE_R2_)/.test(key)) delete env[key];
+    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|WARDROBE_)/.test(key)) delete env[key];
   }
   return { ...env, ...extra };
 }
@@ -114,17 +114,12 @@ async function withConsoleCapture(task) {
   finally { Object.assign(console, original); }
 }
 
-test("admission exempts every local backup route and keeps the R2 exemptions", () => {
+test("admission exempts the local backup routes only", () => {
   for (const pathname of ["/api/local-backup/status", "/api/local-backup/export/check", "/api/local-backup/export/download", "/api/local-backup/import/upload", "/api/local-backup"]) {
     assert.equal(isLocalBackupRoute(pathname), true, pathname);
-    for (const method of ["GET", "POST", "PUT"]) assert.equal(isAdmissionExempt(method, pathname), true, `${method} ${pathname}`);
   }
   for (const pathname of ["/api/local-backups", "/api/local-backupx/status", "/api/import/wardrobe", "/local-backup/status"]) {
     assert.equal(isLocalBackupRoute(pathname), false, pathname);
-  }
-  // Everything R2 exempts stays exempt, and nothing else is.
-  for (const [method, pathname] of [["GET", "/api/cloudflare-r2/status"], ["GET", "/api/cloudflare-r2/config"], ["POST", "/api/cloudflare-r2/archive/sync-now"], ["POST", "/api/cloudflare-r2/config"], ["POST", "/api/outfits"]]) {
-    assert.equal(isAdmissionExempt(method, pathname), isR2AdmissionExempt(method, pathname), `${method} ${pathname}`);
   }
 });
 
@@ -179,6 +174,25 @@ test("status, check and a full download that imports into an empty folder with t
   const summary = await importDataFolder({ from: zip, to: restored, env: {} });
   assert.equal(summary.source.kind, "backup");
   assert.deepEqual(await inventoryMap(restored), await inventoryMap(dataDir));
+});
+
+test("photo exports over HTTP: content picks the group, and never goes with settings", async (t) => {
+  const { root } = await makeRoot(t);
+  const server = await start(t, root);
+  const check = await request(server, "/api/local-backup/export/check", { method: "POST", body: { content: "originals" } });
+  assert.equal(check.status, 200, check.text);
+  assert.equal(check.json.files, 3);
+  const download = await request(server, "/api/local-backup/export/download?content=originals");
+  assert.equal(download.status, 200, download.text);
+  assert.match(download.headers["content-disposition"], /filename="wardrobe-originals-\d{8}-\d{6}\.zip"/);
+  assert.equal(download.buffer.length, check.json.zipBytes);
+  await waitIdle(server);
+  for (const body of [{ content: "photos" }, { content: 1 }, { content: "originals", settings: true }]) {
+    assert.equal((await request(server, "/api/local-backup/export/check", { method: "POST", body })).json.error.code, "invalid_request", JSON.stringify(body));
+  }
+  for (const query of ["content=photos", "content=originals&settings=1", "content=all&content=originals"]) {
+    assert.equal((await request(server, `/api/local-backup/export/download?${query}`)).json.error.code, "invalid_request", query);
+  }
 });
 
 test("settings=1 carries the configuration and never a secret; requests for secrets are refused", async (t) => {

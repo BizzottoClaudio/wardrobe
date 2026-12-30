@@ -44,12 +44,4 @@
 
 .settings-ai { display: grid; gap: 22px; }
 .settings-ai__photos { display: grid; gap: 4px; }
-
-.settings-archive-off h3 { margin: 0 0 8px; font-size: 17px; }
-.settings-archive-off p:last-child { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
-.settings-archive-off code { font-size: 11.5px; }
-
-/* The Archive tab's own intro already says where the archive lives; inside the
-   modal it no longer needs the panel's top padding. */
-.settings-panel .drive-settings { padding-top: 0; }
 } /* @layer legacy */

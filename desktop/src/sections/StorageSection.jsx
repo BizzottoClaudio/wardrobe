@@ -5,22 +5,23 @@ import { useAction } from "../hooks.js";
 import {
   BACKUP_GROUPS,
   BACKUP_RETRY_CODES,
+  EXPORT_CHOICES,
   MIN_BACKUP_PASSPHRASE,
   aiModeLabel,
   backupFileName,
   backupGroupLabel,
-  defaultRedirectUri,
+  exportChoiceLabel,
   formatBackupProgress,
   formatBytes,
   validateBackupPassphrase,
   validatePort,
 } from "../validation.js";
 
-export function StorageSection({ config, info, onConfigChanged }) {
+export function StorageSection({ config, secrets, info, onConfigChanged }) {
   return (
     <Section id="storage" title="Storage">
       <DataDirectory config={config} platform={info?.platform} onConfigChanged={onConfigChanged} />
-      <ExportBackup />
+      <ExportBackup storedKeys={secrets} />
       <ImportData config={config} />
       <Cache config={config} platform={info?.platform} />
       <PortSetting config={config} onConfigChanged={onConfigChanged} />
@@ -90,16 +91,17 @@ export function BackupProgress({ progress, label }) {
 /** Pure view of an export outcome, exported for tests. Names of settings only, never values. */
 export function ExportResult({ outcome }) {
   if (!outcome) return null;
+  const photos = Boolean(outcome.content) && outcome.content !== "all";
   if (outcome.status === "exported") {
     return (
       <div className="result ok" data-testid="export-result">
-        <p>Saved <code>{outcome.to}</code> ({formatBytes(outcome.zipBytes)}): {outcome.files} files, {formatBytes(outcome.bytes)} of wardrobe data.</p>
+        <p>Saved <code>{outcome.to}</code> ({formatBytes(outcome.zipBytes)}): {outcome.files} files, {formatBytes(outcome.bytes)} of {photos ? "photos" : "wardrobe data"}.</p>
         {outcome.settings ? (
           <>
             {outcome.settings.config?.length > 0 && <p>Settings included: {outcome.settings.config.join(", ")}.</p>}
-            {outcome.settings.secrets?.length > 0 && <p>Keys and tokens included, encrypted with your passphrase: {outcome.settings.secrets.join(", ")}.</p>}
+            {outcome.settings.secrets?.length > 0 && <p>Keys included, encrypted with your passphrase: {outcome.settings.secrets.join(", ")}.</p>}
           </>
-        ) : <p className="muted">Settings were not included.</p>}
+        ) : !photos && <p className="muted">Settings were not included.</p>}
         {outcome.warnings?.length > 0 && (
           <ul className="plain">{outcome.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
         )}
@@ -143,23 +145,29 @@ function PassphraseFields({ id, passphrase, confirm, onPassphrase, onConfirm, er
   );
 }
 
-function ExportBackup() {
-  const [settings, setSettings] = useState(false);
-  const [secrets, setSecrets] = useState(false);
+function ExportBackup({ storedKeys }) {
+  const hasKeys = Object.values(storedKeys ?? {}).some((key) => key?.present);
+  const [content, setContent] = useState("all");
+  const [settingsChoice, setSettings] = useState(true);
+  // `null` until the user touches it: ticked as soon as a key is known to be stored.
+  const [secretsChoice, setSecrets] = useState(null);
   const [passphrase, setPassphrase] = useState("");
   const [confirm, setConfirm] = useState("");
   const [outcome, setOutcome] = useState(null);
   const { pending, error, run } = useAction();
   const progress = useBackupProgress("export", pending === "export");
+  const everything = content === "all";
+  const secrets = everything && hasKeys && (secretsChoice ?? true);
+  const settings = everything && (settingsChoice || secrets);
   const passphraseError = secrets ? validateBackupPassphrase(passphrase, confirm) : "";
   const typed = passphrase !== "" || confirm !== "";
 
   const start = () => run("export", async () => {
-    const to = await api.pickBackupDestination(backupFileName(new Date()));
+    const to = await api.pickBackupDestination(backupFileName(new Date(), content));
     if (!to) return;
     setOutcome(null);
-    const result = await api.dataExport(to, { settings: settings || secrets, secrets, passphrase: secrets ? passphrase : null });
-    setOutcome(result);
+    const result = await api.dataExport(to, { content, settings, secrets, passphrase: secrets ? passphrase : null });
+    setOutcome(result && { ...result, content });
     if (result?.status === "exported") {
       setPassphrase("");
       setConfirm("");
@@ -169,30 +177,46 @@ function ExportBackup() {
   return (
     <div className="card" data-testid="export-backup">
       <div className="row-between">
-        <h3>Export backup</h3>
-        <button type="button" className="secondary" disabled={Boolean(pending) || Boolean(passphraseError)} onClick={start}>Export backup…</button>
+        <h3>Export</h3>
+        <button type="button" className="secondary" disabled={Boolean(pending) || Boolean(passphraseError)}
+          aria-describedby={passphraseError ? "export-blocked" : undefined} onClick={start}>Export…</button>
       </div>
       <p className="muted">
-        Saves the whole wardrobe (photos, catalogs, reference photos and preferences) in one <code>.zip</code> file you can import here or
-        in another Wardrobe installation. The server keeps running.
+        Saves one <code>.zip</code> file you can import here or in another Wardrobe installation. The server keeps running.
       </p>
-      <label className="check">
-        <input type="checkbox" checked={settings || secrets} disabled={Boolean(pending)}
-          onChange={(event) => { setSettings(event.target.checked); if (!event.target.checked) setSecrets(false); }} />
-        Include settings (provider, models, Google Drive and Cloudflare R2 destinations)
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={secrets} disabled={Boolean(pending)}
-          onChange={(event) => { setSecrets(event.target.checked); if (event.target.checked) setSettings(true); }} />
-        Include API keys and tokens, encrypted with a passphrase
-      </label>
+      <fieldset className="choice" disabled={Boolean(pending)}>
+        <legend>What to export</legend>
+        {EXPORT_CHOICES.map((choice) => (
+          <label key={choice.id} className="check">
+            <input type="radio" name="export-content" value={choice.id} checked={content === choice.id}
+              onChange={() => { setContent(choice.id); setOutcome(null); }} />
+            <span>{choice.label}<span className="muted choice-hint">{choice.hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {everything && (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={settings} disabled={Boolean(pending)}
+              onChange={(event) => { setSettings(event.target.checked); if (!event.target.checked) setSecrets(false); }} />
+            Include the AI settings (provider and models)
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={secrets} disabled={Boolean(pending) || !hasKeys}
+              onChange={(event) => { setSecrets(event.target.checked); if (event.target.checked) setSettings(true); }} />
+            {hasKeys ? "Include the API keys, encrypted with a passphrase" : "Include the API keys (none is stored)"}
+          </label>
+        </>
+      )}
       {secrets && (
         <>
           <PassphraseFields id="export" passphrase={passphrase} confirm={confirm} onPassphrase={setPassphrase} onConfirm={setConfirm}
             error={typed ? passphraseError : ""} disabled={Boolean(pending)} />
           <p className="muted">At least {MIN_BACKUP_PASSPHRASE} characters. Without it the keys cannot be read back: the photos and settings still import, and the keys are entered again.</p>
+          {passphraseError && <p id="export-blocked" className="warning">Choose a passphrase, or untick the keys.</p>}
         </>
       )}
+      <p className="muted">Items still under review in the importer are left out. Keep a copy of the file away from this computer too: if the computer breaks, a backup on it is lost with it.</p>
       {pending === "export" && <BackupProgress progress={progress} label="Exporting…" />}
       <ExportResult outcome={outcome} />
       <ErrorText>{error}</ErrorText>
@@ -205,14 +229,15 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
   const { backup, archive, settings, groups = [] } = preview;
   const needsPassphrase = selected.length > 0 && (settings?.secretNames?.length ?? 0) > 0;
   const created = backup?.createdAt ? new Date(backup.createdAt) : null;
+  const photos = Boolean(backup?.content) && backup.content !== "all";
   return (
     <div className="confirm backup-preview" data-testid="backup-preview">
       <span>Import <code>{from}</code>?</span>
       <dl className="facts">
         <dt>Created</dt><dd>{created && !Number.isNaN(created.getTime()) ? created.toLocaleString() : backup?.createdAt}</dd>
         <dt>Wardrobe version</dt><dd>{backup?.appVersion} ({backup?.source === "desktop" ? "desktop app" : backup?.source === "web" ? "web app" : "command line"})</dd>
-        <dt>Contents</dt><dd>{archive?.files} files, {formatBytes(archive?.bytes)}</dd>
-        <dt>AI mode</dt><dd>{aiModeLabel(archive?.aiMode)}</dd>
+        <dt>Contents</dt><dd>{photos ? `${exportChoiceLabel(backup.content)}: ` : ""}{archive?.files} files, {formatBytes(archive?.bytes)}</dd>
+        {!photos && <><dt>AI mode</dt><dd>{aiModeLabel(archive?.aiMode)}</dd></>}
       </dl>
       {groups.length > 0 ? (
         <fieldset className="choice">
@@ -233,12 +258,16 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
             </div>
           ))}
         </fieldset>
-      ) : <p className="muted">This backup holds no settings.</p>}
+      ) : !photos && <p className="muted">This backup holds no settings.</p>}
       {needsPassphrase && (
-        <PassphraseFields id="import" label="Passphrase of the keys and tokens" passphrase={passphrase} onPassphrase={onPassphrase}
+        <PassphraseFields id="import" label="Passphrase of the keys" passphrase={passphrase} onPassphrase={onPassphrase}
           error={passphraseError} disabled={busy} />
       )}
-      <p className="muted">The wardrobe in the data directory is replaced, not merged. The server stops during the import.</p>
+      <p className="muted">
+        {photos
+          ? "Missing photos are added and different ones replaced, keeping their previous versions. Items, outfits and tags do not change. The server stops during the import."
+          : "The wardrobe in the data directory is replaced, not merged. The server stops during the import."}
+      </p>
       <div className="actions">
         <button type="button" disabled={busy || (needsPassphrase && !passphrase)} onClick={onImport}>Import</button>
         <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
@@ -251,10 +280,13 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
 export function ImportResult({ outcome, onReplace, busy }) {
   if (!outcome) return null;
   if (outcome.status === "imported") {
-    const report = outcome.settings;
+    const { settings: report, photos } = outcome;
     return (
       <div className="result ok" data-testid="import-result">
-        <p>Imported {outcome.files} files ({formatBytes(outcome.bytes)}) into <code>{outcome.to}</code>.</p>
+        {photos
+          ? <p>Photos imported: {photos.added} added, {photos.replaced} replaced, {photos.same} already here{photos.unlinked > 0 ? `, ${photos.unlinked} left out because no item uses them` : ""}.</p>
+          : <p>Imported {outcome.files} files ({formatBytes(outcome.bytes)}) into <code>{outcome.to}</code>.</p>}
+        {photos?.replacedCopies && <p>The previous versions are in <code>{photos.replacedCopies}</code>.</p>}
         {outcome.backup && <p>The previous data was moved to <code>{outcome.backup}</code>.</p>}
         {outcome.warnings?.length > 0 && (
           <ul className="plain">{outcome.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
@@ -266,10 +298,6 @@ export function ImportResult({ outcome, onReplace, busy }) {
         {report?.skipped?.map((item) => (
           <p key={item.group} className="warning">{backupGroupLabel(item.group)} settings were skipped: {item.reason}</p>
         ))}
-        <p className="muted">
-          Google Drive is not connected for the imported data, and the Cloudflare R2 backup is not active: connect or turn them on
-          again in Wardrobe › Settings › Cloud backup if you use them.
-        </p>
       </div>
     );
   }
@@ -376,10 +404,10 @@ function ImportData({ config }) {
         </div>
       </div>
       <p className="muted">
-        Replaces the wardrobe in the data directory
-        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null} with a backup file made by Export backup (here or in the web app),
-        or with a Wardrobe <code>data/</code> folder (for example from a clone of the repository). A folder never brings keys, the
-        Google Drive connection or jobs. The server stops during the import.
+        A backup file made by Export (here or in the web app) with everything in it, or a Wardrobe <code>data/</code> folder
+        (for example from a clone of the repository), replaces the wardrobe in the data directory
+        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null}. A file with only photos adds the missing ones and replaces
+        the different ones. A folder never brings keys or jobs. The server stops during the import.
       </p>
       {pending === "inspect" && <p className="muted" aria-live="polite">Reading the backup file…</p>}
       {preview && source?.kind === "backup" && !outcome?.status?.startsWith("target") && (
@@ -461,10 +489,7 @@ export function PortSetting({ config, onConfigChanged }) {
         )}
       </div>
       {invalid && <p className="error" data-testid="port-error">{invalid}</p>}
-      <p className="muted">
-        Default 5173. Wardrobe never picks another port on its own. The Google Drive redirect URI must match the port:
-        with {port ?? saved} it is <code>{defaultRedirectUri(port ?? saved)}</code>, which you register in Google Cloud Console.
-      </p>
+      <p className="muted">Default 5173. Wardrobe never picks another port on its own.</p>
       <ErrorText>{error}</ErrorText>
     </form>
   );

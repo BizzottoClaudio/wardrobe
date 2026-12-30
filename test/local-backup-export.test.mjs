@@ -6,9 +6,8 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { onArchiveWritten, withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory, validateArchive } from "../scripts/archive-store.mjs";
-import { hasGoogleDrivePrivatePathComponent, hasPrivateControlPathComponent } from "../scripts/google-drive-private-path.mjs";
+import { hasPrivateControlPathComponent } from "../scripts/private-file-guard.mjs";
 import {
   captureExport, cleanStaleExports, collectPortableSettings, exportBackupToFile, runExportDataCli, streamExport,
 } from "../scripts/local-backup-export.mjs";
@@ -112,6 +111,87 @@ test("export to a file: only the inventory under data/ plus the manifest, byte f
 
   assert.deepEqual(await exportFolderEntries(dataDir), [], "no export folder is left behind");
   assert.deepEqual(await readdir(path.dirname(to)), ["backup.zip"], "no .part file is left behind");
+});
+
+test("photo exports: originals and generated split every photo once, embedded originals included", async (t) => {
+  const dir = await tempDir(t);
+  const dataDir = path.join(dir, "data");
+  const { originalPath, catalogs } = await seedBackupArchive(dataDir);
+  // A photo older versions kept inside library.json, and one that is also a file.
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("embedded photo")]);
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.from("already a file")]);
+  const dataUrl = (mime, bytes) => `data:image/${mime};base64,${bytes.toString("base64")}`;
+  catalogs["library.json"][0].variants = [
+    { id: "v1", imageDataUrl: dataUrl("png", jpeg) }, // the signature decides, not the declared type
+    { id: "v2", imageDataUrl: dataUrl("jpeg", jpeg) },
+    { id: "v3", imageDataUrl: dataUrl("png", png) },
+    { id: "v4", imageDataUrl: dataUrl("png", Buffer.from("not an image")) },
+    { id: "v5", imageDataUrl: "data:image/svg+xml;base64,AAAA" },
+  ];
+  await writeFile(path.join(dataDir, "library.json"), JSON.stringify(catalogs["library.json"]));
+  const embedded = `originals/${sha256(jpeg)}.jpg`;
+  const existing = `originals/${sha256(png)}.png`;
+  await writeFile(path.join(dataDir, ...existing.split("/")), png);
+
+  const content = {};
+  const manifests = {};
+  for (const kind of ["all", "originals", "generated"]) {
+    const to = path.join(dir, `${kind}.zip`);
+    const summary = await exportBackupToFile({ dataDir, to, content: kind });
+    assert.equal(summary.content, kind);
+    assert.equal(summary.zipBytes, (await stat(to)).size);
+    const entries = await readBackupEntries(to);
+    manifests[kind] = parseManifest(entries.get(MANIFEST_ENTRY));
+    content[kind] = new Map([...entries].filter(([name]) => name !== MANIFEST_ENTRY).map(([name, bytes]) => [name.slice("data/".length), sha256(bytes)]));
+    assert.deepEqual(new Map([...manifestMap(manifests[kind])].map(([name, file]) => [name, file.sha256])), content[kind], "the hashes are the real ones");
+  }
+  assert.deepEqual([manifests.all.version, manifests.originals.version, manifests.generated.version], [1, 2, 2]);
+  assert.deepEqual([...content.originals.keys()].sort(), [embedded, existing, "model-reference-face.png", "model-reference.png", originalPath].sort());
+  assert.equal(content.originals.get(embedded), sha256(jpeg));
+  // Originals, generated and catalogs give back the whole export, plus the embedded photo.
+  const union = new Map([...content.all].filter(([name]) => name.endsWith(".json")));
+  for (const [name, digest] of [...content.originals, ...content.generated]) {
+    assert.ok(!union.has(name), `${name} is in one group only`);
+    union.set(name, digest);
+  }
+  union.delete(embedded);
+  assert.deepEqual(new Map([...union].sort()), new Map([...content.all].sort()));
+  assert.deepEqual(await exportFolderEntries(dataDir), []);
+
+  const dry = await captureExport({ dataDir, content: "generated", dryRun: true });
+  assert.equal(dry.files, content.generated.size);
+  await rejectsWith(captureExport({ dataDir, content: "originals", settings: { config: { AI_PROVIDER: "gemini" }, secrets: {} } }), "invalid_request");
+  await rejectsWith(captureExport({ dataDir, content: "photos" }), "invalid_request");
+});
+
+test("a photo export without photos of that kind says so, and an invalid archive is still refused", async (t) => {
+  const dir = await tempDir(t);
+  const dataDir = path.join(dir, "data");
+  const { originalPath } = await seedBackupArchive(dataDir);
+  await rm(path.join(dataDir, ...originalPath.split("/")));
+  await rejectsWith(captureExport({ dataDir, content: "generated" }), "archive_invalid");
+  await writeFile(path.join(dataDir, "library.json"), "[]\n");
+  for (const name of ["model-reference.png", "model-reference-face.png"]) await rm(path.join(dataDir, name));
+  await rejectsWith(captureExport({ dataDir, content: "originals" }), "export_empty");
+  assert.deepEqual(await exportFolderEntries(dataDir), []);
+});
+
+test("export-data --content writes photos only and refuses settings with it", async (t) => {
+  const dir = await tempDir(t);
+  await seedBackupArchive(path.join(dir, "data"));
+  const ok = await runCli(["--to", "photos.zip", "--content", "originals"], { cwd: dir });
+  assert.equal(ok.code, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).content, "originals");
+  assert.equal(JSON.parse(ok.stdout).files, 3);
+  for (const [args, reason] of [
+    [["--content", "photos"], "invalid_content"],
+    [["--content", "originals", "--settings"], "photos_without_settings"],
+    [["--content", "generated", "--secrets"], "photos_without_settings"],
+  ]) {
+    const refused = await runCli(["--to", "other.zip", ...args], { cwd: dir });
+    assert.equal(refused.code, 2);
+    assert.equal(errorOf(refused.stderr).reason, reason);
+  }
 });
 
 test("zipBytes is exact with settings and secrets; the envelope decrypts and no secret leaves it", async (t) => {
@@ -270,7 +350,7 @@ test("an active maintenance refuses the capture with archive_maintenance (CLI ex
   const dir = await tempDir(t);
   const dataDir = path.join(dir, "data");
   await seedBackupArchive(dataDir);
-  const controls = path.join(dataDir, ".google-drive", "archive-coordination");
+  const controls = path.join(dataDir, ".archive-control");
   await mkdir(controls, { recursive: true });
   await writeFile(path.join(controls, "maintenance.json"), JSON.stringify({ kind: "maintenance", pid: process.pid, owner: randomUUID(), createdAt: Date.now(), recovery: false }));
   await rejectsWith(captureExport({ dataDir }), "archive_maintenance");
@@ -285,7 +365,7 @@ test("coordination state that cannot be read is reported as recovery_required", 
   const dir = await tempDir(t);
   const dataDir = path.join(dir, "data");
   await seedBackupArchive(dataDir, { decoys: false });
-  const controls = path.join(dataDir, ".google-drive", "archive-coordination");
+  const controls = path.join(dataDir, ".archive-control");
   await mkdir(controls, { recursive: true });
   await writeFile(path.join(controls, "maintenance.json"), "{ not json");
   const error = await rejectsWith(captureExport({ dataDir }), "archive_maintenance");
@@ -305,15 +385,14 @@ test("CLI --secrets: passphrase required without stdin; with --passphrase-stdin 
   const sentinel = sentinelSettings();
   const legacyGemini = "AIza-SENTINEL-legacy-gemini";
   // Configuration partly from <root>/.env, secrets and endpoint overrides from the environment.
-  await writeFile(path.join(root, ".env"), `CLOUDFLARE_R2_BUCKET=${sentinel.config.CLOUDFLARE_R2_BUCKET}\nOPENAI_IMAGE_MODEL=${sentinel.config.OPENAI_IMAGE_MODEL}\n`);
+  await writeFile(path.join(root, ".env"), `GEMINI_IMAGE_MODEL=${sentinel.config.GEMINI_IMAGE_MODEL}\nOPENAI_IMAGE_MODEL=${sentinel.config.OPENAI_IMAGE_MODEL}\n`);
   const env = {
     AI_PROVIDER: sentinel.config.AI_PROVIDER,
-    CLOUDFLARE_R2_ACCOUNT_ID: sentinel.config.CLOUDFLARE_R2_ACCOUNT_ID,
-    GOOGLE_DRIVE_FOLDER_ID: sentinel.config.GOOGLE_DRIVE_FOLDER_ID,
     ...sentinel.secrets,
     GEMINI_API_KEY: legacyGemini,
     OPENAI_API_BASE_URL: "https://sentinel-redirect.example/v1",
-    GOOGLE_DRIVE_REDIRECT_URI: "http://localhost:5173/sentinel-callback",
+    CLOUDFLARE_R2_BUCKET: "sentinel-bucket",
+    GOOGLE_DRIVE_CLIENT_SECRET: "sentinel-drive-secret",
     WARDROBE_DATA_DIR: dataDir,
   };
   const allSecrets = [...Object.values(sentinel.secrets), legacyGemini, sentinel.passphrase];
@@ -346,7 +425,7 @@ test("CLI --secrets: passphrase required without stdin; with --passphrase-stdin 
   const entries = await readBackupEntries(to);
   const zip = await readFile(to);
   for (const value of allSecrets) assert.equal(zip.includes(Buffer.from(value)), false, "a secret is in clear in the zip");
-  for (const value of ["sentinel-redirect.example", "sentinel-callback", "OPENAI_API_BASE_URL", "WARDROBE_DATA_DIR", "GOOGLE_DRIVE_REDIRECT_URI"]) {
+  for (const value of ["sentinel-redirect.example", "sentinel-bucket", "sentinel-drive-secret", "OPENAI_API_BASE_URL", "WARDROBE_DATA_DIR", "GOOGLE_DRIVE_CLIENT_SECRET", "CLOUDFLARE_R2_BUCKET"]) {
     assert.equal(zip.includes(Buffer.from(value)), false, `${value} must never be exported`);
   }
   const manifest = parseManifest(entries.get(MANIFEST_ENTRY));
@@ -513,24 +592,6 @@ test("a dry run reports the same files, bytes and zipBytes, makes no link and le
   } finally { await real.release(); }
 });
 
-test("withArchiveWriteLease notifies onArchiveWritten by default, never with notify: false or for a capture", async (t) => {
-  const dir = await tempDir(t);
-  const dataDir = path.join(dir, "data");
-  await seedBackupArchive(dataDir, { decoys: false });
-  const events = [];
-  const unsubscribe = onArchiveWritten(dataDir, (event) => events.push(event));
-  t.after(unsubscribe);
-
-  await withArchiveWriteLease(dataDir, async () => {}, { notify: false });
-  assert.equal(events.length, 0);
-  const capture = await captureExport({ dataDir });
-  await capture.release();
-  await captureExport({ dataDir, dryRun: true });
-  assert.equal(events.length, 0, "a capture lease must not start a sync cycle");
-  await withArchiveWriteLease(dataDir, async () => {});
-  assert.equal(events.length, 1, "the default still notifies");
-});
-
 test("collectPortableSettings reads the allowlist only, skips empty values and maps the legacy Gemini key", () => {
   const values = {
     AI_PROVIDER: "gemini",
@@ -539,19 +600,19 @@ test("collectPortableSettings reads the allowlist only, skips empty values and m
     OPENAI_API_KEY: "sk-test",
     OPENAI_API_BASE_URL: "https://elsewhere.example",
     WARDROBE_DATA_DIR: "/tmp/data",
-    CLOUDFLARE_R2_PREFIX: " bad prefix",
+    OPENAI_VISION_MODEL: " bad model",
   };
   const setting = (name) => values[name];
   const withoutSecrets = collectPortableSettings({ setting });
   assert.deepEqual(withoutSecrets.config, { AI_PROVIDER: "gemini" });
   assert.deepEqual(withoutSecrets.secrets, {});
-  assert.deepEqual(withoutSecrets.dropped, [{ key: "CLOUDFLARE_R2_PREFIX", reason: "invalid_value" }]);
+  assert.deepEqual(withoutSecrets.dropped, [{ key: "OPENAI_VISION_MODEL", reason: "invalid_value" }]);
   const withSecrets = collectPortableSettings({ setting, includeSecrets: true });
   assert.deepEqual(withSecrets.secrets, { GEMINI_API_KEY_PROD: "legacy-key", OPENAI_API_KEY: "sk-test" });
-  assert.equal(JSON.stringify(withSecrets.dropped).includes("bad prefix"), false);
+  assert.equal(JSON.stringify(withSecrets.dropped).includes("bad model"), false);
   const both = collectPortableSettings({ setting: (name) => ({ ...values, GEMINI_API_KEY_PROD: "prod-key" })[name], includeSecrets: true });
   assert.equal(both.secrets.GEMINI_API_KEY_PROD, "prod-key");
-  assert.deepEqual(both.dropped.map((entry) => entry.key), ["CLOUDFLARE_R2_PREFIX"]);
+  assert.deepEqual(both.dropped.map((entry) => entry.key), ["OPENAI_VISION_MODEL"]);
 });
 
 test("captureExport refuses invalid settings and a missing passphrase before touching the archive", async (t) => {
@@ -571,7 +632,6 @@ test(".local-backup is private: path guard, Vite deny/watch and .gitignore", asy
   const sample = path.join(path.sep, "srv", "data", ".local-backup", "export", "id", "files", "imported", "a.png");
   assert.equal(hasPrivateControlPathComponent(sample), true);
   assert.equal(hasPrivateControlPathComponent(path.join(path.sep, "srv", "data", ".Local-Backup")), true);
-  assert.equal(hasGoogleDrivePrivatePathComponent(sample), false, "the Drive positive assertion stays Drive-only");
   const vite = await readFile(path.join(repoRoot, "vite.config.mjs"), "utf8");
   assert.equal(vite.split('"**/.local-backup/**"').length - 1, 2, "denied to the dev server and ignored by the watcher");
   const gitignore = await readFile(path.join(repoRoot, ".gitignore"), "utf8");

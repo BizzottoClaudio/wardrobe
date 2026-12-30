@@ -12,8 +12,7 @@ import { createServer as createViteServer, loadConfigFromFile } from "vite";
 import { ensureArchiveRecovered } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { seedPopulated } from "./helpers/r2-archive-fixture.mjs";
-import { manualClock } from "./helpers/r2-sync-harness.mjs";
+import { manualClock, seedPopulated } from "./helpers/archive-fixture.mjs";
 import { tempDir } from "./helpers/local-backup-fixture.mjs";
 import { contentMap, importFolder, makeBackupZip, makeManager, uploadReady, waitStage } from "./helpers/local-backup-import-fixture.mjs";
 
@@ -28,7 +27,7 @@ const HOUR = 60 * 60_000;
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|GOOGLE_DRIVE_|WARDROBE_|CLOUDFLARE_R2_)/.test(key)) delete env[key];
+    if (/^(AI_PROVIDER|OPENAI_|OPENROUTER_|GEMINI_|MINIMAX_|WARDROBE_)/.test(key)) delete env[key];
   }
   return { ...env, ...extra };
 }

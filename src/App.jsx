@@ -21,7 +21,6 @@ import { Onboarding, RESUME_KEY as ONBOARDING_RESUME_KEY, SWITCHED_KEY as PROVID
 import { resolveOutfitPieces } from "../shared/wardrobe-model.mjs";
 import { ensureBrowserStateReady, refreshBrowserState, updateBrowserState, useBrowserState } from "./browser-state.js";
 import { SettingsModal } from "./settings-modal.jsx";
-import { R2_SETTINGS_RESUME_KEY } from "./cloudflare-r2-storage.js";
 import { AppShell } from "./components/AppShell.jsx";
 import { AppSidebar } from "./components/AppSidebar.jsx";
 import { PageHeader } from "./components/PageHeader.jsx";
@@ -79,10 +78,8 @@ export function App() {
   const [onlyMatches, setOnlyMatches] = useState(false);
   const [aiSetup, setAiSetup] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  // Which Settings tab is open ("ai" | "archive" | "local"), or null when Settings is closed.
+  // Which Settings tab is open ("ai" | "local" | "appearance"), or null when Settings is closed.
   const [settingsTab, setSettingsTab] = useState(null);
-  // `{ provider, action }` for Settings › Cloud backup, from a link or a shortcut.
-  const [archiveRequest, setArchiveRequest] = useState(null);
   const [settingsReturnToWizard, setSettingsReturnToWizard] = useState(false);
   const [archiveMaintenanceActive, setArchiveMaintenanceActive] = useState(false);
   const [showInspoImporter, setShowInspoImporter] = useState(false);
@@ -151,48 +148,6 @@ export function App() {
       .then((response) => response.ok ? response.json() : null)
       .then(setAiSetup)
       .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const acceptedResults = new Set([
-      "connected", "oauth_state_invalid", "oauth_denied", "oauth_code_missing", "oauth_scope_insufficient",
-      "oauth_refresh_missing", "configuration_incomplete", "configuration_invalid", "private_state_invalid",
-      "target_changed", "reconnect_required", "google_unavailable", "google_permission_denied", "folder_access_denied",
-    ]);
-    const url = new URL(window.location.href);
-    const result = url.searchParams.get("googleDrive");
-    if (!acceptedResults.has(result)) return;
-    url.searchParams.delete("googleDrive");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    setShowOnboarding(false);
-    setSettingsReturnToWizard(false);
-    setSettingsTab("archive");
-  }, []);
-
-  // The desktop control panel opens the main window on Settings › Cloud
-  // backup › R2 with `?settings=archive&provider=r2` (consumed like googleDrive).
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("settings") !== "archive") return;
-    const provider = url.searchParams.get("provider");
-    url.searchParams.delete("settings");
-    url.searchParams.delete("provider");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    setShowOnboarding(false);
-    setSettingsReturnToWizard(false);
-    if (provider === "r2" || provider === "drive") setArchiveRequest({ provider });
-    setSettingsTab("archive");
-  }, []);
-
-  // A Cloudflare R2 save rewrote .env and Vite reloaded the page: reopen
-  // Settings on the Cloud backup tab (the modal picks the R2 panel and its
-  // controller resumes the connection test from the same flag, read earlier).
-  useEffect(() => {
-    let resume = null;
-    try { resume = sessionStorage.getItem(R2_SETTINGS_RESUME_KEY); sessionStorage.removeItem(R2_SETTINGS_RESUME_KEY); } catch { resume = null; }
-    if (!resume) return;
-    setShowOnboarding(false);
-    setSettingsTab("archive");
   }, []);
 
   useEffect(() => {
@@ -292,6 +247,9 @@ export function App() {
     setShowColorQuiz(false);
     setShowDeclutter(false);
     setShowInspoImporter(false);
+    // A backup imported from the setup wizard: closing Settings shows it.
+    setShowOnboarding(false);
+    setSettingsReturnToWizard(false);
     let cancelled = false;
     Promise.all([
       api("/api/import/wardrobe", { cache: "no-store" }),
@@ -456,23 +414,9 @@ export function App() {
   }, []);
   const openSettings = useCallback(() => openSettingsTab("ai"), [openSettingsTab]);
 
-  const openArchiveFromWizard = useCallback(() => {
+  const openBackupFromWizard = useCallback(() => {
     setSettingsReturnToWizard(true);
-    setSettingsTab("archive");
-  }, []);
-
-  const openArchiveProvider = useCallback((provider) => {
-    setSettingsReturnToWizard(false);
-    setShowOnboarding(false);
-    setArchiveRequest({ provider });
-    setSettingsTab("archive");
-  }, []);
-
-  // Onboarding: "Ho già un backup su Cloudflare R2" opens the R2 restore preview (no AI key needed).
-  const restoreFromR2 = useCallback(() => {
-    setSettingsReturnToWizard(true);
-    setArchiveRequest({ provider: "r2", action: "restore-preview" });
-    setSettingsTab("archive");
+    setSettingsTab("local");
   }, []);
 
   const closeSettings = useCallback(() => {
@@ -481,12 +425,7 @@ export function App() {
     setSettingsReturnToWizard(false);
   }, [settingsReturnToWizard]);
 
-  const onArchiveChanged = useCallback(async (info) => {
-    // Settings outlives archive changes, so both cloud controllers remember the
-    // last generation they saw and the slower one reports a change App already
-    // reloaded for. Ignoring it keeps a failed reload's error on screen instead
-    // of a spinner no effect would ever end. Local backup reports no `info`.
-    if (info?.archiveGeneration === currentArchiveGeneration.current) return;
+  const onArchiveChanged = useCallback(async () => {
     setError("");
     if (loadedArchiveGeneration === null || error) {
       initialArchiveLoadStarted.current = false;
@@ -596,8 +535,8 @@ export function App() {
           onOpenSettings={openSettingsTab}
         />
       )}
-      // Outside the archive key: Settings and its Drive/R2 controllers keep
-      // running across an archive change and react to it themselves.
+      // Outside the archive key: Settings and its local backup controller keep
+      // running across an archive change.
       overlays={(
         <SettingsModal
           open={settingsTab !== null}
@@ -610,9 +549,6 @@ export function App() {
           onAiModeChange={setAiMode}
           onArchiveChanged={onArchiveChanged}
           onMaintenanceChange={onArchiveMaintenanceChange}
-          providerRequest={archiveRequest}
-          onOpenArchive={openArchiveProvider}
-          archiveGeneration={browserState?.archiveGeneration ?? 0}
         />
       )}
     >
@@ -681,7 +617,7 @@ export function App() {
               loading={!archiveMaintenanceActive && !error}
               error={error}
               empty={archiveMaintenanceActive}
-              emptyMessage="È in corso un’operazione sull’archivio: il guardaroba torna disponibile appena finisce. Dettagli in Settings › Archive."
+              emptyMessage="È in corso un’operazione sull’archivio: il guardaroba torna disponibile appena finisce. Dettagli in Settings › Esporta e importa."
               noun="archive"
             />
           ) : view === "overview" ? (
@@ -789,8 +725,7 @@ export function App() {
             onSetupChange={setAiSetup}
             onModeChange={setAiMode}
             onClose={dismissOnboarding}
-            onOpenStorage={openArchiveFromWizard}
-            onRestoreFromR2={restoreFromR2}
+            onOpenBackup={openBackupFromWizard}
             active={showOnboarding && !settingsTab}
           />
         )}
