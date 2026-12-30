@@ -114,7 +114,9 @@ function snapshot() {
     }
     const r = el.getBoundingClientRect();
     const cls = classes(el), parent = el.parentElement;
-    const self = `${tag}${el.id ? `#${el.id}` : ""}${cls.length ? "." + cls.slice(0, 4).join(".") : ""}`;
+    // React numbers the ids of useId in mount order: the number says nothing about the page.
+    const id = el.id.replace(/_r_[0-9a-z]+_/, "_r_");
+    const self = `${tag}${id ? `#${id}` : ""}${cls.length ? "." + cls.slice(0, 4).join(".") : ""}`;
     const slot = el.getAttribute("data-slot");
     els.push({
       desc: cls.length || el.id ? self : `${parent ? parent.tagName.toLowerCase() + (classes(parent).length ? "." + classes(parent).slice(0, 3).join(".") : "") : ""} > ${self}${slot ? `[data-slot=${slot}]` : ""}`,
