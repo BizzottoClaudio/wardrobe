@@ -11,6 +11,12 @@ const LEASE_TEMPORARY = /^[a-f0-9-]{36}\.json\.[a-f0-9-]{36}\.tmp$/i;
 const leasesContext = new AsyncLocalStorage();
 const recoveryPending = new Map();
 const writersInFlight = new Set();
+// root -> { ready, lease, users, timer }: the one on-disk lease every writer
+// of this process shares while at least one of them runs.
+const sharedLeases = new Map();
+const lingeringRoots = new Set();
+/** How long a server keeps its idle lease, so a page's burst of requests takes one. */
+export const LEASE_LINGER_MS = 500;
 
 // Recovery steps run in this order, before any writer (server, `bulk-import`,
 // CLI). "legacy-cloud" removes the folders of the cloud backups older versions
@@ -246,9 +252,84 @@ export async function withArchiveWriteLease(dataDir, task) {
   return run;
 }
 
+/**
+ * Keeps this process's lease for LEASE_LINGER_MS after its last writer. Only
+ * servers ask for it: a CLI releases at once.
+ */
+export function lingerArchiveLeases(dataDir) {
+  lingeringRoots.add(path.resolve(dataDir));
+}
+
+function trackRelease(promise) {
+  writersInFlight.add(promise);
+  const done = () => writersInFlight.delete(promise);
+  promise.then(done, done);
+  return promise;
+}
+
+function closeSharedLease(root, entry) {
+  clearTimeout(entry.timer);
+  if (sharedLeases.get(root) === entry) sharedLeases.delete(root);
+  return trackRelease(releaseWriter(entry.lease));
+}
+
+/** Releases a lease that only lingers: a maintenance or a shutdown must not wait for its timer. */
+function closeIdleLease(root) {
+  const entry = sharedLeases.get(root);
+  return entry && entry.users === 0 ? closeSharedLease(root, entry) : null;
+}
+
+async function leaveSharedLease(root, entry) {
+  entry.users -= 1;
+  if (entry.users > 0) return;
+  if (!lingeringRoots.has(root) || await assertMaintenance(controlPaths(root)).catch(() => true)) {
+    if (entry.users === 0 && sharedLeases.get(root) === entry) await closeSharedLease(root, entry);
+    return;
+  }
+  if (entry.users > 0 || sharedLeases.get(root) !== entry) return;
+  clearTimeout(entry.timer);
+  entry.timer = setTimeout(() => { if (entry.users === 0) closeSharedLease(root, entry).catch(() => {}); }, LEASE_LINGER_MS);
+}
+
+/**
+ * Joins the lease this process already holds, or takes a new one. Joining
+ * gives the same guarantee as a lease of its own: the lease file is on disk
+ * before the maintenance record is looked for, and a maintenance publishes its
+ * record before it looks for leases, so one of the two always sees the other.
+ * Recovery ran before that lease was taken, and nothing can need it again
+ * while the lease keeps every maintenance out.
+ */
+async function joinSharedLease(root) {
+  const current = sharedLeases.get(root);
+  if (current) {
+    current.users += 1;
+    clearTimeout(current.timer);
+    let usable = false;
+    try {
+      await current.ready;
+      usable = !await assertMaintenance(controlPaths(root));
+      if (usable) return () => leaveSharedLease(root, current);
+    } finally { if (!usable && current.lease) await leaveSharedLease(root, current); }
+    // A maintenance is waiting: ask for a lease of its own, which is refused
+    // (or waits, when the maintenance is this process's startup recovery).
+    await ensureArchiveRecovered(root);
+    const own = await acquireWriter(root);
+    return () => releaseWriter(own);
+  }
+  const entry = { users: 1, lease: null, timer: null, ready: null };
+  entry.ready = (async () => {
+    await ensureArchiveRecovered(root);
+    entry.lease = await acquireWriter(root);
+  })();
+  sharedLeases.set(root, entry);
+  try { await entry.ready; }
+  catch (error) { if (sharedLeases.get(root) === entry) sharedLeases.delete(root); throw error; }
+  return () => leaveSharedLease(root, entry);
+}
+
 async function runWithNewWriteLease(root, task) {
-  await ensureArchiveRecovered(root);
-  const lease = await acquireWriter(root);
+  const leave = await joinSharedLease(root);
+  const lease = Object.freeze({ root });
   const context = { root, lease, background: new Set() };
   try {
     const result = await leasesContext.run(context, () => task(lease));
@@ -256,7 +337,7 @@ async function runWithNewWriteLease(root, task) {
   }
   finally {
     await drainBackground(context);
-    await releaseWriter(lease);
+    await leave();
   }
 }
 
@@ -266,7 +347,11 @@ async function runWithNewWriteLease(root, task) {
  * shutdown so in-flight archive writes finish before the process exits.
  */
 export async function drainArchiveWriters() {
-  while (writersInFlight.size) await Promise.allSettled([...writersInFlight]);
+  while (true) {
+    for (const root of [...sharedLeases.keys()]) closeIdleLease(root)?.catch(() => {});
+    if (!writersInFlight.size) return;
+    await Promise.allSettled([...writersInFlight]);
+  }
 }
 
 async function drainBackground(context) {
@@ -362,6 +447,7 @@ export async function withArchiveMaintenance(dataDir, task, { recovery = false, 
   } finally { await releaseGate(); }
   try {
     const started = Date.now();
+    await closeIdleLease(root)?.catch(() => {});
     while (true) {
       const names = await readdir(paths.leases);
       let waiting = 0;
