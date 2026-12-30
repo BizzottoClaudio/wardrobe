@@ -628,7 +628,7 @@ export function App() {
           pins, Overview's selection, an outfit draft); App's own state is reset
           by hand (see the archive-generation effect). Nothing here shows archive
           data before the first generation arrives, so that one keeps the subtree. */}
-      <div key={archiveKey} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`} style={{ "--top-action-count": topActionCount }}>
+      <div key={archiveKey} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`}>
         <ChromeScroll
           title={VIEW_TITLES[view] || "Wardrobe"}
           barRef={barRef}
@@ -682,6 +682,7 @@ export function App() {
             onSettings={openSettings}
             badge={<AiModeBadge setup={aiSetup} />}
             largeRef={largeRef}
+            actionCount={topActionCount}
           />
 
           {!archiveReady ? (

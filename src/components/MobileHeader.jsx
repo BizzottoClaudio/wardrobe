@@ -52,9 +52,11 @@ export function MobileCompactBar({ title, barRef }) {
   );
 }
 
-export function MobileHeadRow({ title, subtitle, onSettings, badge, largeRef }) {
+// `actionCount` is set here and not higher up: when a shortcut arrives, a custom
+// property on the page's root would restyle every card of the wardrobe.
+export function MobileHeadRow({ title, subtitle, onSettings, badge, largeRef, actionCount = 0 }) {
   return (
-    <div className="mobile-headrow">
+    <div className="mobile-headrow" style={{ "--top-action-count": actionCount }}>
       <h1 className="mobile-largetitle" ref={largeRef}>
         {title}
       </h1>

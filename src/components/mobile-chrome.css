@@ -29,7 +29,7 @@
   }
 
   /* Shares its row with the gear and the absolutely placed .top-actions; the
-     padding reserves their width (App sets --top-action-count), and the size
+     padding reserves their width (--top-action-count, from MobileHeadRow), and the size
      steps down on a narrow phone before the ellipsis has to kick in. */
   .mobile-largetitle {
     flex: 1;
