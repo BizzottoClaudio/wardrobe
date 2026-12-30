@@ -1,5 +1,5 @@
 // Same-origin checks for state-changing requests. Shared by the import, setup
-// and Google Drive plugins (scripts/import-job-api.mjs re-exports them).
+// and local backup plugins (scripts/import-job-api.mjs re-exports them).
 
 /**
  * Whether a state-changing request came from a page served by this same server.
@@ -19,16 +19,6 @@ export function isSameOriginRequest(req) {
   const origin = parseOrigin(req.headers?.origin);
   if (!origin) return false;
   return [req.headers?.host, forwardedHost(req)].some((candidate) => sameHost(origin, candidate));
-}
-
-/**
- * Same-origin through a proxy only: the Origin host equals the first
- * `X-Forwarded-Host` value. The Google Drive control routes accept this in
- * addition to their configured callback origin (OAuth start excepted).
- */
-export function isForwardedSameOriginRequest(req) {
-  const origin = parseOrigin(req.headers?.origin);
-  return Boolean(origin) && sameHost(origin, forwardedHost(req));
 }
 
 /** The first `X-Forwarded-Host` value (the host the client asked for), or "". */

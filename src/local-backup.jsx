@@ -134,10 +134,7 @@ const DECISION_COPY = {
 };
 
 const BLOCKER_COPY = {
-  drive_sync_active: "La sincronizzazione con Google Drive è attiva e Drive non ha un modo per riprenderla dopo una pausa: disattivala (o completa il passaggio a Cloudflare R2) da Cloud backup › Google Drive, poi torna qui.",
-  drive_sync_unreadable: "Non riesco a leggere lo stato della sincronizzazione con Google Drive, quindi non posso escludere che sia attiva e l’import resta bloccato finché non si legge: riprova tra poco. Se il problema resta, controlla Cloud backup › Google Drive, oppure importa da riga di comando (import-data) con Wardrobe chiuso.",
   import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare il backup.",
-  sync_restore_pending: "Un ripristino da Cloudflare R2 è in corso o in attesa: concludilo o abbandonalo da Cloud backup.",
   archive_maintenance: "L’archivio è in manutenzione: riprova tra poco.",
   recovery_required: "Un’operazione precedente sull’archivio non si è chiusa correttamente: riavvia Wardrobe.",
 };
@@ -175,8 +172,7 @@ function ImportPreview({ controller, snapshot, current }) {
   const backupGroups = preview.settings?.groups || [];
   const chosen = groups.filter((group) => backupGroups.some((item) => item.id === group && item.available));
   const needsPassphrase = backupGroups.some((item) => chosen.includes(item.id) && item.secretNames.length > 0);
-  const driveBlocked = preview.blockers.includes("drive_sync_active") || preview.blockers.includes("drive_sync_unreadable");
-  const blocked = Boolean(busy) || driveBlocked || (preview.local.populated && !replace) || (needsPassphrase && !passphrase);
+  const blocked = Boolean(busy) || (preview.local.populated && !replace) || (needsPassphrase && !passphrase);
 
   // A refused passphrase is typed again; a new preview (new token) resets nothing else.
   useEffect(() => { if (snapshot.importError?.code === "passphrase_invalid") setPassphrase(""); }, [snapshot.importError]);
@@ -198,12 +194,6 @@ function ImportPreview({ controller, snapshot, current }) {
       <p>{DECISION_COPY[preview.decision] || DECISION_COPY.different}</p>
 
       {preview.blockers.map((code) => <p key={code} className="drive-alert" role="status">{BLOCKER_COPY[code] || code}</p>)}
-      {preview.sync.r2Enabled && (
-        <p className="drive-hint">
-          La sincronizzazione con Cloudflare R2 verrà messa in pausa: dopo l’import sceglierai quale copia tenere
-          (Cloud backup › Cloudflare R2).
-        </p>
-      )}
 
       {preview.settings && (
         <fieldset className="local-backup-settings" disabled={Boolean(busy)}>

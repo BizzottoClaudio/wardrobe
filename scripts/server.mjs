@@ -9,7 +9,6 @@
  *   node scripts/server.mjs import-data --from <dir> --to <dataDir> [--replace]
  *   node scripts/server.mjs import-data --from <file.zip> --to <dataDir> [--replace]
  *     [--settings apply|skip] [--settings-groups <list>] [--root <dir>] [--passphrase-stdin] [--progress]
- *   node scripts/server.mjs r2-export --to <dir>
  *   node scripts/server.mjs export-data --to <file.zip> [--data-dir <dir>] [--root <dir>]
  *     [--settings] [--secrets] [--passphrase-stdin] [--source cli|desktop] [--force] [--progress]
  *   node scripts/server.mjs backup-inspect --from <file.zip> [--passphrase-stdin] [--settings-out <file>]
@@ -157,20 +156,10 @@ export async function startServer(options = {}) {
   // process.env too when that is where the settings came from, as under
   // `npm run start`). Keys merely missing from the file keep their current values.
   // Empty values are skipped: every setting() reader treats "" as unset, and a
-  // .env seeded from .env.example holds many blank keys (OPENAI_API_KEY=,
-  // GOOGLE_DRIVE_*=) that must not wipe a value from the real environment.
-  //
-  // `removed` lists keys a settings API deleted from the file on purpose (the
-  // Cloudflare R2 "remove credentials" action): those are dropped from the
-  // settings too, so the removal applies without a restart.
-  function reloadEnvFile({ content, removed = [] }) {
+  // .env seeded from .env.example holds blank keys (OPENAI_API_KEY=) that must not wipe a value from the real environment.
+  function reloadEnvFile({ content }) {
     const values = parseEnvContent(content);
     const applied = [];
-    for (const key of removed) {
-      if (PINNED_ENV_KEYS.includes(key) || Object.prototype.hasOwnProperty.call(values, key)) continue;
-      delete env[key];
-      if (baseEnv === process.env) delete process.env[key];
-    }
     for (const [key, value] of Object.entries(values)) {
       if (PINNED_ENV_KEYS.includes(key) || value === "") continue;
       env[key] = value;
@@ -217,8 +206,8 @@ export async function startServer(options = {}) {
   // in progress is never aborted, close() waits for it.
   const shutdownController = new AbortController();
 
-  // The object plugins receive in configurePreviewServer. googleDriveApi wraps
-  // close() so its sync worker drains before the HTTP server stops (and so
+  // The object plugins receive in configurePreviewServer. localBackupApi wraps
+  // close() so a running import finishes before the HTTP server stops (and so
   // before the archive writers drain), and hooks httpServer "close" as a
   // second stop signal.
   const previewServer = {
@@ -344,9 +333,9 @@ export async function startServer(options = {}) {
     shutdownSignal: shutdownController.signal,
     close() {
       // Stop admitting requests, end the long transfers (shutdownSignal) and
-      // let the other requests in flight finish, then close: the Drive
-      // wrapper drains the sync worker, closeHttpServer drains the archive
-      // writers and only then releases the port.
+      // let the other requests in flight finish, then close: the local
+      // backup wrapper waits for a running import, closeHttpServer drains the
+      // archive writers and only then releases the port.
       closing ||= (async () => {
         shuttingDown = true;
         shutdownController.abort();
@@ -360,7 +349,6 @@ export async function startServer(options = {}) {
 
 const HELP = `Usage: node scripts/server.mjs [options]
        node scripts/server.mjs import-data --from <dir> --to <dataDir> [--replace]
-       node scripts/server.mjs r2-export --to <dir>
        node scripts/server.mjs export-data --to <file.zip> [--settings] [--secrets] [--force]
        node scripts/server.mjs backup-inspect --from <file.zip> [--passphrase-stdin]
 
@@ -379,7 +367,6 @@ const HELP = `Usage: node scripts/server.mjs [options]
 Environment: ${MANAGED_CONFIG_ENV}=1 hands AI keys and the provider to the
 Wardrobe desktop app, so the web UI stops writing .env.
 Run "import-data --help" for the data folder and backup zip import command,
-"r2-export --help" to copy the Cloudflare R2 backup into a data folder,
 "export-data --help" to write a local backup zip and "backup-inspect --help"
 to read one without importing it.
 `;
@@ -394,7 +381,6 @@ function stdinIsPipe() {
 export async function main(argv = process.argv.slice(2)) {
   // A subcommand, not a flag, so the server's own flags stay strict.
   if (argv[0] === "import-data") return runImportDataCli(argv.slice(1));
-  if (argv[0] === "r2-export") return (await import("./cloudflare-r2-export.mjs")).runR2ExportCli(argv.slice(1));
   if (argv[0] === "export-data") return (await import("./local-backup-export.mjs")).runExportDataCli(argv.slice(1), { appVersion: readVersion() });
   if (argv[0] === "backup-inspect") return (await import("./local-backup-import.mjs")).runBackupInspectCli(argv.slice(1));
   let parsed;

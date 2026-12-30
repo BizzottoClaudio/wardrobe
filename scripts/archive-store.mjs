@@ -101,7 +101,7 @@ function isCanonicalReference(name) {
  * as before):
  * - `hashCache`: `{ get(path, stat) -> { size, sha256 } | null, set(path, stat, digest) }`.
  *   A hit (same size, mtimeMs, ino and ctimeMs) reuses the digest without
- *   reading the file; see `createFileHashCache`.
+ *   reading the file.
  * - `hashFile(absolutePath)`: the hashing function (tests count reads with it).
  */
 export async function buildArchiveInventory(dataDir, { hashCache = null, hashFile = hashArchiveFile } = {}) {
@@ -134,80 +134,6 @@ export async function buildArchiveInventory(dataDir, { hashCache = null, hashFil
   }
   entries.sort((a, b) => a.path.localeCompare(b.path, "en"));
   return { version: ARCHIVE_SCHEMA_VERSION, files: entries };
-}
-
-const HASH_CACHE_VERSION = 1;
-
-function statKey(info) {
-  return { size: info.size, mtimeMs: info.mtimeMs, ino: Number(info.ino), ctimeMs: info.ctimeMs };
-}
-
-/**
- * A persistent hash cache for `buildArchiveInventory({ hashCache })`:
- * `path -> { size, mtimeMs, ino, ctimeMs, sha256 }`. It is a cache, not state:
- * a missing, corrupt or oversized file is ignored and rebuilt. `load()`
- * before use, `flush()` to persist (atomic write, 0600). Only entries seen
- * since `load()` are kept, so deleted files drop out.
- */
-export function createFileHashCache({ file, maxEntries = 200_000 } = {}) {
-  if (!file) throw new TypeError("Hash cache file is required");
-  let entries = new Map();
-  let touched = new Map();
-  let dirty = false;
-  return {
-    async load() {
-      entries = new Map();
-      touched = new Map();
-      dirty = false;
-      try {
-        const info = await lstat(file);
-        if (info.isSymbolicLink() || !info.isFile() || info.size > 128 * 1024 * 1024) return this;
-        const value = JSON.parse(await readFile(file, "utf8"));
-        if (value?.version !== HASH_CACHE_VERSION || !value.entries || typeof value.entries !== "object") return this;
-        for (const [relative, entry] of Object.entries(value.entries)) {
-          if (entries.size >= maxEntries) break;
-          if (entry && Number.isSafeInteger(entry.size) && typeof entry.sha256 === "string" && /^[a-f0-9]{64}$/.test(entry.sha256)) entries.set(relative, entry);
-        }
-      } catch { /* A broken cache is simply empty. */ }
-      return this;
-    },
-    get(relative, info) {
-      const entry = entries.get(relative);
-      const key = statKey(info);
-      if (!entry || entry.size !== key.size || entry.mtimeMs !== key.mtimeMs || entry.ino !== key.ino || entry.ctimeMs !== key.ctimeMs) return null;
-      touched.set(relative, entry);
-      return { size: entry.size, sha256: entry.sha256 };
-    },
-    set(relative, info, digest) {
-      const key = statKey(info);
-      // A file that changed between stat and hash is not cached.
-      if (digest.size !== key.size) return;
-      const entry = { ...key, sha256: digest.sha256 };
-      entries.set(relative, entry);
-      touched.set(relative, entry);
-      dirty = true;
-    },
-    /** Forgets every entry: the next scan rehashes everything. */
-    clear() { entries = new Map(); touched = new Map(); dirty = true; },
-    get size() { return entries.size; },
-    async flush() {
-      if (!dirty && touched.size === entries.size) return;
-      const kept = [...touched.entries()].slice(0, maxEntries);
-      const value = { version: HASH_CACHE_VERSION, entries: Object.fromEntries(kept) };
-      await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-      const temporary = `${file}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temporary, JSON.stringify(value), { mode: 0o600 });
-        await renameWithRetry(temporary, file);
-      } catch (error) {
-        await rm(temporary, { force: true }).catch(() => {});
-        throw error;
-      }
-      entries = new Map(kept);
-      touched = new Map();
-      dirty = false;
-    },
-  };
 }
 
 function inventoryFingerprint(inventory) {
@@ -780,7 +706,6 @@ async function originalsStillReferenced(dataDir) {
  * Deletes the originals a removed record cited once nothing in the archive
  * cites them any more. Originals are content-addressed, so one photo can back
  * several garments: a shared original survives until its last owner is gone.
- * Drive mirrors the local archive, so the next sync drops it from the cloud too.
  */
 export async function pruneUnreferencedOriginals(dataDir, removedRecord) {
   const originals = [...originalsMentionedBy(removedRecord)];

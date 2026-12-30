@@ -550,12 +550,11 @@ function envFileSafe(value) {
  * `settings` is `{ config, secrets, invalid }` (as `readBackupSettings`
  * returns; `secrets` may be `{}` when they were not decrypted).
  * `shadowed` lists the keys written whose effective value is still another
- * one: set non-empty in `env` but not from `.env` (the criterion of the R2
- * settings API: the process value differs from what `.env` held).
+ * one: set non-empty in `env` but not from `.env` (the process value differs
+ * from what `.env` held).
  *
- * Resolves `{ applied, skipped: [{ group, reason }], shadowed, content, removed }`
- * (`content`/`removed` from `updateEnvFile`, for an in-place reload;
- * `content` is null when nothing was written). Refuses with
+ * Resolves `{ applied, skipped: [{ group, reason }], shadowed, content }`
+ * (`content` from `updateEnvFile`, for an in-place reload, null when nothing was written). Refuses with
  * `managed_by_desktop` when `WARDROBE_MANAGED_CONFIG` is on in `env`.
  */
 export async function applySettingsToEnvFile({ root, settings, groups, env = process.env } = {}) {
@@ -578,14 +577,14 @@ export async function applySettingsToEnvFile({ root, settings, groups, env = pro
     Object.assign(set, values);
     applied.push(group);
   }
-  if (!applied.length) return { applied, skipped, shadowed: [], content: null, removed: [] };
+  if (!applied.length) return { applied, skipped, shadowed: [], content: null };
   const before = await readEnvFile(root);
-  const { content, removed } = await updateEnvFile(root, { set });
+  const { content } = await updateEnvFile(root, { set });
   const shadowed = Object.keys(set).filter((key) => {
     const current = env?.[key];
     return typeof current === "string" && current !== "" && current !== before[key] && current !== set[key];
   }).sort();
-  return { applied, skipped, shadowed, content, removed };
+  return { applied, skipped, shadowed, content };
 }
 
 // ---------------------------------------------------------------- CLI

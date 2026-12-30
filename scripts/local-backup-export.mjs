@@ -117,6 +117,7 @@ function exportRoot(dataDir) {
 export function toLocalBackupError(error) {
   if (error instanceof LocalBackupError) return error;
   if (error instanceof ArchiveMaintenanceError && error.code === "archive_maintenance") return new LocalBackupError("archive_maintenance", {}, { cause: error });
+  if (error instanceof ArchiveMaintenanceError && error.code === "legacy_cloud_restore_pending") return new LocalBackupError("legacy_cloud_restore_pending", {}, { cause: error });
   if (error instanceof ArchiveMaintenanceError && error.code === "archive_control_invalid") return new LocalBackupError("recovery_required", {}, { cause: error });
   if (error?.code === "catalog_busy") return new LocalBackupError("archive_changed", {}, { cause: error });
   const reason = typeof error?.code === "string" && SYSTEM_ERROR.test(error.code) ? { reason: error.code } : {};
@@ -478,7 +479,7 @@ export async function captureExport({
   };
   try {
     directory = await createExportDirectory(root, exportId, () => createdAt);
-    const captured = await withArchiveWriteLease(root, () => captureArchive({ dataDir: root, directory, dryRun, link }), { notify: false });
+    const captured = await withArchiveWriteLease(root, () => captureArchive({ dataDir: root, directory, dryRun, link }));
 
     const backupId = exportId;
     const settingsParts = await buildSettingsEntries({ settings: requestedSettings, backupId });
@@ -779,8 +780,8 @@ export function collectPortableSettings({ setting, includeSecrets = false } = {}
 export const EXPORT_DATA_HELP = `Usage: node scripts/server.mjs export-data --to <file.zip> [options]
 
 Writes a local backup of the Wardrobe archive (catalogs, images, reference
-photos) to a new zip file. Never includes .env, .google-drive/,
-.cloudflare-r2/, .local-backup/, jobs/, locks or caches. Safe to run while the
+photos) to a new zip file. Never includes .env, .local-backup/, jobs/, locks
+or caches. Safe to run while the
 server is running.
 
   --to <file.zip>       The backup file to create (its folder must exist)

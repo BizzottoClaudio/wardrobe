@@ -240,9 +240,10 @@ test("import over an archive of higher generation lifts the generation, seals br
 
   assert.equal(summary.backup, `${target}.before-import-20261202T101500Z`);
   const aside = await treeOf(summary.backup);
-  assert.deepEqual(aside, before, "the previous folder is kept whole, private state included");
-  assert.ok(aside[".google-drive/token.json"] && aside["jobs/x/job.json"]);
-  assert.ok(!(await exists(path.join(target, ".google-drive"))) && !(await exists(path.join(target, "jobs"))));
+  const cloudState = (name) => /^\.(google-drive|cloudflare-r2)\//.test(name);
+  assert.deepEqual(aside, Object.fromEntries(Object.entries(before).filter(([name]) => !cloudState(name))), "the previous folder is kept whole, minus the old cloud tokens");
+  assert.ok(Object.keys(before).some(cloudState) && aside["jobs/x/job.json"]);
+  assert.ok(!(await exists(path.join(target, "jobs"))));
   assert.deepEqual((await readdir(path.dirname(target))).sort(), ["data", "data.before-import-20261202T101500Z"]);
 });
 
@@ -473,7 +474,7 @@ test("extractBackup removes its folder on abort and refuses an existing folder",
 test("import-data refuses a target in use by a live process, a full disk and an unpacked backup folder", async (t) => {
   const { base, zip } = await makeBackup(t);
   const target = await makeTarget(base);
-  const leases = path.join(target, ".google-drive", "archive-coordination", "leases");
+  const leases = path.join(target, ".archive-control", "leases");
   await mkdir(leases, { recursive: true });
   const owner = randomUUID();
   await writeFile(path.join(leases, `${owner}.json`), JSON.stringify({ kind: "writer", pid: process.pid, owner, createdAt: Date.now(), generation: null }));
@@ -485,7 +486,7 @@ test("import-data refuses a target in use by a live process, a full disk and an 
 
   // A lease of a dead process does not block.
   await writeFile(path.join(leases, `${owner}.json`), JSON.stringify({ kind: "writer", pid: 2 ** 31 - 2, owner, createdAt: Date.now(), generation: null }));
-  const maintenance = path.join(target, ".google-drive", "archive-coordination", "maintenance.json");
+  const maintenance = path.join(target, ".archive-control", "maintenance.json");
   await writeFile(maintenance, JSON.stringify({ kind: "maintenance", pid: process.pid, owner: randomUUID(), createdAt: Date.now(), recovery: false }));
   run = await runImport(["--from", zip, "--to", target, "--replace"], { cwd: base });
   assert.equal(errorOf(run.stderr).code, "archive_maintenance");
@@ -873,7 +874,6 @@ test("readBackupSettings reads a folder with backup.json and settings/* like the
   });
   assert.deepEqual(partial.applied, ["ai"]);
   assert.deepEqual(partial.skipped, [{ group: "google-drive", reason: "empty" }, { group: "cloudflare-r2", reason: "invalid" }]);
-  assert.deepEqual(partial.removed, []);
   assert.match(partial.content, /^AI_PROVIDER=gemini$/m);
   assert.doesNotMatch(await readFile(path.join(root, ".env"), "utf8"), /CLOUDFLARE/);
   // A value that would inject another line is never written.
@@ -882,7 +882,7 @@ test("readBackupSettings reads a folder with backup.json and settings/* like the
   assert.equal(injected.content, null);
   await rejectsWith(applySettingsToEnvFile({ root, settings: fromZip, groups: ["ai"], env: { WARDROBE_MANAGED_CONFIG: "true" } }), "managed_by_desktop");
   const nothing = await applySettingsToEnvFile({ root, settings: fromZip, groups: [], env: {} });
-  assert.deepEqual(nothing, { applied: [], skipped: [], shadowed: [], content: null, removed: [] });
+  assert.deepEqual(nothing, { applied: [], skipped: [], shadowed: [], content: null });
 });
 
 test("applySettingsToEnvFile never writes a value with $ (Vite's .env loader would expand it)", async (t) => {

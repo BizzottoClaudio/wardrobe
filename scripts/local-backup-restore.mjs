@@ -10,9 +10,7 @@ import {
 } from "./archive-coordinator.mjs";
 import { buildArchiveInventory, contentFingerprint, isSemanticallyEmpty, validateArchive } from "./archive-store.mjs";
 import { inventoryFingerprint, runArchiveSwap, syncDirectory } from "./archive-transaction.mjs";
-import { readRestoreIntent } from "./cloudflare-r2-recovery.mjs";
 import { renameRetryingRaw, renameWithRetry } from "./fs-durability.mjs";
-import { readGoogleDriveSyncMode } from "./google-drive-sync.mjs";
 import { toLocalBackupError } from "./local-backup-export.mjs";
 import { LocalBackupError, MANIFEST_ENTRY, MAX_BACKUP_BYTES, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
 import {
@@ -42,12 +40,9 @@ export { LOCAL_BACKUP_CONTROL_DIR, LOCAL_BACKUP_KIND };
  *    the import, to the full-hash fingerprint of the local archive and to the
  *    fingerprint of the staging.
  * 3. `confirm` checks the token and the preconditions (no maintenance, no
- *    pending R2 restore, no Drive sync (read from its state on disk and
- *    refused when unreadable), no review jobs, not managed, space for the
- *    rollback copy), requires `replaceConfirmed` over a populated archive,
+ *    review jobs, not managed, space for the rollback copy), requires `replaceConfirmed` over a populated archive,
  *    reads the settings (the passphrase is verified here, before anything
- *    changes), then runs in the background: the R2 sync paused with
- *    `pausedReason: "local_import"` persisted → `withArchiveMaintenance` →
+ *    changes), then runs in the background: `withArchiveMaintenance` →
  *    the preconditions again (a job created after the confirmation fails the
  *    import) → `runArchiveSwap` (journal under `.local-backup/import`) → the
  *    previous archive kept → the outcome in `last-result.json` → the chosen
@@ -67,11 +62,7 @@ export { LOCAL_BACKUP_CONTROL_DIR, LOCAL_BACKUP_KIND };
  *    manager adopts it at its first request (the metadata verified again from
  *    `meta/`, the local archive read again, a new token). A staging not
  *    confirmed within 24 hours is removed at the next start.
- * 5. After a commit, and after a crash either way, the R2 sync stays paused
- *    (`local_import`): the user picks the copy to keep in its activation
- *    preview. After an error before the swap or an in-process rollback it
- *    goes back to its previous mode.
- * 6. A swap that wrote its journal and could not be closed verifiably leaves
+ * 5. A swap that wrote its journal and could not be closed verifiably leaves
  *    the stage `recovery_required`, with the journal and the transaction
  *    folder as evidence. The journal on disk is the only truth: once it is
  *    gone, whoever resolved it (`recover()`, the "riprova il ripristino" of
@@ -92,7 +83,7 @@ const ACTIVE_STAGES = Object.freeze(["uploading", "extracting", "verifying", "sw
 const CANCELLABLE_STAGES = Object.freeze(["uploading", "extracting", "verifying", "ready"]);
 /** Errors after which the verified staging is kept and a new preview is offered. */
 const RETRY_IN_PLACE = Object.freeze([
-  "local_changed_after_preview", "import_jobs_pending", "drive_sync_active", "drive_sync_unreadable", "sync_restore_pending",
+  "local_changed_after_preview", "import_jobs_pending",
   "archive_maintenance", "insufficient_space", "managed_by_desktop",
 ]);
 /** Fingerprint that never matches: a local archive that could not be read at preview time. */
@@ -194,12 +185,8 @@ function presentError(error) {
  * Options:
  * - `dataDir`: the archive root; `root`: the project root whose `.env` the
  *   settings are written to;
- * - `sync`: `{ r2Worker, r2Manager, driveService }` accessors (each may be
- *   missing or return null). Whether the Drive sync is on is read from
- *   `<dataDir>/.google-drive/sync-state.json` (`readGoogleDriveSyncMode`),
- *   not taken from a worker;
  * - `env`: the environment that may shadow `.env` values (`process.env`);
- * - `onEnvSaved({ envPath, content, removed })`: the standalone server's
+ * - `onEnvSaved({ envPath, content })`: the standalone server's
  *   in-place reload (Vite restarts itself on the `.env` write instead);
  * - `managed()`: true in the desktop app (every import is refused);
  * - `swapHooks`: `onRename` / `onJournalSave` / `onDurability` passed to
@@ -209,7 +196,7 @@ function presentError(error) {
  *   (before an adopted staging reads the local archive), `log`.
  */
 export function createLocalBackupImportManager({
-  dataDir, sync = {}, root = process.cwd(), env = process.env, onEnvSaved = null, managed = () => false,
+  dataDir, root = process.cwd(), env = process.env, onEnvSaved = null, managed = () => false,
   now = Date.now, swapHooks = {}, statfs = fsStatfs, testHooks = {}, log = (line) => console.warn(line),
 } = {}) {
   if (!dataDir) throw new TypeError("dataDir is required");
@@ -225,43 +212,7 @@ export function createLocalBackupImportManager({
   /** The recovery `recover()` runs (one at a time). */
   let recovering = null;
 
-  const call = async (fn, fallback = null) => {
-    try { return typeof fn === "function" ? await fn() : fallback; } catch { return fallback; }
-  };
-
   // ------------------------------------------------------------ environment
-
-  /**
-   * `driveSync` is `"on"`, `"off"` or `"unreadable"`: the Drive sync state of
-   * this archive read from disk, failing closed. An unreadable state refuses
-   * the import (rule 3) and counts as linked, so the `google-drive` settings
-   * group is not written.
-   */
-  async function syncState() {
-    const r2 = await call(() => sync.r2Worker?.()) || null;
-    const service = await call(() => sync.driveService?.()) || null;
-    const [r2Status, driveSync, driveAuth] = await Promise.all([
-      r2 ? call(() => r2.getSafeStatus()) : null,
-      readGoogleDriveSyncMode(archiveRoot).catch(() => "unreadable"),
-      service ? call(() => service.getStatus()) : null,
-    ]);
-    return {
-      r2Enabled: Boolean(r2Status?.enabled),
-      driveSync,
-      driveEnabled: driveSync === "on",
-      driveLinked: driveSync !== "off" || ["connected", "reconnect_required", "target_changed"].includes(driveAuth?.state),
-    };
-  }
-
-  /** An R2 restore that runs or can be resumed (its consent is on disk). */
-  async function r2RestorePending() {
-    try { if (await readRestoreIntent(archiveRoot)) return true; }
-    catch { return true; }
-    const manager = await call(() => sync.r2Manager?.());
-    if (!manager) return false;
-    const status = await call(() => manager.status());
-    return Boolean(status && ["downloading", "verifying", "swapping", "interrupted"].includes(status.stage));
-  }
 
   /** Review jobs of the garment import (`<dataDir>/jobs/<id>/`). */
   async function pendingJobs() {
@@ -286,10 +237,6 @@ export function createLocalBackupImportManager({
       if (maintenance.error) throw new LocalBackupError("recovery_required");
       if (maintenance.active) throw new LocalBackupError("archive_maintenance");
     }
-    if (await r2RestorePending()) throw new LocalBackupError("sync_restore_pending");
-    const { driveSync } = await syncState();
-    if (driveSync === "on") throw new LocalBackupError("drive_sync_active");
-    if (driveSync === "unreadable") throw new LocalBackupError("drive_sync_unreadable");
     if (await pendingJobs()) throw new LocalBackupError("import_jobs_pending");
     // The rollback copy of the local archive is the swap's first step.
     const local = await archiveSize(archiveRoot).catch(() => ({ bytes: 0 }));
@@ -321,8 +268,6 @@ export function createLocalBackupImportManager({
       local: null, token: null, preview: null, cancelled: false,
       // `staging.json`: `persisted` once it describes this staging as written.
       createdAt, readyRecord: null, persisted: false, adopted: false,
-      // `recovery_required` only: puts the R2 sync back in its mode when no recovery was needed after all.
-      resumeSync: null,
     };
     current = entry;
     inFlight.add(transactionDir(importId));
@@ -475,17 +420,14 @@ export function createLocalBackupImportManager({
   }
 
   /** The settings groups of the backup with what blocks each one now. */
-  function settingsGroups(entry, state) {
+  function settingsGroups(entry) {
     const summary = entry.settingsSummary;
     if (!summary) return [];
     const configKeys = Object.keys(summary.config);
     return backupSettingsGroups(entry.manifest).map((id) => {
       const invalid = summary.invalid.some((item) => groupOfKey(item.key) === id)
         || configKeys.some((key) => groupOfKey(key) === id && summary.config[key].includes("$"));
-      const blockedReason = invalid ? "invalid"
-        : id === "cloudflare-r2" && state.r2Enabled ? "r2_sync_active"
-          : id === "google-drive" && state.driveLinked ? "drive_linked"
-            : null;
+      const blockedReason = invalid ? "invalid" : null;
       return {
         id,
         available: !blockedReason,
@@ -496,18 +438,13 @@ export function createLocalBackupImportManager({
     });
   }
 
-  /** What may change while the preview is open: sync, jobs, blockers, group availability. */
+  /** What may change while the preview is open: jobs, blockers. */
   async function liveParts(entry) {
-    const [state, jobsPending, restorePending, maintenance] = await Promise.all([
-      syncState(), pendingJobs().catch(() => 0), r2RestorePending(), archiveMaintenanceStatus(archiveRoot),
-    ]);
+    const [jobsPending, maintenance] = await Promise.all([pendingJobs().catch(() => 0), archiveMaintenanceStatus(archiveRoot)]);
     const blockers = [];
     if (maintenance.active) blockers.push(maintenance.error ? "recovery_required" : "archive_maintenance");
-    if (restorePending) blockers.push("sync_restore_pending");
-    if (state.driveSync === "on") blockers.push("drive_sync_active");
-    if (state.driveSync === "unreadable") blockers.push("drive_sync_unreadable");
     if (jobsPending) blockers.push("import_jobs_pending");
-    return { state, jobsPending, blockers, groups: settingsGroups(entry, state) };
+    return { jobsPending, blockers, groups: settingsGroups(entry) };
   }
 
   /** A new preview and token for a verified staging (stage `ready`). */
@@ -671,8 +608,7 @@ export function createLocalBackupImportManager({
       entry.error = null;
       if (entry.preview.local.populated && replaceConfirmed !== true) throw new LocalBackupError("invalid_request", { reason: "replace_not_confirmed" });
       await assertPreconditions();
-      // Groups the backup carries. One blocked by a sync, or with an invalid
-      // value, is reported as skipped after the import, with its reason.
+      // Groups the backup carries. One with an invalid value is reported as skipped after the import, with its reason.
       const groups = parseSettingsGroups(settings?.groups ?? []) ?? [];
       const present = backupSettingsGroups(entry.manifest);
       if (groups.some((group) => !present.includes(group))) throw new LocalBackupError("invalid_request", { reason: "settings_group_unavailable" });
@@ -705,9 +641,6 @@ export function createLocalBackupImportManager({
   }
 
   async function runImport(entry, { token, groups, values }) {
-    const r2 = await call(() => sync.r2Worker?.()) || null;
-    let previousMode = null;
-    let paused = false;
     let committed = false;
     // Set when the swap starts writing its journal: from then on the archive may have moved.
     let journaled = false;
@@ -725,15 +658,7 @@ export function createLocalBackupImportManager({
       // The archive the preview showed populated is kept after the commit
       // (the swap proves it is still that one). `false`: no usable name.
       const keepPrevious = entry.preview.local.populated ? (await freePreviousArchiveName(archiveRoot, new Date(now()))) || false : null;
-      if (r2 && typeof r2.pauseForLocalImport === "function") {
-        previousMode = await r2.pauseForLocalImport();
-        paused = true;
-      }
       await testHooks.beforeMaintenance?.();
-      const state = await syncState();
-      const blocked = new Map();
-      if (state.r2Enabled) blocked.set("cloudflare-r2", "r2_sync_active");
-      if (state.driveLinked) blocked.set("google-drive", "drive_linked");
       const swap = await withArchiveMaintenance(archiveRoot, async () => {
         // Rule 3: again, after the drain and before anything moves.
         await assertPreconditions({ inMaintenance: true });
@@ -755,7 +680,7 @@ export function createLocalBackupImportManager({
               previousArchive = await keepPreviousArchive({ root: archiveRoot, journal, onRename: swapHooks.onRename, onDurability: swapHooks.onDurability });
               if (previousArchive && !previousArchive.kept) log(`[local-backup] previous archive not kept: ${previousArchive.reason}`);
               // Recorded before .env is touched: settings count as not applied until they are.
-              const pending = groups.length ? { applied: [], skipped: groups.map((group) => ({ group, reason: blocked.get(group) || "interrupted" })), shadowed: [] } : null;
+              const pending = groups.length ? { applied: [], skipped: groups.map((group) => ({ group, reason: "interrupted" })), shadowed: [] } : null;
               try { await writeLastImportResult(archiveRoot, { ...baseResult(), settings: pending }); }
               catch (error) { logFailure("result", error); }
             },
@@ -765,19 +690,17 @@ export function createLocalBackupImportManager({
       archiveGeneration = swap.archiveGeneration;
       inFlight.delete(transactionDir(entry.importId));
 
-      // Settings: after the commit, never for a group whose sync is on.
+      // Settings: after the commit.
       entry.stage = "applying_settings";
       let settings = null;
       let saved = null;
       if (groups.length) {
-        const skipped = groups.filter((group) => blocked.has(group)).map((group) => ({ group, reason: blocked.get(group) }));
-        const chosen = groups.filter((group) => !blocked.has(group));
         try {
-          saved = await applySettingsToEnvFile({ root: projectRoot, settings: values, groups: chosen, env });
-          settings = { applied: saved.applied, skipped: [...skipped, ...saved.skipped], shadowed: saved.shadowed };
+          saved = await applySettingsToEnvFile({ root: projectRoot, settings: values, groups, env });
+          settings = { applied: saved.applied, skipped: saved.skipped, shadowed: saved.shadowed };
         } catch (error) {
           logFailure("settings", error);
-          settings = { applied: [], skipped: [...skipped, ...chosen.map((group) => ({ group, reason: "write_failed" }))], shadowed: [] };
+          settings = { applied: [], skipped: groups.map((group) => ({ group, reason: "write_failed" })), shadowed: [] };
         }
       }
       values = null;
@@ -785,7 +708,7 @@ export function createLocalBackupImportManager({
       try { await writeLastImportResult(archiveRoot, result); }
       catch (error) { logFailure("result", error); }
       if (saved?.content != null && typeof onEnvSaved === "function") {
-        try { await onEnvSaved({ envPath: path.join(projectRoot, ".env"), content: saved.content, removed: saved.removed ?? [] }); }
+        try { await onEnvSaved({ envPath: path.join(projectRoot, ".env"), content: saved.content }); }
         catch (error) { logFailure("reload", error); }
       }
       entry.result = (await readLastImportResult(archiveRoot)) || result;
@@ -804,18 +727,16 @@ export function createLocalBackupImportManager({
       }
       if (safe.code === "recovery_required" && journaled) {
         // A swap that could not be closed verifiably: everything stays as
-        // evidence, the R2 sync stays paused. `settleRecovered` lets the
-        // import go once the journal is resolved.
+        // evidence. `settleRecovered` lets the import go once the journal is
+        // resolved.
         entry.stage = "recovery_required";
         entry.error = presentError(safe);
-        entry.resumeSync = paused ? () => call(() => r2.restoreAfterLocalImport(previousMode)) : null;
         log("[local-backup] import swap could not be closed verifiably; recovery is required");
         return null;
       }
-      // Nothing moved, or the rollback was proven: the sync goes back to its
-      // mode. That includes a coordination error before the journal (an
-      // unreadable maintenance record), which fails with `recovery_required`.
-      if (paused) await call(() => r2.restoreAfterLocalImport(previousMode));
+      // Nothing moved, or the rollback was proven. That includes a coordination
+      // error before the journal (an unreadable maintenance record), which
+      // fails with `recovery_required`.
       if (RETRY_IN_PLACE.includes(safe.code) && await lstatOrNull(incomingDir(entry.importId))) {
         // Nothing moved and `incoming/` was not transformed: during a shutdown
         // the recorded staging is left to the next manager.
@@ -858,17 +779,16 @@ export function createLocalBackupImportManager({
    * the evidence). The recovery removes the transaction folder before the
    * journal, so no journal means nothing is left to prove.
    * - The recovery recorded this import's outcome (`last-result.json`): the
-   *   status shows it from now on, and the R2 sync stays paused as after any
-   *   recovery.
+   *   status shows it from now on.
    * - Nothing was recorded: no recovery ran, the swap itself rolled back
    *   (or never moved a file) before failing on its control state. The import
-   *   becomes a plain failure and the R2 sync goes back to its mode.
+   *   becomes a plain failure.
    */
   async function settleRecovered() {
     const entry = current;
     if (entry?.stage !== "recovery_required") return;
     if (await journalExists().catch(() => true)) return;
-    // An outcome file that cannot be read counts as this import's: the sync then stays paused.
+    // An outcome file that cannot be read counts as this import's.
     const last = await readLastImportResult(archiveRoot);
     const recorded = last ? last.importId === entry.importId : await lstatOrNull(paths.lastResult).then(Boolean, () => true);
     if (current !== entry || entry.stage !== "recovery_required") return;
@@ -878,8 +798,6 @@ export function createLocalBackupImportManager({
       entry.transfer = null;
     }
     await discard(entry);
-    if (!recorded) await entry.resumeSync?.();
-    entry.resumeSync = null;
   }
 
   async function runRecovery() {
@@ -895,14 +813,14 @@ export function createLocalBackupImportManager({
       // A raw EBUSY/EPERM of a rollback rename is not wrapped by the coordinator.
       throw new LocalBackupError("recovery_required", {}, failure ? { cause: failure } : {});
     }
-    // Another provider's recovery (Drive, R2) failed: writers stay blocked by it.
+    // Another recovery step failed: writers stay blocked by it.
     if (failure) throw toImportError(failure);
     return { status: had ? "recovered" : "idle" };
   }
 
   /**
    * "Riprova il ripristino": runs the recovery a restart runs
-   * (`ensureArchiveRecovered`: every provider of this archive root, shared
+   * (`ensureArchiveRecovered`: every step for this archive root, shared
    * with the writers' own), then lets go of an import whose journal is
    * resolved. `{ status: "recovered" }` when there was something to recover,
    * `{ status: "idle" }` otherwise; `recovery_required` while the journal
@@ -1051,7 +969,6 @@ export function createLocalBackupImportManager({
             groups: live.groups,
           }
           : null,
-        sync: { r2Enabled: live.state.r2Enabled, driveEnabled: live.state.driveEnabled, driveLinked: live.state.driveLinked },
         jobsPending: live.jobsPending,
         blockers: live.blockers,
       };

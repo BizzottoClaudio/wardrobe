@@ -30,8 +30,8 @@ async function body(req, limit = 15 * 1024 * 1024) {
   catch { throw Object.assign(new Error("Expected a JSON request body"), { status: 400 }); }
 }
 
-// .env parsing and editing live in env-file.mjs (shared with the Cloudflare
-// R2 settings API); re-exported here for existing importers.
+// .env parsing and editing live in env-file.mjs; re-exported here for existing
+// importers.
 export { parseEnvContent, upsertEnvValues } from "./env-file.mjs";
 
 /**
@@ -65,8 +65,7 @@ export function wardrobeSetupApi(options = {}) {
   const managed = () => isManagedConfig(setting);
 
   async function saveEnvValues(values) {
-    const { envPath, content } = await updateEnvFile(root, { set: values });
-    return { envPath, content, removed: [] };
+    return updateEnvFile(root, { set: values });
   }
 
   async function handler(req, res, next) {

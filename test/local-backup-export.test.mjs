@@ -6,9 +6,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { onArchiveWritten, withArchiveWriteLease } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory, validateArchive } from "../scripts/archive-store.mjs";
-import { hasGoogleDrivePrivatePathComponent } from "../scripts/google-drive-private-path.mjs";
 import { hasPrivateControlPathComponent } from "../scripts/private-file-guard.mjs";
 import {
   captureExport, cleanStaleExports, collectPortableSettings, exportBackupToFile, runExportDataCli, streamExport,
@@ -271,7 +269,7 @@ test("an active maintenance refuses the capture with archive_maintenance (CLI ex
   const dir = await tempDir(t);
   const dataDir = path.join(dir, "data");
   await seedBackupArchive(dataDir);
-  const controls = path.join(dataDir, ".google-drive", "archive-coordination");
+  const controls = path.join(dataDir, ".archive-control");
   await mkdir(controls, { recursive: true });
   await writeFile(path.join(controls, "maintenance.json"), JSON.stringify({ kind: "maintenance", pid: process.pid, owner: randomUUID(), createdAt: Date.now(), recovery: false }));
   await rejectsWith(captureExport({ dataDir }), "archive_maintenance");
@@ -286,7 +284,7 @@ test("coordination state that cannot be read is reported as recovery_required", 
   const dir = await tempDir(t);
   const dataDir = path.join(dir, "data");
   await seedBackupArchive(dataDir, { decoys: false });
-  const controls = path.join(dataDir, ".google-drive", "archive-coordination");
+  const controls = path.join(dataDir, ".archive-control");
   await mkdir(controls, { recursive: true });
   await writeFile(path.join(controls, "maintenance.json"), "{ not json");
   const error = await rejectsWith(captureExport({ dataDir }), "archive_maintenance");
@@ -514,24 +512,6 @@ test("a dry run reports the same files, bytes and zipBytes, makes no link and le
   } finally { await real.release(); }
 });
 
-test("withArchiveWriteLease notifies onArchiveWritten by default, never with notify: false or for a capture", async (t) => {
-  const dir = await tempDir(t);
-  const dataDir = path.join(dir, "data");
-  await seedBackupArchive(dataDir, { decoys: false });
-  const events = [];
-  const unsubscribe = onArchiveWritten(dataDir, (event) => events.push(event));
-  t.after(unsubscribe);
-
-  await withArchiveWriteLease(dataDir, async () => {}, { notify: false });
-  assert.equal(events.length, 0);
-  const capture = await captureExport({ dataDir });
-  await capture.release();
-  await captureExport({ dataDir, dryRun: true });
-  assert.equal(events.length, 0, "a capture lease must not start a sync cycle");
-  await withArchiveWriteLease(dataDir, async () => {});
-  assert.equal(events.length, 1, "the default still notifies");
-});
-
 test("collectPortableSettings reads the allowlist only, skips empty values and maps the legacy Gemini key", () => {
   const values = {
     AI_PROVIDER: "gemini",
@@ -572,7 +552,6 @@ test(".local-backup is private: path guard, Vite deny/watch and .gitignore", asy
   const sample = path.join(path.sep, "srv", "data", ".local-backup", "export", "id", "files", "imported", "a.png");
   assert.equal(hasPrivateControlPathComponent(sample), true);
   assert.equal(hasPrivateControlPathComponent(path.join(path.sep, "srv", "data", ".Local-Backup")), true);
-  assert.equal(hasGoogleDrivePrivatePathComponent(sample), false, "the Drive positive assertion stays Drive-only");
   const vite = await readFile(path.join(repoRoot, "vite.config.mjs"), "utf8");
   assert.equal(vite.split('"**/.local-backup/**"').length - 1, 2, "denied to the dev server and ignored by the watcher");
   const gitignore = await readFile(path.join(repoRoot, ".gitignore"), "utf8");

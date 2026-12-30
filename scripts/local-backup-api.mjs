@@ -1,15 +1,14 @@
 import path from "node:path";
-import { archiveMaintenanceStatus, registerArchiveRecovery } from "./archive-coordinator.mjs";
+import { archiveMaintenanceStatus } from "./archive-coordinator.mjs";
 import { buildArchiveInventory } from "./archive-store.mjs";
 import { readAppVersion } from "./app-version.mjs";
 import { cleanStaleImportStagings } from "./data-import.mjs";
 import { createPrivateFileGuard } from "./private-file-guard.mjs";
 import { captureExport, collectPortableSettings, LOCAL_BACKUP_DIR, streamExport, toLocalBackupError } from "./local-backup-export.mjs";
 import { backupFileName, LocalBackupError, localBackupSafeError, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
-import { recoverLocalBackupImport } from "./local-backup-recovery.mjs";
 import { createLocalBackupImportManager } from "./local-backup-restore.mjs";
 import { isManagedConfig } from "./runtime-config.mjs";
-import { isForwardedSameOriginRequest, isSameOriginRequest } from "./same-origin.mjs";
+import { isSameOriginRequest } from "./same-origin.mjs";
 
 /**
  * Local backup over HTTP (docs/local-backup-implementation.md, features 05
@@ -28,8 +27,7 @@ import { isForwardedSameOriginRequest, isSameOriginRequest } from "./same-origin
  * runs, under `withArchiveMaintenance`, with the swap journal of
  * `archive-transaction.mjs`. Its recovery is also the coordinator's default
  * "local-backup" recovery, so an interrupted swap is resolved before any
- * writer even when this plugin never starts; the plugin registers the same
- * function. `import/recover` runs that recovery on demand (the card's
+ * writer even when this plugin never starts. `import/recover` runs that recovery on demand (the card's
  * "Riprova il ripristino" after `recovery_required`), exactly as a restart
  * would, and answers once it has finished.
  *
@@ -38,9 +36,9 @@ import { isForwardedSameOriginRequest, isSameOriginRequest } from "./same-origin
  *   collected with `includeSecrets: false`, and a request that asks for
  *   secrets is refused (`400 invalid_request`). Secrets are exported only from
  *   local channels (the `export-data` CLI and the desktop control panel).
- * - Every route is exempt from archive admission (`isAdmissionExempt`): the
+ * - Every route is exempt from archive admission (`isLocalBackupRoute`): the
  *   capture takes its own short writer lease, so a download that streams for
- *   an hour never holds one, and Drive/R2 restores are never kept waiting.
+ *   an hour never holds one and never keeps maintenance waiting.
  * - One export at a time per process (`409 export_running`).
  * - `WARDROBE_MANAGED_CONFIG` (desktop app): only `status` answers (with
  *   `managed: true`); the other routes answer `409 managed_by_desktop`, the
@@ -52,10 +50,7 @@ import { isForwardedSameOriginRequest, isSameOriginRequest } from "./same-origin
  *
  * Options: `env` (the settings object read before `process.env`);
  * `onEnvSaved` (the standalone server's `.env` reload, after an import applied
- * settings); `sync` (`{ r2Worker, r2Manager, driveService }` accessors the
- * import reads its preconditions from; the Drive sync state is read from the
- * data folder). For tests:
- * `appVersion`, `statusCacheMs`, `link` (passed to the capture), `swapHooks`,
+ * settings). For tests: `appVersion`, `statusCacheMs`, `link` (passed to the capture), `swapHooks`,
  * `importHooks`, `statfs`, `processEnv` (the environment that may shadow `.env`).
  */
 
@@ -268,7 +263,7 @@ export function localBackupApi(options = {}) {
   }
 
   function assertSameOrigin(req) {
-    if (!isSameOriginRequest(req) && !isForwardedSameOriginRequest(req)) throw new LocalBackupError("cross_origin_request");
+    if (!isSameOriginRequest(req)) throw new LocalBackupError("cross_origin_request");
   }
 
   async function upload(req) {
@@ -402,7 +397,6 @@ export function localBackupApi(options = {}) {
       importManager = createLocalBackupImportManager({
         dataDir,
         root,
-        sync: options.sync || {},
         env: options.processEnv || process.env,
         onEnvSaved: typeof options.onEnvSaved === "function" ? options.onEnvSaved : null,
         managed,
@@ -410,9 +404,6 @@ export function localBackupApi(options = {}) {
         testHooks: options.importHooks || {},
         ...(options.statfs ? { statfs: options.statfs } : {}),
       });
-      // The coordinator runs the same recovery by default; registering it
-      // keeps it in this root's list like the Drive and R2 plugins.
-      registerArchiveRecovery(dataDir, "local-backup", () => recoverLocalBackupImport({ dataDir }));
       // The staging folder an `import-data` left next to the data folder when
       // it was killed (the desktop app restarts this server right after its
       // import timeout). Not awaited: the start never waits for the removal.

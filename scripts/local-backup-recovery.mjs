@@ -10,8 +10,7 @@ import { renameWithRetry } from "./fs-durability.mjs";
  * (docs/local-backup-feature-06.md, rule 1), and its last outcome
  * (`.local-backup/import/last-result.json`).
  *
- * A light module, on the model of `cloudflare-r2-recovery.mjs`: it imports
- * neither `yauzl` nor the import manager, so the coordinator can load it as
+ * A light module: it imports neither `yauzl` nor the import manager, so the coordinator can load it as
  * the default "local-backup" recovery and every writer (the server before its
  * plugin starts, `bulk-import`, the CLI) resolves an interrupted swap first:
  * - no journal: nothing happens and nothing is created;
@@ -22,9 +21,7 @@ import { renameWithRetry } from "./fs-durability.mjs";
  * - a rollback that cannot be proven throws `archive_control_invalid`:
  *   maintenance stays closed and the journal is kept as evidence.
  * Either way `last-result.json` records the outcome with
- * `recoveredAfterCrash: true` and the settings as not applied. The Cloudflare
- * R2 sync is not touched: it was persisted paused (`local_import`) before the
- * swap started, and stays so until the user chooses in the activation preview.
+ * `recoveredAfterCrash: true` and the settings as not applied.
  */
 export const LOCAL_BACKUP_CONTROL_DIR = path.join(".local-backup", "import");
 export const LOCAL_BACKUP_KIND = "local-backup";

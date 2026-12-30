@@ -26,12 +26,12 @@ async function fixtureRoot(t, prefix) {
 async function archiveLeaseFiles(root) {
   const files = [];
   const visit = async (directory) => {
-    const leaseDirectory = path.join(directory, ".google-drive", "archive-coordination", "leases");
+    const leaseDirectory = path.join(directory, ".archive-control", "leases");
     try {
       for (const name of await readdir(leaseDirectory)) files.push(path.join(leaseDirectory, name));
     } catch (error) { if (error.code !== "ENOENT") throw error; }
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (entry.isDirectory() && entry.name !== ".google-drive") await visit(path.join(directory, entry.name));
+      if (entry.isDirectory() && entry.name !== ".archive-control") await visit(path.join(directory, entry.name));
     }
   };
   await visit(root);

@@ -6,9 +6,12 @@ dist/
 !.env.example
 *.log
 data/
-# Private Google OAuth connection and future sync-control state. This rule also
-# covers custom WARDROBE_DATA_DIR values inside the repository.
+# Private archive coordination state, plus what older versions kept for their
+# cloud backups. These rules also cover custom WARDROBE_DATA_DIR values inside
+# the repository.
+.archive-control/
 .google-drive/
+.cloudflare-r2/
 
 # Runtime cache (WARDROBE_CACHE_DIR, default .cache): the background-removal
 # model under transformers/ and the drape portrait under drapes/, a crop of a
@@ -33,9 +36,6 @@ docs/screenshots/*.mov
 # its references from data/, which is ignored above).
 /face-ref.png
 /model-ref.png
-
-# Private Cloudflare R2 sync, restore and connection-test state (never archived).
-.cloudflare-r2/
 
 # Private local backup working area: hard links of an export in progress and
 # import staging (never archived).

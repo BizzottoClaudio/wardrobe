@@ -64,9 +64,7 @@ export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
   insufficient_space: "Spazio su disco insufficiente per importare questo backup.",
   import_running: "C’è già un import in corso.",
   import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare un backup.",
-  sync_restore_pending: "Un ripristino dal cloud è in corso o in attesa: riprova quando è terminato.",
-  drive_sync_active: "La sincronizzazione con Google Drive è attiva: disattivala prima di importare un backup.",
-  drive_sync_unreadable: "Non riesco a leggere lo stato della sincronizzazione con Google Drive, quindi non posso escludere che sia attiva: riprova tra poco; se il problema resta, controlla Cloud backup › Google Drive.",
+  legacy_cloud_restore_pending: "C’è un ripristino cloud interrotto: completalo con la versione precedente di Wardrobe, poi aggiorna.",
   local_changed_after_preview: "I dati locali sono cambiati dopo l’anteprima: controlla la nuova anteprima e conferma di nuovo.",
   sync_conflict: "Questa anteprima non è più valida: controlla quella nuova e riprova.",
   cancelled: "Operazione annullata.",
@@ -136,8 +134,6 @@ export const IMPORT_GROUP_LABELS = Object.freeze({
 export const IMPORT_GROUP_REASONS = Object.freeze({
   invalid: "contiene valori non validi",
   empty: "non contiene valori",
-  r2_sync_active: "la sincronizzazione con Cloudflare R2 è attiva",
-  drive_linked: "Google Drive è collegato",
   interrupted: "l’import si è interrotto prima di applicarle",
   write_failed: "il file .env non si è potuto scrivere",
 });

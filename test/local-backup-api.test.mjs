@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  isAdmissionExempt, isLocalBackupRoute, isR2AdmissionExempt, withArchiveMaintenance,
+  isLocalBackupRoute, withArchiveMaintenance,
 } from "../scripts/archive-coordinator.mjs";
 import { buildArchiveInventory } from "../scripts/archive-store.mjs";
 import { importDataFolder, STAGING_OWNER_FILE } from "../scripts/data-import.mjs";
@@ -114,17 +114,12 @@ async function withConsoleCapture(task) {
   finally { Object.assign(console, original); }
 }
 
-test("admission exempts every local backup route and keeps the R2 exemptions", () => {
+test("admission exempts the local backup routes only", () => {
   for (const pathname of ["/api/local-backup/status", "/api/local-backup/export/check", "/api/local-backup/export/download", "/api/local-backup/import/upload", "/api/local-backup"]) {
     assert.equal(isLocalBackupRoute(pathname), true, pathname);
-    for (const method of ["GET", "POST", "PUT"]) assert.equal(isAdmissionExempt(method, pathname), true, `${method} ${pathname}`);
   }
   for (const pathname of ["/api/local-backups", "/api/local-backupx/status", "/api/import/wardrobe", "/local-backup/status"]) {
     assert.equal(isLocalBackupRoute(pathname), false, pathname);
-  }
-  // Everything R2 exempts stays exempt, and nothing else is.
-  for (const [method, pathname] of [["GET", "/api/cloudflare-r2/status"], ["GET", "/api/cloudflare-r2/config"], ["POST", "/api/cloudflare-r2/archive/sync-now"], ["POST", "/api/cloudflare-r2/config"], ["POST", "/api/outfits"]]) {
-    assert.equal(isAdmissionExempt(method, pathname), isR2AdmissionExempt(method, pathname), `${method} ${pathname}`);
   }
 });
 

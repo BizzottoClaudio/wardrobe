@@ -2,11 +2,11 @@ import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 // Private control directories inside the data folder: the archive coordination
-// state, the local backup working area (hard links of an export in progress,
+// state (`.archive-control`), the local backup working area (hard links of an export in progress,
 // import staging) and what older versions left there for their cloud backups
 // (OAuth and sync state). None is ever archive content, served statically or
 // copied by a build.
-const PRIVATE_DIRECTORY_COMPONENTS = Object.freeze([".google-drive", ".cloudflare-r2", ".local-backup"]);
+const PRIVATE_DIRECTORY_COMPONENTS = Object.freeze([".archive-control", ".local-backup", ".google-drive", ".cloudflare-r2"]);
 
 /** True for lexical or real filesystem paths containing any reserved private state directory name (guards, audits). */
 export function hasPrivateControlPathComponent(value) {
@@ -110,7 +110,7 @@ async function resolvesInsidePrivate(candidate, privateDir, privateRealPath) {
 /** Middleware mounted before Vite and application middleware. */
 export function createPrivateFileGuard({ root, privateDir, publicDir = path.join(root, "public"), buildDir = path.join(root, "dist") } = {}) {
   const resolvedRoot = path.resolve(root || process.cwd());
-  const resolvedPrivate = path.resolve(privateDir || path.join(resolvedRoot, "data", ".local-backup"));
+  const resolvedPrivate = path.resolve(privateDir || path.join(resolvedRoot, "data", ".archive-control"));
   const resolvedPublic = path.resolve(publicDir);
   const resolvedBuild = path.resolve(buildDir);
 

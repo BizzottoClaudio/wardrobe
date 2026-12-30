@@ -69,17 +69,14 @@ test("the plugin registry keeps the Vite order and the react slot", async () => 
   const marker = { name: "react-marker" };
   const withReact = apiPlugins({ env: {}, react: marker }).map((plugin) => plugin.name);
   assert.deepEqual(withReact, [
-    "wardrobe-google-drive-api",
+    "wardrobe-archive-guard",
     "react-marker",
     "wardrobe-responsive-images",
     "wardrobe-import-job-api",
     ...withReact.slice(4),
   ]);
-  // 16 + the Cloudflare R2 archive plugin (docs/cloudflare-r2-feature-03.md), right after the R2 settings one,
-  // + the local backup plugin (docs/local-backup-feature-05.md), right after the R2 archive one.
-  assert.equal(withReact.length, 18);
-  assert.equal(withReact[withReact.indexOf("wardrobe-cloudflare-r2-settings-api") + 1], "wardrobe-cloudflare-r2-archive-api");
-  assert.equal(withReact[withReact.indexOf("wardrobe-cloudflare-r2-archive-api") + 1], "wardrobe-local-backup-api");
+  assert.equal(withReact.length, 16);
+  assert.equal(withReact[withReact.indexOf("wardrobe-setup-api") + 1], "wardrobe-local-backup-api");
   const standalone = apiPlugins({ env: {} }).map((plugin) => plugin.name);
   assert.deepEqual(standalone, withReact.filter((name) => name !== "react-marker"));
 
@@ -97,7 +94,7 @@ test("the plugin registry keeps the Vite order and the react slot", async () => 
     await rm(emptyDir, { recursive: true, force: true });
   }
   const vitePlugins = resolved.plugins.flat(Infinity).map((plugin) => plugin.name);
-  assert.equal(vitePlugins[0], "wardrobe-google-drive-api");
+  assert.equal(vitePlugins[0], "wardrobe-archive-guard");
   assert.ok(vitePlugins.some((name) => /react/.test(name)), "the react plugin is still registered");
   assert.deepEqual(vitePlugins.filter((name) => standalone.includes(name)), standalone);
 });
@@ -186,7 +183,7 @@ test("the standalone server serves health, the SPA, the APIs, images and 404s", 
   const library = await request(server, "/api/import/wardrobe");
   assert.equal(library.status, 200);
   assert.deepEqual(library.json, []);
-  assert.equal((await request(server, "/api/google-drive/status")).status, 200);
+  assert.equal((await request(server, "/api/local-backup/status")).status, 200);
   const providers = await request(server, "/api/setup/providers");
   assert.equal(providers.status, 200);
   assert.equal(typeof providers.json.provider, "string");

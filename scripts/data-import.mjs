@@ -5,8 +5,8 @@
  * backup) or a local backup zip (`export-data`) into the data directory the
  * desktop app uses. Only the portable archive is copied: the catalogs, the
  * media roots and the canonical reference photos, through the same inventory,
- * allowlist and validation the Google Drive archive uses. `.env`,
- * `.google-drive/`, `jobs/`, locks, temp files and backups never travel.
+ * allowlist and validation every backup uses. `.env`,
+ * `jobs/`, locks, temp files and backups never travel.
  *
  * The copy is staged next to the target and verified before it is renamed into
  * place, so a failed import leaves the target as it was. A zip is extracted
@@ -35,6 +35,7 @@ import { catalogGeneration, transformRestoredArchive } from "./archive-transacti
 import { LONG_RETRY_DELAYS_MS, ROLLBACK_RETRY_DELAYS_MS, renameRetryingRaw } from "./fs-durability.mjs";
 import { LocalBackupError, localBackupErrorPayload } from "./local-backup-format.mjs";
 import { importTimestamp } from "./local-backup-recovery.mjs";
+import { cloudRestorePending, removeLegacyCloudDirs } from "./legacy-cloud-cleanup.mjs";
 import { isManagedConfigValue, MANAGED_CONFIG_ENV } from "./runtime-config.mjs";
 
 export const IMPORT_DATA_EXIT = Object.freeze({ ok: 0, failed: 1, invalid: 2, targetPopulated: 3 });
@@ -374,10 +375,29 @@ async function stageAndPlace({ target, state, now, warnings, prepare, onProgress
       }
       throw error;
     }
+    if (backup) await dropCloudState(backup, warnings);
     onProgress?.({ phase: "placing", files, doneFiles: files, bytes, doneBytes: bytes });
     return { files, bytes, warnings, to: target, backup, archiveGeneration };
   } finally {
     await releaseImportStaging(staging);
+  }
+}
+
+/**
+ * The folder moved aside is kept as it was, minus the tokens and sync state an
+ * older version left in it. An interrupted cloud restore stays: its folder may
+ * hold the only copy of the archive before it. Never fails the import.
+ */
+async function dropCloudState(backup, warnings) {
+  try {
+    if (await cloudRestorePending(backup)) {
+      warnings.push(`${backup} holds an interrupted cloud restore of an older Wardrobe version: its .google-drive and .cloudflare-r2 folders were kept`);
+      return;
+    }
+    const failed = await removeLegacyCloudDirs(backup);
+    if (failed.length) warnings.push(`Could not remove the old cloud connection data from ${backup} (${failed.join(", ")}): delete it by hand`);
+  } catch {
+    warnings.push(`Could not check ${backup} for old cloud connection data: delete its .google-drive and .cloudflare-r2 folders by hand`);
   }
 }
 
@@ -548,7 +568,7 @@ export const IMPORT_DATA_HELP = `Usage: node scripts/server.mjs import-data --fr
 
 Copies a Wardrobe data folder, or the archive of a local backup zip made by
 export-data, into <dataDir>: catalogs, images and the reference photos. Never
-copies .env, .google-drive/, jobs/, locks or backups. Stop the Wardrobe
+copies .env, jobs/, locks or backups. Stop the Wardrobe
 server that uses <dataDir> first.
 
   --from <dir|file.zip>  The data folder to import (for example a clone's

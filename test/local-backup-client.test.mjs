@@ -178,7 +178,6 @@ const PREVIEW = {
   local: { valid: true, populated: true, files: 5, bytes: 500 },
   decision: "different",
   settings: { config: { AI_PROVIDER: "openai" }, secretNames: ["OPENAI_API_KEY"], invalid: [], groups: [{ id: "ai", available: true, blockedReason: null, config: { AI_PROVIDER: "openai" }, secretNames: ["OPENAI_API_KEY"] }] },
-  sync: { r2Enabled: true, driveEnabled: false, driveLinked: false },
   jobsPending: 0, blockers: [],
 };
 

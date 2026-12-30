@@ -10,10 +10,9 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { forwardedHost, isForwardedSameOriginRequest, isSameOriginRequest } from "../scripts/same-origin.mjs";
+import { forwardedHost, isSameOriginRequest } from "../scripts/same-origin.mjs";
 import { isSameOriginRequest as reexported } from "../scripts/import-job-api.mjs";
 import { startServer } from "../scripts/server.mjs";
-import { GOOGLE_DRIVE_REMOTE_CONNECT_NOTICE, isRemoteHostname } from "../src/google-drive-storage.js";
 
 const TAILNET_NAME = "wardrobe-mac.tail1234.ts.net";
 const PHONE_ORIGIN = `https://${TAILNET_NAME}`;
@@ -52,10 +51,7 @@ test("same-origin: nothing is relaxed to any origin", () => {
   assert.equal(isSameOriginRequest(req({ origin: "http://localhost:4173", host: "localhost:5173" })), false);
 });
 
-test("forwarded same-origin requires X-Forwarded-Host", () => {
-  assert.equal(isForwardedSameOriginRequest(req({ origin: PHONE_ORIGIN, host: "127.0.0.1:5173", "x-forwarded-host": TAILNET_NAME })), true);
-  assert.equal(isForwardedSameOriginRequest(req({ origin: PHONE_ORIGIN, host: TAILNET_NAME })), false, "Host alone is not a proxy");
-  assert.equal(isForwardedSameOriginRequest(req({ origin: "http://127.0.0.1:5173", host: "127.0.0.1:5173" })), false);
+test("the forwarded host is the first X-Forwarded-Host value", () => {
   assert.equal(forwardedHost(req({ "x-forwarded-host": `  ${TAILNET_NAME} , b` })), TAILNET_NAME);
   assert.equal(forwardedHost(req({})), "");
 });
@@ -167,48 +163,12 @@ test("from the phone, managed configuration still answers 409 and writes nothing
   assert.equal(providers.json.managed, true);
 });
 
-test("Google Drive: Archive controls work through the proxy, OAuth start does not", async (t) => {
-  const root = await makeRoot(t);
-  const server = await start(t, root, {
-    allowedHosts: [TAILNET_NAME],
-    env: {
-      GOOGLE_DRIVE_CLIENT_ID: "client-id.apps.googleusercontent.com",
-      GOOGLE_DRIVE_CLIENT_SECRET: "test-client-secret",
-      GOOGLE_DRIVE_REDIRECT_URI: "http://localhost:5173/api/google-drive/oauth/callback",
-      GOOGLE_DRIVE_FOLDER_ID: "folder_ABCDE12345",
-    },
-  });
+test("local backup controls work through the proxy, a cross-site page is refused", async (t) => {
+  const server = await start(t, await makeRoot(t), { allowedHosts: [TAILNET_NAME] });
   const proxied = phoneHeaders(server, "x-forwarded-host");
-
-  const disconnect = await request(server, "/api/google-drive/disconnect", { method: "POST", headers: proxied, body: {} });
-  assert.equal(disconnect.status, 200, disconnect.text);
-
-  const oauth = await request(server, "/api/google-drive/oauth/start", { method: "POST", headers: proxied, body: {} });
-  assert.equal(oauth.status, 403);
-  assert.equal(oauth.json.error.code, "cross_origin_request");
-
-  // Without a proxy header, a non-callback origin is still refused (unchanged).
-  const direct = await request(server, "/api/google-drive/disconnect", {
-    method: "POST",
-    headers: { host: `127.0.0.1:${server.port}`, origin: `http://127.0.0.1:${server.port}`, "content-type": "application/json" },
-    body: {},
-  });
-  assert.equal(direct.status, 403);
-  assert.equal(direct.json.error.code, "cross_origin_request");
-
-  const crossSite = await request(server, "/api/google-drive/disconnect", { method: "POST", headers: { ...proxied, origin: "https://evil.example" }, body: {} });
+  const check = await request(server, "/api/local-backup/export/check", { method: "POST", headers: proxied, body: {} });
+  assert.equal(check.status, 200, check.text);
+  const crossSite = await request(server, "/api/local-backup/export/check", { method: "POST", headers: { ...proxied, origin: "https://evil.example" }, body: {} });
   assert.equal(crossSite.status, 403);
-
-  const status = await request(server, "/api/google-drive/status", { headers: { host: TAILNET_NAME } });
-  assert.equal(status.status, 200);
-  assert.equal(JSON.stringify(status.json).includes("test-client-secret"), false);
-  // Nothing under the data folder holds the secret either.
-  const library = await readFile(path.join(root, "data", "library.json"), "utf8").catch(() => "");
-  assert.equal(library.includes("test-client-secret"), false);
-});
-
-test("web app guard: Connect Google Drive is offered only on this computer", () => {
-  for (const local of ["localhost", "LOCALHOST", "127.0.0.1", "[::1]", "localhost."]) assert.equal(isRemoteHostname(local), false, local);
-  for (const remote of [TAILNET_NAME, "100.101.102.103", "192.168.1.20", "wardrobe.local", ""]) assert.equal(isRemoteHostname(remote), true, remote);
-  assert.match(GOOGLE_DRIVE_REMOTE_CONNECT_NOTICE, /computer/);
+  assert.equal(crossSite.json.error.code, "cross_origin_request");
 });

@@ -9,21 +9,13 @@ import { ArchiveMaintenanceError } from "./archive-coordinator.mjs";
 import { fsyncDirectory, renameRetryingRaw } from "./fs-durability.mjs";
 
 /**
- * The archive swap transaction shared by the Google Drive restore
- * (`archive-restore.mjs`) and the Cloudflare R2 restore.
+ * The archive swap transaction behind the import of a local backup: a
+ * rollback copy of the live archive, a persistent journal, one rename per
+ * path with a journal record before and after it, a verified rollback, and
+ * the generation transform that makes every browser reload the archive.
  *
- * The primitives below were extracted from `archive-restore.mjs` without
- * changing their logic: a rollback copy of the live archive, a persistent
- * journal, one rename per path with a journal record before and after it,
- * a verified rollback, and the generation transform that makes every browser
- * reload the restored archive. Drive keeps its own journal format and
- * validation (they must stay readable across updates); `runArchiveSwap` and
- * `recoverArchiveSwap` drive the same primitives for a provider that only
- * needs a generic journal (R2), under a caller-chosen `controlDir`.
- *
- * One behavioural fix applies to both: on Windows `FileHandle.sync()` on a
- * handle opened read-only fails with EPERM (FlushFileBuffers needs write
- * access), so `syncFile` opens with "r+" there.
+ * On Windows `FileHandle.sync()` on a handle opened read-only fails with EPERM
+ * (FlushFileBuffers needs write access), so `syncFile` opens with "r+" there.
  */
 
 export const BROWSER_MIGRATED_FIELDS = Object.freeze(["itemEdits", "deletedIds", "colorProfile", "declutterKeptIds", "dismissedNudges", "modelTier", "onboardingDismissed", "wornToday"]);
@@ -123,14 +115,13 @@ export async function catalogGeneration(root, name) {
 }
 
 /**
- * Bumps the generation of the incoming archive above the previous local one,
- * the incoming catalogs and `minimumGeneration` (a remote pointer's value),
- * and seals the legacy browser migration. Returns the new generation.
+ * Bumps the generation of the incoming archive above the previous local one
+ * and the incoming catalogs, and seals the legacy browser migration. Returns the new generation.
  */
-export async function transformRestoredArchive(incoming, old, onDurability, { minimumGeneration = 0 } = {}) {
+export async function transformRestoredArchive(incoming, old, onDurability) {
   const metadata = await readCatalog(incoming, "archive-metadata.json", { schemaVersion: 1, archiveGeneration: 0, referenceSources: {} });
   const state = await readCatalog(incoming, "browser-state.json", { version: 1, archiveGeneration: 1, revision: 0, migrationSealed: false, migratedFields: [], declutterKeptIds: [], dismissedNudges: [], modelTier: "standard", onboardingDismissed: false, wornToday: { day: "", ids: [] } });
-  const archiveGeneration = Math.max(await catalogGeneration(old, "archive-metadata.json"), await catalogGeneration(old, "browser-state.json"), metadata.archiveGeneration || 0, state.archiveGeneration || 0, Number.isSafeInteger(minimumGeneration) ? minimumGeneration : 0) + 1;
+  const archiveGeneration = Math.max(await catalogGeneration(old, "archive-metadata.json"), await catalogGeneration(old, "browser-state.json"), metadata.archiveGeneration || 0, state.archiveGeneration || 0) + 1;
   await saveJson(path.join(incoming, "archive-metadata.json"), { ...metadata, schemaVersion: 1, archiveGeneration }, onDurability);
   await saveJson(path.join(incoming, "browser-state.json"), { ...state, version: 1, archiveGeneration, revision: Math.max(state.revision || 0, 0), migrationSealed: true, migratedFields: [...BROWSER_MIGRATED_FIELDS] }, onDurability);
   return archiveGeneration;
@@ -232,7 +223,7 @@ export async function applySwapOperations(root, journal, { journalFile, transact
 }
 
 // ---------------------------------------------------------------------------
-// Generic swap journal (used by Cloudflare R2; Drive keeps its own format).
+// The swap journal.
 
 export function swapPaths(controlDir) {
   const dir = path.resolve(controlDir);
@@ -254,7 +245,7 @@ function validOperationList(j) {
 }
 
 /**
- * Reads and strictly validates a generic swap journal under `controlDir`.
+ * Reads and strictly validates a swap journal under `controlDir`.
  * Returns null when there is none. `kind` must match the writer's.
  */
 export async function readSwapJournal(controlDir, { kind } = {}) {
@@ -294,8 +285,8 @@ export async function readSwapJournal(controlDir, { kind } = {}) {
  *   `<controlDir>/<transactionId>/rollback/` and compares its fingerprint
  *   with `expectedLocalFingerprint` (when given): a change since the user's
  *   consent throws `local_changed_after_preview` before anything is moved;
- * - bumps the incoming generation above local, incoming and
- *   `minimumGeneration`, seals `browser-state.json`, validates;
+ * - bumps the incoming generation above local and incoming,
+ *   seals `browser-state.json`, validates;
  * - writes the journal, moves path by path, validates the live result;
  * - `hooks.beforeCommit({ journal, archiveGeneration })` runs before the
  *   "committed" marker (a failure there still rolls back), and
@@ -311,7 +302,7 @@ export async function readSwapJournal(controlDir, { kind } = {}) {
  */
 export async function runArchiveSwap({
   root: rootDir, controlDir, transactionId, incomingDir, expectedLocalFingerprint = null,
-  minimumGeneration = 0, kind, extra = {}, hooks = {},
+  kind, extra = {}, hooks = {},
 }) {
   const root = path.resolve(rootDir);
   const { onRename, onJournalSave, onDurability, beforeCommit, afterCommit, afterRollback } = hooks;
@@ -325,7 +316,7 @@ export async function runArchiveSwap({
     if (expectedLocalFingerprint && old.fingerprint !== expectedLocalFingerprint) {
       throw Object.assign(new Error("Local archive changed after preview"), { code: "local_changed_after_preview", status: 409 });
     }
-    const archiveGeneration = await transformRestoredArchive(incomingDir, old.directory, onDurability, { minimumGeneration });
+    const archiveGeneration = await transformRestoredArchive(incomingDir, old.directory, onDurability);
     const next = await buildArchiveInventory(incomingDir);
     if (!(await validateArchive(incomingDir, next)).valid) throw Object.assign(new Error("Restored archive invalid"), { code: "archive_invalid", status: 409 });
     await syncTree(tx, onDurability);
@@ -365,7 +356,7 @@ export async function runArchiveSwap({
 }
 
 /**
- * Startup recovery of a generic swap journal. Must run inside
+ * Startup recovery of a swap journal. Must run inside
  * `withArchiveMaintenance(..., { recovery: true })`.
  * - committed: verifies the live archive equals the incoming inventory, calls
  *   `onCommitted(journal)`, cleans up;
