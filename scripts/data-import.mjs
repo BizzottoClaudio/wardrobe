@@ -188,10 +188,18 @@ async function withRealPaths(paths) {
  * record and are older than `STALE_IMPORT_STAGING_MS`. A folder whose record
  * exists but cannot be read now is left for a later sweep, and so is one that
  * holds a path of `keep` (the source of the running import). Every folder is
- * judged before any is removed. Resolves the names removed.
+ * judged before any is removed. Those of a photo import
+ * (`<target>/.local-backup/.photos.import-<stamp>`) follow the same rules.
+ * Resolves the names removed.
  */
-export async function cleanStaleImportStagings(target, { now = Date.now, keep = [] } = {}) {
-  const resolved = path.resolve(target);
+export async function cleanStaleImportStagings(target, options = {}) {
+  return [
+    ...await cleanStagingsOf(path.resolve(target), options),
+    ...await cleanStagingsOf(photoStagingTarget(path.resolve(target)), options),
+  ];
+}
+
+async function cleanStagingsOf(resolved, { now = Date.now, keep = [] }) {
   const name = path.basename(resolved);
   if (!name) return [];
   const parent = path.dirname(resolved);
@@ -414,6 +422,8 @@ function isBackupZip(source, info) {
  * (null fields for a folder), `archiveGeneration` the generation of the
  * archive now in place, `settings` `{ applied, skipped: [{ group, reason }], shadowed }`
  * with `settings: "apply"`, otherwise null.
+ * A photo-only backup changes photos in place instead (`importPhotos`): `backup`
+ * is null and `photos` counts `{ added, replaced, same, unlinked, replacedCopies }`.
  *
  * - `to` missing or empty: the staged copy becomes `to`, byte for byte.
  * - `to` holds a `library.json`: refused (`target_populated`) unless `replace`,
@@ -484,6 +494,40 @@ export async function importDataFolder({
   return { ...placed, source: { kind: "folder", backupId: null, createdAt: null, appVersion: null }, settings: null };
 }
 
+/** The name `createImportStaging` derives the staging folder of a photo import from. */
+const photoStagingTarget = (target) => path.join(target, ".local-backup", "photos");
+
+/**
+ * A photo-only backup goes into the archive photo by photo (`photo-merge.mjs`)
+ * instead of replacing it, so `--replace` does not matter. Extracted inside
+ * `<target>/.local-backup/`: same volume, so placing a photo is a rename.
+ */
+async function importPhotos({ source, target, manifest, backupImport, now, onProgress, signal, statfs }) {
+  const { applyPhotoMerge, NO_PREVIEW } = await import("./photo-merge.mjs");
+  if (!await lstatOrNull(path.join(target, "library.json"))) throw new LocalBackupError("photos_nothing");
+  await backupImport.assertImportSpace({ directory: target, bytes: manifest.archive.bytes, ...(statfs ? { statfs } : {}) });
+  const stagingTarget = photoStagingTarget(target);
+  await mkdir(path.dirname(stagingTarget), { recursive: true, mode: 0o700 });
+  const staging = await createImportStaging(stagingTarget, importTimestamp(now()));
+  try {
+    const incomingDir = path.join(staging.root, "data");
+    const extracted = await backupImport.extractBackup({ from: source, targetDir: incomingDir, signal, onProgress });
+    if (extracted.manifest.backupId !== manifest.backupId) throw new LocalBackupError("backup_invalid", { errors: ["The backup file changed while it was being imported"] });
+    if (signal?.aborted) throw new LocalBackupError("cancelled");
+    const merged = await applyPhotoMerge({ dataDir: target, incomingDir, expectedLocalFingerprint: NO_PREVIEW, now, statfs, onProgress });
+    return {
+      files: merged.files, bytes: merged.bytes, warnings: [], to: target, backup: null, archiveGeneration: merged.archiveGeneration,
+      photos: { ...merged.photos, replacedCopies: merged.replacedDir },
+    };
+  } catch (error) {
+    if (error?.code !== "archive_invalid" || !(error instanceof LocalBackupError)) throw error;
+    // The shared message speaks about exporting; this command's errors are its own.
+    throw new DataImportError("archive_invalid", `The wardrobe in ${target} cannot be read, so photos cannot be added to it. Import a full backup first.`, { exitCode: IMPORT_DATA_EXIT.invalid, details: { errors: error.details.errors ?? [] } });
+  } finally {
+    await releaseImportStaging(staging);
+  }
+}
+
 async function importBackupZip({ source, target, replace, now, settings, settingsGroups, passphrase, root, env, onProgress, signal, statfs, renameImpl }) {
   const backupImport = await import("./local-backup-import.mjs");
   try {
@@ -506,6 +550,15 @@ async function importBackupZip({ source, target, replace, now, settings, setting
       } else {
         backupSettings = preview;
       }
+    }
+
+    if (backupImport.backupContent(manifest) !== "all") {
+      const imported = await importPhotos({ source, target, manifest, backupImport, now, onProgress, signal, statfs });
+      return {
+        ...imported,
+        source: { kind: "backup", backupId: manifest.backupId, createdAt: manifest.createdAt, appVersion: manifest.app.version },
+        settings: apply ? { applied: [], skipped: [], shadowed: [] } : null,
+      };
     }
 
     const state = await inspectTarget(target, replace);
@@ -591,7 +644,10 @@ server that uses <dataDir> first.
   -h, --help             Show this help
 
 Prints {"files","bytes","warnings","to","backup","source","archiveGeneration",
-"settings"} as JSON on stdout. When <dataDir> already held an archive, the
+"settings"} as JSON on stdout. A backup with only photos does not replace the
+wardrobe: it adds the missing photos and replaces the different ones, keeping
+the previous copies in <dataDir>/.local-backup/ (counts in "photos"; --replace
+is not needed). When <dataDir> already held an archive, the
 imported one gets a higher archive generation so open tabs reload it. The
 copy is staged in .<name>.import-<timestamp> next to <dataDir>; a staging
 folder left by an interrupted run is removed by the next import-data (or

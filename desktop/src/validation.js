@@ -199,6 +199,10 @@ export const EXPORT_CHOICES = [
   { id: "generated", label: "Generated and edited photos only", hint: "Cutouts, modeled photos, outfits, cheat sheets and inspirations." },
 ];
 
+export function exportChoiceLabel(id) {
+  return EXPORT_CHOICES.find((choice) => choice.id === id)?.label ?? id;
+}
+
 /** `wardrobe-backup-YYYYMMDD-HHmmss.zip` in local time (`wardrobe-originals-…` for photos), like the CLI's `backupFileName`. */
 export function backupFileName(date = new Date(), content = "all") {
   const pad = (value) => String(value).padStart(2, "0");

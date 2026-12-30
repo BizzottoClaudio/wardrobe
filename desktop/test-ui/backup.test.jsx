@@ -270,6 +270,28 @@ describe("Import backup file", () => {
     expect(container.innerHTML).not.toContain(PASSPHRASE);
   });
 
+  it("previews and imports a photo-only file without asking to replace the wardrobe", async () => {
+    const calls = backend({
+      pick_backup_file: "/u/wardrobe-originals.zip",
+      backup_inspect: { ...INSPECTED, backup: { ...INSPECTED.backup, content: "originals" }, archive: { files: 7, bytes: 2048, archiveGeneration: 7, aiMode: null }, settings: null, groups: [] },
+      data_import: {
+        status: "imported", files: 3, bytes: 2048, warnings: [], to: "/u/data", backup: null, settings: null, rejected: [],
+        photos: { added: 2, replaced: 1, same: 3, unlinked: 1, replacedCopies: "/u/data/.local-backup/replaced-photos-x" },
+      },
+    });
+    await render(<StorageSection config={CONFIG} info={{ platform: "windows" }} onConfigChanged={() => {}} />);
+    await click(button("Import backup file…"));
+    const preview = container.querySelector('[data-testid="backup-preview"]').textContent;
+    expect(preview).toContain("Original photos only: 7 files");
+    expect(preview).toContain("Items, outfits and tags do not change.");
+    expect(preview).not.toContain("replaced, not merged");
+    await click(button("Import"));
+    expect(calls).toContainEqual(["data_import", { from: "/u/wardrobe-originals.zip", replace: false, settings: null }]);
+    const result = container.querySelector('[data-testid="import-result"]').textContent;
+    expect(result).toContain("Photos imported: 2 added, 1 replaced, 3 already here, 1 left out because no item uses them.");
+    expect(result).toContain("replaced-photos-x");
+  });
+
   it("imports a folder as before and shows a backup that cannot be read", async () => {
     const calls = backend({
       pick_directory: "/u/old/data",

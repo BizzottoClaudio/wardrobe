@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   CANCEL_ROUTE, CHECK_ROUTE, CONFIRM_ROUTE, createLocalBackupController, formatArchiveSummary, formatBackupBytes, LOCAL_BACKUP_STATUS_ERROR,
-  localBackupDownloadUrl, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
+  localBackupDownloadUrl, photoImportAction, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
 } from "../src/local-backup.js";
 
 const STATUS = { managed: false, archive: { files: 3120, bytes: 2_147_483_648 }, export: { running: false }, import: null, maintenance: { active: false } };
@@ -71,6 +71,12 @@ test("a successful check starts the browser download with the chosen settings", 
   assert.equal(snapshot.exportError, null);
   assert.deepEqual(snapshot.exported, { content: "all", files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: { config: ["AI_PROVIDER"] } });
   controller.stop();
+});
+
+test("the confirmation of a photo-only import says what it does", () => {
+  assert.equal(photoImportAction({ add: 12, replace: 3 }), "Aggiungi 12 foto e sostituiscine 3");
+  assert.equal(photoImportAction({ add: 1200, replace: 0 }), "Aggiungi 1.200 foto");
+  assert.equal(photoImportAction({ add: 0, replace: 2 }), "Sostituisci 2 foto");
 });
 
 test("a photo export asks for its content only, without settings", async () => {

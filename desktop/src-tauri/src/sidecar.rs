@@ -659,6 +659,7 @@ pub fn backup_error_message(code: &str) -> Option<&'static str> {
         "export_empty" => "There are no photos of this kind to export.",
         "photos_nothing" => "The photos in this file are already here, or no item in this wardrobe uses them. If the wardrobe is empty, import a full backup first.",
         "photos_partial" => "Only part of the photos was imported. Import the file again to finish.",
+        "import_jobs_pending" => "Some garment imports are still under review. Finish or cancel them in Wardrobe, then try again.",
         "legacy_cloud_restore_pending" => "A cloud restore was interrupted. Complete it with the previous version of Wardrobe, then update.",
         "cancelled" => "The operation was cancelled.",
         "internal_error" => "Internal error during the local backup.",
@@ -732,6 +733,14 @@ fn parse_cli_error(stderr: &str, translate: &dyn Fn(&str) -> bool) -> Option<Cli
             })
         }));
     }
+    if let Some(photos) = error.get("photos") {
+        let count = |key: &str| photos.get(key).and_then(|v| v.as_u64()).unwrap_or_default();
+        errors.push(format!(
+            "{} of {} photos were imported.",
+            count("added") + count("replaced"),
+            count("total")
+        ));
+    }
     if let (Some(required), Some(available)) = (
         error.get("requiredBytes").and_then(|v| v.as_u64()),
         error.get("availableBytes").and_then(|v| v.as_u64()),
@@ -775,6 +784,20 @@ const DATA_IMPORT_CODES: [&str; 7] = [
     "target_busy",
 ];
 
+/// The counts of a photo-only import, which changes photos in place instead
+/// of replacing the wardrobe.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ImportedPhotos {
+    pub added: u64,
+    pub replaced: u64,
+    pub same: u64,
+    /// Photos no record of this wardrobe uses: not imported.
+    pub unlinked: u64,
+    /// The folder with the previous versions of the replaced photos.
+    pub replaced_copies: Option<String>,
+}
+
 /// The result of `import-data`, as the control panel shows it. Serialized as
 /// `{ "status": "imported" | "targetPopulated" | "failed", ... }`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -792,6 +815,7 @@ pub enum ImportOutcome {
         to: String,
         /// Where a previous target was moved (`<to>.before-import-<time>`).
         backup: Option<String>,
+        photos: Option<ImportedPhotos>,
     },
     /// Exit 3: the target already holds a wardrobe; the panel offers Replace.
     TargetPopulated { to: String, message: String },
@@ -846,6 +870,7 @@ struct ImportSummary {
     warnings: Vec<String>,
     to: String,
     backup: Option<String>,
+    photos: Option<ImportedPhotos>,
 }
 
 /// Turns the exit code and output of `import-data` into an outcome. Progress
@@ -876,6 +901,7 @@ pub fn parse_import_output(
                     summary.to
                 },
                 backup: summary.backup,
+                photos: summary.photos,
             };
         }
         return ImportOutcome::Failed {
@@ -1237,6 +1263,8 @@ pub fn run_export_data(
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct InspectedBackup {
+    /// The whole wardrobe, or only one kind of photo.
+    pub content: ExportContent,
     pub backup_id: String,
     pub created_at: String,
     pub app_version: String,
@@ -3122,11 +3150,35 @@ mod tests {
                 bytes: 1200,
                 warnings: vec!["w".into()],
                 to: "/u/data".into(),
-                backup: None
+                backup: None,
+                photos: None,
             }
         );
         let json = serde_json::to_value(&ok).unwrap();
         assert_eq!(json["status"], "imported");
+        // A photo-only backup changes photos in place.
+        let photos = parse_import_output(
+            Some(0),
+            r#"{"files":3,"bytes":9,"warnings":[],"to":"/u/data","backup":null,"photos":{"added":2,"replaced":1,"same":4,"unlinked":5,"replacedCopies":"/u/data/.local-backup/replaced-photos-20261230T101500Z"}}"#,
+            "",
+            to,
+        );
+        let json = serde_json::to_value(&photos).unwrap();
+        assert_eq!(json["photos"]["added"], 2);
+        assert_eq!(
+            json["photos"]["replacedCopies"],
+            "/u/data/.local-backup/replaced-photos-20261230T101500Z"
+        );
+        let partial = parse_import_output(
+            Some(1),
+            "",
+            r#"{"error":{"code":"photos_partial","message":"Non tutte","retryable":true,"photos":{"added":2,"replaced":0,"total":7}}}"#,
+            to,
+        );
+        assert!(
+            matches!(&partial, ImportOutcome::Failed { message, errors, .. } if message.starts_with("Only part") && errors == &vec!["2 of 7 photos were imported.".to_string()]),
+            "{partial:?}"
+        );
         let populated = parse_import_output(
             Some(3),
             "",

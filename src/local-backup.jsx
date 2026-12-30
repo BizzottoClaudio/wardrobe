@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
 import {
-  createLocalBackupController, EXPORT_CHOICES, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, presentLocalBackupError,
+  createLocalBackupController, EXPORT_CHOICES, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, photoImportAction, presentLocalBackupError,
 } from "./local-backup.js";
 import { TransferBar } from "./transfer-progress.jsx";
 import "./local-backup.css";
@@ -134,7 +134,7 @@ const STAGE_LABELS = {
   uploading: "Il server riceve il file…",
   extracting: "Estraggo e verifico i file del backup…",
   verifying: "Verifico l’archivio del backup…",
-  swapping: "Sostituisco l’archivio…",
+  swapping: "Importo nell’archivio…",
   applying_settings: "Applico le impostazioni…",
 };
 
@@ -144,6 +144,61 @@ const DECISION_COPY = {
   different: "Il backup e questo computer contengono archivi diversi.",
   local_invalid: "L’archivio su questo computer è danneggiato o incompleto: il backup lo sostituirà.",
 };
+
+/** What a photo-only file would do here, when it is not the plain "add and replace". */
+function photoDecisionCopy(preview) {
+  if (preview.decision === "local_invalid") return "L’archivio su questo computer non si può leggere: importa prima un export completo.";
+  if (preview.decision !== "photos_nothing") return "I capi, gli outfit e i tag di questo computer non cambiano.";
+  return preview.local.populated
+    ? "Niente da importare: le foto di questo file sono già qui, oppure nessun capo le usa."
+    : "Questo file contiene solo foto: importa prima un export completo.";
+}
+
+/** The preview of a photo-only file: counts instead of a whole archive to replace. */
+function PhotoPreview({ controller, snapshot, current }) {
+  const id = useId();
+  const preview = current.preview;
+  const busy = snapshot.importBusy;
+  const photos = preview.photos;
+  return (
+    <div className="local-backup-preview" role="group" aria-labelledby={`${id}-title`}>
+      <strong id={`${id}-title`}>{preview.backup.content === "originals" ? "Anteprima: solo foto originali" : "Anteprima: solo foto generate e modificate"}</strong>
+      <dl className="local-backup-facts">
+        <div><dt>Creato</dt><dd>{formatImportDate(preview.backup.createdAt) || "—"} · Wardrobe {preview.backup.appVersion} ({preview.backup.source})</dd></div>
+        <div><dt>Nel file</dt><dd>{formatArchiveSummary(preview.backup)}</dd></div>
+        {photos && preview.local.populated && (
+          <>
+            <div><dt>Da aggiungere</dt><dd>{photos.add}</dd></div>
+            <div><dt>Da sostituire</dt><dd>{photos.replace}{photos.replace > 0 ? " (le versioni attuali vengono conservate)" : ""}</dd></div>
+            <div><dt>Già presenti</dt><dd>{photos.same}</dd></div>
+            {photos.unlinked > 0 && <div><dt>Non usate da nessun capo</dt><dd>{photos.unlinked} (non si importano)</dd></div>}
+          </>
+        )}
+      </dl>
+      <p>{photoDecisionCopy(preview)}</p>
+      {preview.blockers.map((code) => <p key={code} className="local-backup-alert" role="status">{BLOCKER_COPY[code] || code}</p>)}
+      <div className="local-backup-actions">
+        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => void controller.cancelImport()}>Annulla</button>
+        <button type="button" className="primary-button" disabled={Boolean(busy) || preview.decision !== "photos" || preview.blockers.length > 0} aria-busy={busy === "confirm"} onClick={() => void controller.confirmImport({ replaceConfirmed: false, groups: [], passphrase: null })}>
+          {busy === "confirm" ? "Avvio l’import…" : photoImportAction(photos ?? {})}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The outcome of a photo-only import. */
+function PhotoOutcome({ photos }) {
+  return (
+    <>
+      <p>
+        Foto importate: {photos.added} aggiunte, {photos.replaced} sostituite, {photos.same} già presenti
+        {photos.unlinked > 0 ? `, ${photos.unlinked} non usate da nessun capo e quindi lasciate fuori` : ""}.
+      </p>
+      {photos.replacedCopies && <p>Le versioni di prima sono nella cartella dei dati, in <code>.local-backup/{photos.replacedCopies}</code>: elimina la cartella quando non ti serve più.</p>}
+    </>
+  );
+}
 
 const BLOCKER_COPY = {
   import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare il backup.",
@@ -302,6 +357,7 @@ function ImportOutcome({ controller, snapshot, current }) {
     return (
       <div className="local-backup-alert" role="status">
         <p>{current.error?.code === "recovery_required" ? COORDINATION_FAILED : current.error?.message || "L’import non è riuscito. L’archivio su questo computer non è cambiato."}</p>
+        {current.error?.photos && <p>Entrate {current.error.photos.added + current.error.photos.replaced} foto su {current.error.photos.total}.</p>}
         {Array.isArray(current.error?.errors) && current.error.errors.length > 0 && (
           <ul className="local-backup-problems">{current.error.errors.slice(0, 20).map((line) => <li key={line}>{line}</li>)}</ul>
         )}
@@ -312,7 +368,7 @@ function ImportOutcome({ controller, snapshot, current }) {
   const committed = result?.outcome === "committed";
   return (
     <div className={committed ? "local-backup-success" : "local-backup-alert"} role="status">
-      {committed
+      {committed && result.photos ? <PhotoOutcome photos={result.photos} /> : committed
         ? <p>Backup importato{result.backup ? `: ${formatArchiveSummary(result.backup)}` : ""}{result.completedAt ? ` · ${formatImportDate(result.completedAt)}` : ""}.</p>
         : <p>L’import si è interrotto ed è stato annullato: l’archivio su questo computer è quello di prima.</p>}
       {result?.recoveredAfterCrash && <p>L’import non si era chiuso correttamente: Wardrobe l’ha concluso con il ripristino automatico.</p>}
@@ -361,8 +417,8 @@ export function LocalBackupRestoreCard({ controller, snapshot }) {
     <section className="local-backup-card" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>Importa</h3>
       <p>
-        Il ripristino <strong>sostituisce tutto l’archivio</strong> di questa installazione con il contenuto del backup:
-        non unisce i due archivi. Prima vedi un’anteprima e confermi.
+        Un export completo <strong>sostituisce tutto l’archivio</strong> di questa installazione. Un file di sole foto
+        aggiunge quelle mancanti e sostituisce quelle diverse, senza toccare capi, outfit e tag. Prima vedi un’anteprima e confermi.
       </p>
 
       {canUpload && !uploading && (
@@ -402,7 +458,7 @@ export function LocalBackupRestoreCard({ controller, snapshot }) {
           {["swapping", "applying_settings"].includes(current.stage) && <p className="local-backup-hint">Non chiudere Wardrobe: l’operazione dura pochi istanti.</p>}
         </>
       )}
-      {current?.stage === "ready" && current.preview && <ImportPreview key={current.preview.actionToken} controller={controller} snapshot={snapshot} current={current} />}
+      {current?.stage === "ready" && current.preview && ((current.preview.backup.content ?? "all") === "all" ? <ImportPreview key={current.preview.actionToken} controller={controller} snapshot={snapshot} current={current} /> : <PhotoPreview controller={controller} snapshot={snapshot} current={current} />)}
       {current?.stage === "ready" && current.error && <ImportError error={current.error} />}
       {current && ["complete", "failed", "recovery_required"].includes(current.stage) && <ImportOutcome controller={controller} snapshot={snapshot} current={current} />}
       <div className="local-backup-outcome" aria-live="polite" role="status">
@@ -431,7 +487,7 @@ export function LocalBackupSettings({ controller, snapshot }) {
       {status?.managed ? (
         <p className="local-backup-success">
           Nell’app desktop si esporta e si importa dal pannello di controllo: icona di Wardrobe nella barra dei menu o
-          nell’area di notifica › Settings… › Storage, con «Export backup…» e «Import backup file…». Da lì puoi includere
+          nell’area di notifica › Settings… › Storage, con «Export…» e «Import backup file…». Da lì puoi includere
           anche le chiavi API, protette da una passphrase.
         </p>
       ) : (

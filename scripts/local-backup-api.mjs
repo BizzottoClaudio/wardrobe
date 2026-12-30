@@ -62,7 +62,7 @@ const MAX_CONFIRM_BYTES = 16 * 1024;
 /** Upload bodies the import accepts. */
 const UPLOAD_TYPES = new Set(["application/zip", "application/octet-stream", "application/x-zip-compressed"]);
 /** Error details that may reach the browser: paths, key names, reason codes, numbers. Never `reason` (internal codes). */
-const SAFE_DETAILS = Object.freeze(["errors", "paths", "invalid", "requiredBytes", "availableBytes"]);
+const SAFE_DETAILS = Object.freeze(["errors", "paths", "invalid", "requiredBytes", "availableBytes", "photos"]);
 /** `Sec-Fetch-Site` values a download is accepted with (absent is accepted too: old browsers, curl). */
 const DOWNLOAD_FETCH_SITES = new Set(["same-origin", "none"]);
 

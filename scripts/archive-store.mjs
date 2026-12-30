@@ -693,13 +693,29 @@ async function originalsStillReferenced(dataDir) {
   const found = new Set();
   const read = async (file) => {
     try { originalsMentionedBy(JSON.parse(await readFile(file, "utf8")), found); }
-    catch (error) { if (error.code !== "ENOENT") throw error; }
+    catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
   };
   // archive-metadata.json carries the model-reference sources; jobs/ holds
   // imports still under review that will cite their original once accepted.
   for (const name of ARCHIVE_CATALOGS) await read(path.join(dataDir, name));
   const jobs = await readdir(path.join(dataDir, "jobs")).catch((error) => error.code === "ENOENT" ? [] : Promise.reject(error));
   for (const id of jobs) await read(path.join(dataDir, "jobs", id, "job.json"));
+  return found;
+}
+
+/**
+ * Every media path something in the archive cites: the catalogs' asset fields,
+ * plus the originals (which imports still under review cite too). Throws when
+ * a catalog cannot be read, so an unreadable one never passes for "not cited".
+ */
+export async function citedMedia(dataDir) {
+  const found = await originalsStillReferenced(dataDir);
+  for (const name of ARCHIVE_CATALOGS) {
+    let content;
+    try { content = JSON.parse(await readFile(path.join(dataDir, name), "utf8")); }
+    catch (error) { if (error.code === "ENOENT") continue; throw error; }
+    visitMediaReferences(content, "", "", found, new Set());
+  }
   return found;
 }
 

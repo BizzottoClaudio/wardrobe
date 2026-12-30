@@ -133,6 +133,13 @@ export const EXPORT_CHOICES = Object.freeze([
   { id: "generated", label: "Solo foto generate e modificate", hint: "Scontorni, foto indossate, outfit, cheat sheet e ispirazioni." },
 ]);
 
+/** The confirmation of a photo-only import, from the preview's counts: "Aggiungi 12 foto e sostituiscine 3". */
+export function photoImportAction({ add = 0, replace = 0 } = {}) {
+  if (add && replace) return `Aggiungi ${NUMBER.format(add)} foto e sostituiscine ${NUMBER.format(replace)}`;
+  if (replace) return `Sostituisci ${NUMBER.format(replace)} foto`;
+  return add ? `Aggiungi ${NUMBER.format(add)} foto` : "Importa le foto";
+}
+
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
   ai: "Impostazioni AI (provider, modelli e chiavi)",

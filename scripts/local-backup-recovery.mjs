@@ -200,6 +200,17 @@ function cleanPreviousArchive(value) {
   };
 }
 
+const REPLACED_COPIES = /^replaced-photos-\d{8}T\d{6}Z(-\d{1,2})?$/;
+
+/** The counts of a photo-only import; `replacedCopies`: the folder in `.local-backup/` with the photos replaced. */
+function cleanPhotos(value) {
+  if (!isRecord(value)) return null;
+  return {
+    added: count(value.added), replaced: count(value.replaced), same: count(value.same), unlinked: count(value.unlinked),
+    replacedCopies: typeof value.replacedCopies === "string" && REPLACED_COPIES.test(value.replacedCopies) ? value.replacedCopies : null,
+  };
+}
+
 /**
  * The shape kept on disk and returned by the status, rebuilt field by field
  * so nothing else (and never a value) can pass through.
@@ -219,6 +230,7 @@ export function normalizeImportResult(value) {
       : null,
     settings: cleanSettings(value.settings),
     previousArchive: cleanPreviousArchive(value.previousArchive),
+    photos: cleanPhotos(value.photos),
   };
 }
 

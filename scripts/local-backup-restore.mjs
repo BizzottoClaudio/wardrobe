@@ -14,13 +14,14 @@ import { renameRetryingRaw, renameWithRetry } from "./fs-durability.mjs";
 import { toLocalBackupError } from "./local-backup-export.mjs";
 import { LocalBackupError, MANIFEST_ENTRY, MAX_BACKUP_BYTES, PLACEHOLDER_SHA256 } from "./local-backup-format.mjs";
 import {
-  applySettingsToEnvFile, assertImportSpace, backupSettingsGroups, extractBackup, inspectBackup, inspectStagedBackup, parseSettingsGroups, readBackupSettings,
+  applySettingsToEnvFile, assertImportSpace, backupContent, backupSettingsGroups, extractBackup, inspectBackup, inspectStagedBackup, parseSettingsGroups, readBackupSettings,
 } from "./local-backup-import.mjs";
 import {
   LAST_RESULT_FILE, LOCAL_BACKUP_CONTROL_DIR, LOCAL_BACKUP_KIND, freePreviousArchiveName, keepPreviousArchive, localBackupImportPaths, readLastImportResult,
   removeLastImportResult, writeLastImportResult,
 } from "./local-backup-recovery.mjs";
 import { openBackupZip } from "./local-backup-zip.mjs";
+import { applyPhotoMerge, pendingImportJobs, readPhotoMerge } from "./photo-merge.mjs";
 
 export { LOCAL_BACKUP_CONTROL_DIR, LOCAL_BACKUP_KIND };
 
@@ -70,6 +71,12 @@ export { LOCAL_BACKUP_CONTROL_DIR, LOCAL_BACKUP_KIND };
  *    next request and the status shows the outcome the recovery recorded.
  *    `recover()` runs the recovery a restart runs (`ensureArchiveRecovered`).
  *    A coordination error before the journal moved nothing: a plain failure.
+ *
+ * 6. A photo-only backup takes the same steps up to the confirmation, but its
+ *    preview counts photos (`preview.photos`) and the confirmation runs
+ *    `applyPhotoMerge` instead of the swap: no journal, no previous archive,
+ *    no recovery. Right before the first photo moves, the staging record goes
+ *    back to `ready: null`: after a crash the next start drops it.
  *
  * Every error is a `LocalBackupError`: messages come from the code table,
  * details carry only paths, key names, reason codes and numbers. Passphrases
@@ -145,7 +152,7 @@ function validStagingRecord(value, importId) {
 function previewFields(summary) {
   return {
     backup: {
-      backupId: summary.backup.backupId, createdAt: summary.backup.createdAt, appVersion: summary.backup.appVersion, source: summary.backup.source,
+      content: summary.backup.content, backupId: summary.backup.backupId, createdAt: summary.backup.createdAt, appVersion: summary.backup.appVersion, source: summary.backup.source,
       files: summary.archive.files, bytes: summary.archive.bytes, archiveGeneration: summary.archive.archiveGeneration, aiMode: summary.archive.aiMode,
     },
     settingsSummary: summary.settings
@@ -175,7 +182,7 @@ export function toImportError(error) {
 function presentError(error) {
   const safe = toImportError(error);
   const body = { code: safe.code, message: safe.message, retryable: safe.retryable };
-  for (const key of ["errors", "paths", "invalid", "requiredBytes", "availableBytes"]) {
+  for (const key of ["errors", "paths", "invalid", "requiredBytes", "availableBytes", "photos"]) {
     if (safe.details?.[key] !== undefined) body[key] = safe.details[key];
   }
   return body;
@@ -214,14 +221,6 @@ export function createLocalBackupImportManager({
 
   // ------------------------------------------------------------ environment
 
-  /** Review jobs of the garment import (`<dataDir>/jobs/<id>/`). */
-  async function pendingJobs() {
-    let entries;
-    try { entries = await readdir(path.join(archiveRoot, "jobs"), { withFileTypes: true }); }
-    catch (error) { if (error.code === "ENOENT" || error.code === "ENOTDIR") return 0; throw error; }
-    return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).length;
-  }
-
   async function journalExists() {
     return Boolean(await lstatOrNull(paths.journal));
   }
@@ -230,14 +229,15 @@ export function createLocalBackupImportManager({
    * The preconditions of rule 3, checked at the confirmation and again inside
    * the maintenance (where the maintenance check is ours and is skipped).
    */
-  async function assertPreconditions({ inMaintenance = false } = {}) {
+  async function assertPreconditions({ inMaintenance = false, photosOnly = false } = {}) {
     if (managed()) throw new LocalBackupError("managed_by_desktop");
     if (!inMaintenance) {
       const maintenance = await archiveMaintenanceStatus(archiveRoot);
       if (maintenance.error) throw new LocalBackupError("recovery_required");
       if (maintenance.active) throw new LocalBackupError("archive_maintenance");
     }
-    if (await pendingJobs()) throw new LocalBackupError("import_jobs_pending");
+    if (await pendingImportJobs(archiveRoot)) throw new LocalBackupError("import_jobs_pending");
+    if (photosOnly) return; // `applyPhotoMerge` checks the space of the copies it makes
     // The rollback copy of the local archive is the swap's first step.
     const local = await archiveSize(archiveRoot).catch(() => ({ bytes: 0 }));
     await assertImportSpace({ directory: paths.dir, bytes: local.bytes, statfs });
@@ -419,6 +419,28 @@ export function createLocalBackupImportManager({
     return "different";
   }
 
+  /** The local side of a photo-only preview: `photos` counts what an import would do, null when the archive cannot be read. */
+  async function readLocalPhotos(entry) {
+    try {
+      const { plan, inventory, fingerprint, empty } = await readPhotoMerge({ dataDir: archiveRoot, photos: entry.manifest.archive.inventory.files });
+      return {
+        valid: true, populated: !empty, files: inventory.files.length, bytes: inventory.files.reduce((total, file) => total + file.size, 0),
+        fingerprint, content: null,
+        photos: { add: plan.add.length, replace: plan.replace.length, same: plan.same.length, unlinked: plan.unlinked.length },
+      };
+    } catch {
+      return { valid: false, populated: true, files: 0, bytes: 0, fingerprint: null, content: null, photos: null };
+    }
+  }
+
+  const photosOnly = (entry) => entry.backup.content !== "all";
+  const readLocalFor = (entry) => (photosOnly(entry) ? readLocalPhotos(entry) : readLocal());
+
+  function decidePhotos(local) {
+    if (!local.valid) return "local_invalid";
+    return local.photos.add + local.photos.replace ? "photos" : "photos_nothing";
+  }
+
   /** The settings groups of the backup with what blocks each one now. */
   function settingsGroups(entry) {
     const summary = entry.settingsSummary;
@@ -440,7 +462,7 @@ export function createLocalBackupImportManager({
 
   /** What may change while the preview is open: jobs, blockers. */
   async function liveParts(entry) {
-    const [jobsPending, maintenance] = await Promise.all([pendingJobs().catch(() => 0), archiveMaintenanceStatus(archiveRoot)]);
+    const [jobsPending, maintenance] = await Promise.all([pendingImportJobs(archiveRoot).catch(() => 0), archiveMaintenanceStatus(archiveRoot)]);
     const blockers = [];
     if (maintenance.active) blockers.push(maintenance.error ? "recovery_required" : "archive_maintenance");
     if (jobsPending) blockers.push("import_jobs_pending");
@@ -449,7 +471,7 @@ export function createLocalBackupImportManager({
 
   /** A new preview and token for a verified staging (stage `ready`). */
   async function refreshPreview(entry) {
-    applyPreview(entry, await readLocal());
+    applyPreview(entry, await readLocalFor(entry));
   }
 
   function applyPreview(entry, local) {
@@ -459,7 +481,8 @@ export function createLocalBackupImportManager({
       localFingerprint: local.fingerprint, stagedFingerprint: entry.stagedFingerprint,
     };
     entry.preview = {
-      decision: decide(local, entry.incomingContent),
+      decision: photosOnly(entry) ? decidePhotos(local) : decide(local, entry.incomingContent),
+      photos: local.photos ?? null,
       local: { valid: local.valid, populated: local.populated, files: local.files, bytes: local.bytes },
     };
     entry.stage = "ready";
@@ -606,8 +629,10 @@ export function createLocalBackupImportManager({
         throw new LocalBackupError("sync_conflict");
       }
       entry.error = null;
-      if (entry.preview.local.populated && replaceConfirmed !== true) throw new LocalBackupError("invalid_request", { reason: "replace_not_confirmed" });
-      await assertPreconditions();
+      const photos = photosOnly(entry);
+      if (photos && entry.preview.decision === "photos_nothing") throw new LocalBackupError("photos_nothing");
+      if (!photos && entry.preview.local.populated && replaceConfirmed !== true) throw new LocalBackupError("invalid_request", { reason: "replace_not_confirmed" });
+      await assertPreconditions({ photosOnly: photos });
       // Groups the backup carries. One with an invalid value is reported as skipped after the import, with its reason.
       const groups = parseSettingsGroups(settings?.groups ?? []) ?? [];
       const present = backupSettingsGroups(entry.manifest);
@@ -629,7 +654,7 @@ export function createLocalBackupImportManager({
       entry.token = null; // single use
       entry.stage = "swapping";
       entry.transfer = null;
-      entry.promise = runImport(entry, { token, groups, values });
+      entry.promise = photos ? runPhotoImport(entry, token) : runImport(entry, { token, groups, values });
       return { status: "running", importId: entry.importId };
     } catch (error) {
       // The staging went away under the checks (cancel, shutdown): not an internal error.
@@ -737,28 +762,63 @@ export function createLocalBackupImportManager({
       // Nothing moved, or the rollback was proven. That includes a coordination
       // error before the journal (an unreadable maintenance record), which
       // fails with `recovery_required`.
-      if (RETRY_IN_PLACE.includes(safe.code) && await lstatOrNull(incomingDir(entry.importId))) {
-        // Nothing moved and `incoming/` was not transformed: during a shutdown
-        // the recorded staging is left to the next manager.
-        if (stopping && entry.persisted) {
-          release(entry);
-          return null;
-        }
-        // Otherwise the verified staging stays, with a new preview.
-        if (!stopping) {
-          try {
-            await refreshPreview(entry);
-            entry.error = presentError(safe);
-            return null;
-          } catch { /* fall through to failed */ }
-        }
-      }
-      await discard(entry);
-      entry.stage = "failed";
-      entry.transfer = null;
-      entry.error = presentError(safe);
-      logFailure("swap", error);
+      await failImport(entry, error);
       return null;
+    }
+  }
+
+  /** An import that failed with nothing left half done: back to a new preview when a retry makes sense, otherwise `failed`. */
+  async function failImport(entry, error) {
+    const safe = toImportError(error);
+    if (RETRY_IN_PLACE.includes(safe.code) && await lstatOrNull(incomingDir(entry.importId))) {
+      // Nothing moved and `incoming/` was not transformed: during a shutdown
+      // the recorded staging is left to the next manager.
+      if (stopping && entry.persisted) {
+        release(entry);
+        return;
+      }
+      // Otherwise the verified staging stays, with a new preview.
+      if (!stopping) {
+        try {
+          await refreshPreview(entry);
+          entry.error = presentError(safe);
+          return;
+        } catch { /* fall through to failed */ }
+      }
+    }
+    await discard(entry);
+    entry.stage = "failed";
+    entry.transfer = null;
+    entry.error = presentError(safe);
+    logFailure("swap", error);
+  }
+
+  async function runPhotoImport(entry, token) {
+    try {
+      const staged = await buildArchiveInventory(incomingDir(entry.importId));
+      if (inventoryFingerprint(staged) !== token.stagedFingerprint) throw new LocalBackupError("backup_invalid", { errors: ["The extracted backup changed after the preview"] });
+      await testHooks.beforeMaintenance?.();
+      const merged = await applyPhotoMerge({
+        dataDir: archiveRoot, incomingDir: incomingDir(entry.importId), expectedLocalFingerprint: token.localFingerprint,
+        waitMs: MAINTENANCE_DRAIN_MS, now: () => new Date(now()), statfs, onRename: swapHooks.onRename,
+        beforeFirstPhoto: async () => {
+          if (!await writeStagingRecord(entry.importId, { createdAt: entry.createdAt, ready: null })) throw new Error("staging record not written");
+        },
+      });
+      const { createdAt, appVersion, source, files, bytes } = entry.backup;
+      const result = {
+        version: 1, importId: entry.importId, backupId: entry.backup.backupId, outcome: "committed", recoveredAfterCrash: false,
+        completedAt: new Date(now()).toISOString(), archiveGeneration: merged.archiveGeneration, backup: { createdAt, appVersion, source, files, bytes },
+        settings: null, previousArchive: null,
+        photos: { ...merged.photos, replacedCopies: merged.replacedDir && path.basename(merged.replacedDir) },
+      };
+      try { await writeLastImportResult(archiveRoot, result); }
+      catch (error) { logFailure("result", error); }
+      await discard(entry);
+      entry.result = result;
+      entry.stage = "complete";
+    } catch (error) {
+      await failImport(entry, error);
     }
   }
 
@@ -900,7 +960,7 @@ export function createLocalBackupImportManager({
   async function finishAdoption(entry) {
     try {
       await testHooks.beforeAdoptionPreview?.();
-      const local = await readLocal();
+      const local = await readLocalFor(entry);
       if (current !== entry || stopping || entry.cancelled) return;
       applyPreview(entry, local);
     } catch {
@@ -961,6 +1021,7 @@ export function createLocalBackupImportManager({
         backup: { ...entry.backup },
         local: { ...entry.preview.local },
         decision: entry.preview.decision,
+        photos: entry.preview.photos && { ...entry.preview.photos },
         settings: entry.settingsSummary
           ? {
             config: { ...entry.settingsSummary.config },

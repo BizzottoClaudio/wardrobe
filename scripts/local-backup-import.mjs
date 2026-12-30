@@ -204,8 +204,12 @@ async function readAiMode(source, manifest) {
   return value?.mode === "test" || value?.mode === "prod" ? value.mode : null;
 }
 
+/** What a backup holds: `all` or one kind of photo (`EXPORT_CONTENTS`). */
+export const backupContent = (manifest) => manifest.content ?? "all";
+
 function backupSummary(manifest) {
   return {
+    content: backupContent(manifest),
     backupId: manifest.backupId,
     createdAt: manifest.createdAt,
     appVersion: manifest.app.version,
@@ -265,7 +269,7 @@ async function inspectSource({ from, passphrase, wantValues }) {
 
 /**
  * Reads what a backup zip holds without reading its media:
- * `{ backup: { backupId, createdAt, appVersion, source },
+ * `{ backup: { content, backupId, createdAt, appVersion, source },
  *    archive: { files, bytes, archiveGeneration, aiMode },
  *    settings: { config: { KEY: value }, secretNames, passphrase: "not_needed" | "required" | "valid", invalid: [{ key, reason }] } | null }`.
  * The manifest is validated and every entry it lists must be in the zip with
@@ -406,7 +410,9 @@ export async function extractBackup({ from, targetDir, signal, onProgress } = {}
     const manifest = await loadManifest(source);
     verifyZipEntries(source.zip, manifest);
     const files = manifest.archive.inventory.files;
-    if (!files.some((file) => file.path === "library.json")) throw invalid(["No library.json: this is not a Wardrobe archive"]);
+    // A photo-only backup has no catalogs: only its files are checked.
+    const photosOnly = backupContent(manifest) !== "all";
+    if (!photosOnly && !files.some((file) => file.path === "library.json")) throw invalid(["No library.json: this is not a Wardrobe archive"]);
     const total = { files: files.length, bytes: manifest.archive.bytes };
     const report = (phase, doneFiles, doneBytes) => onProgress?.({ phase, files: total.files, doneFiles, bytes: total.bytes, doneBytes });
 
@@ -479,7 +485,7 @@ export async function extractBackup({ from, targetDir, signal, onProgress } = {}
     if (errors.length) throw invalid(errors);
     if (signal?.aborted) throw new LocalBackupError("cancelled");
 
-    const validation = await validateArchiveSnapshot({ catalogDir: target, inventory: { version: ARCHIVE_SCHEMA_VERSION, files: inventory.files } });
+    const validation = photosOnly ? { valid: true } : await validateArchiveSnapshot({ catalogDir: target, inventory: { version: ARCHIVE_SCHEMA_VERSION, files: inventory.files } });
     if (!validation.valid) throw invalid(validation.errors);
     report("verifying", files.length, manifest.archive.bytes);
     return { manifest, inventory, files: inventory.files.length, bytes: manifest.archive.bytes, historicalMissing: validation.historicalMissing || [] };

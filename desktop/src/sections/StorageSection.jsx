@@ -10,6 +10,7 @@ import {
   aiModeLabel,
   backupFileName,
   backupGroupLabel,
+  exportChoiceLabel,
   formatBackupProgress,
   formatBytes,
   validateBackupPassphrase,
@@ -228,14 +229,15 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
   const { backup, archive, settings, groups = [] } = preview;
   const needsPassphrase = selected.length > 0 && (settings?.secretNames?.length ?? 0) > 0;
   const created = backup?.createdAt ? new Date(backup.createdAt) : null;
+  const photos = Boolean(backup?.content) && backup.content !== "all";
   return (
     <div className="confirm backup-preview" data-testid="backup-preview">
       <span>Import <code>{from}</code>?</span>
       <dl className="facts">
         <dt>Created</dt><dd>{created && !Number.isNaN(created.getTime()) ? created.toLocaleString() : backup?.createdAt}</dd>
         <dt>Wardrobe version</dt><dd>{backup?.appVersion} ({backup?.source === "desktop" ? "desktop app" : backup?.source === "web" ? "web app" : "command line"})</dd>
-        <dt>Contents</dt><dd>{archive?.files} files, {formatBytes(archive?.bytes)}</dd>
-        <dt>AI mode</dt><dd>{aiModeLabel(archive?.aiMode)}</dd>
+        <dt>Contents</dt><dd>{photos ? `${exportChoiceLabel(backup.content)}: ` : ""}{archive?.files} files, {formatBytes(archive?.bytes)}</dd>
+        {!photos && <><dt>AI mode</dt><dd>{aiModeLabel(archive?.aiMode)}</dd></>}
       </dl>
       {groups.length > 0 ? (
         <fieldset className="choice">
@@ -256,12 +258,16 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
             </div>
           ))}
         </fieldset>
-      ) : <p className="muted">This backup holds no settings.</p>}
+      ) : !photos && <p className="muted">This backup holds no settings.</p>}
       {needsPassphrase && (
         <PassphraseFields id="import" label="Passphrase of the keys" passphrase={passphrase} onPassphrase={onPassphrase}
           error={passphraseError} disabled={busy} />
       )}
-      <p className="muted">The wardrobe in the data directory is replaced, not merged. The server stops during the import.</p>
+      <p className="muted">
+        {photos
+          ? "Missing photos are added and different ones replaced, keeping their previous versions. Items, outfits and tags do not change. The server stops during the import."
+          : "The wardrobe in the data directory is replaced, not merged. The server stops during the import."}
+      </p>
       <div className="actions">
         <button type="button" disabled={busy || (needsPassphrase && !passphrase)} onClick={onImport}>Import</button>
         <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
@@ -274,10 +280,13 @@ export function BackupPreview({ preview, from, selected, onToggle, passphrase, o
 export function ImportResult({ outcome, onReplace, busy }) {
   if (!outcome) return null;
   if (outcome.status === "imported") {
-    const report = outcome.settings;
+    const { settings: report, photos } = outcome;
     return (
       <div className="result ok" data-testid="import-result">
-        <p>Imported {outcome.files} files ({formatBytes(outcome.bytes)}) into <code>{outcome.to}</code>.</p>
+        {photos
+          ? <p>Photos imported: {photos.added} added, {photos.replaced} replaced, {photos.same} already here{photos.unlinked > 0 ? `, ${photos.unlinked} left out because no item uses them` : ""}.</p>
+          : <p>Imported {outcome.files} files ({formatBytes(outcome.bytes)}) into <code>{outcome.to}</code>.</p>}
+        {photos?.replacedCopies && <p>The previous versions are in <code>{photos.replacedCopies}</code>.</p>}
         {outcome.backup && <p>The previous data was moved to <code>{outcome.backup}</code>.</p>}
         {outcome.warnings?.length > 0 && (
           <ul className="plain">{outcome.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
@@ -395,10 +404,10 @@ function ImportData({ config }) {
         </div>
       </div>
       <p className="muted">
-        Replaces the wardrobe in the data directory
-        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null} with a backup file made by Export (here or in the web app),
-        or with a Wardrobe <code>data/</code> folder (for example from a clone of the repository). A folder never brings keys
-        or jobs. The server stops during the import.
+        A backup file made by Export (here or in the web app) with everything in it, or a Wardrobe <code>data/</code> folder
+        (for example from a clone of the repository), replaces the wardrobe in the data directory
+        {config?.data_dir ? <> <code>{config.data_dir}</code></> : null}. A file with only photos adds the missing ones and replaces
+        the different ones. A folder never brings keys or jobs. The server stops during the import.
       </p>
       {pending === "inspect" && <p className="muted" aria-live="polite">Reading the backup file…</p>}
       {preview && source?.kind === "backup" && !outcome?.status?.startsWith("target") && (

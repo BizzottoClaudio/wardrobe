@@ -1235,6 +1235,7 @@ mod tests {
                 warnings: vec![],
                 to: "/u/data".into(),
                 backup: None,
+                photos: None,
             },
             settings: Some(SettingsReport {
                 applied: vec!["ai".into()],
