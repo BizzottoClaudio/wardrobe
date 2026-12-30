@@ -300,8 +300,9 @@ export async function startServer(options = {}) {
     setHeaders(res, pathname) {
       res.setHeader("Cache-Control", pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
     },
-    // API and image routes never fall back to index.html, nor does a missing
-    // asset: the page of an older build must see a 404, not HTML.
+    // API routes never fall back to index.html, nor do a missing asset and the
+    // image route of older versions (/_ipx): a page of an older build must see
+    // a 404, not HTML.
     ignores: ["^/api(/|$)", "^/_ipx(/|$)", "^/assets/"],
   });
   app.use((req, res, next) => {

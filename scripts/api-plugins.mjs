@@ -4,7 +4,6 @@ import { inspoApi } from "./inspo-api.mjs";
 import { wishlistApi } from "./wishlist-api.mjs";
 import { suggestionsApi } from "./suggestions-api.mjs";
 import { mirrorApi } from "./mirror-api.mjs";
-import { responsiveImageApi } from "./responsive-image-api.mjs";
 import { wardrobeSetupApi } from "./setup-api.mjs";
 import { preferencesApi } from "./preferences-api.mjs";
 import { colorProfileApi } from "./color-profile-api.mjs";
@@ -32,7 +31,6 @@ export function apiPlugins({ env, react, onEnvSaved } = {}) {
   return [
     archiveGuardApi({ env }),
     ...(react ? [react] : []),
-    responsiveImageApi(),
     wardrobeImportApi({ env }),
     outfitsApi({ env }),
     inspoApi({ env }),
