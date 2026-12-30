@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, Check, Plus, SpinnerGap, Trash, UploadSimple, WarningCircle, X } from "@phosphor-icons/react";
 import { api } from "./api.js";
+import { loadImportConfig } from "./import-config.js";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { usePopoverOrigin } from "./hooks/usePopoverOrigin.js";
 import { BASE_GARMENT_CATEGORIES } from "./categories.js";
@@ -9,7 +10,6 @@ import { whiteBalanceNote } from "./white-balance.js";
 import "./import-flow.css";
 
 const API = "/api/import/jobs";
-const CONFIG_API = "/api/import/config";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 const fileToDataUrl = (file) => new Promise((resolve, reject) => {
@@ -179,7 +179,7 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
   }, [externalSetup]);
 
   useEffect(() => {
-    api(CONFIG_API).then(setSetup).catch((requestError) => setSetup({ ready: false, error: requestError.message }));
+    loadImportConfig().then(setSetup).catch((requestError) => setSetup({ ready: false, error: requestError.message }));
     api(API)
       .then((storedJobs) => {
         const visibleJobs = storedJobs.filter((job) => job.status !== "complete" && job.stages?.crop?.status !== "rejected" && job.stages?.garment?.status !== "rejected");
