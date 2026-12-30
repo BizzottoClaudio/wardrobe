@@ -3,7 +3,8 @@ import { ArrowCounterClockwise, Check, MagicWand, SpinnerGap, UploadSimple, X } 
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { api } from "./api.js";
 import { BASE_GARMENT_CATEGORIES, INSPO_CATEGORIES as CATEGORIES, CATEGORY_LABEL } from "./categories.js";
-import { GalleryItem, ItemViewer } from "./item-editor.jsx";
+import { GalleryItem } from "./gallery-item.jsx";
+import { ItemViewer } from "./item-editor.jsx";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { PanelActions } from "./components/PanelActions.jsx";
 import { PageShell } from "./components/PageShell.jsx";

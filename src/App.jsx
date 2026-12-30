@@ -4,29 +4,37 @@ import { WardrobeImportFlow } from "./import-flow.jsx";
 import { api } from "./api.js";
 import { loadImportConfig } from "./import-config.js";
 import { buildOutfitIndex } from "../shared/outfit-index.mjs";
-import { ColorProfileModal, SEASONS, itemMatchesPalette } from "./color-profile.jsx";
 import { Mirror } from "./mirror.jsx";
-import { Inspo } from "./inspo.jsx";
-import { Overview } from "./overview.jsx";
-import { Travel } from "./travel.jsx";
-import { GalleryItem, ItemViewer } from "./item-editor.jsx";
+import { GalleryItem } from "./gallery-item.jsx";
+import { deferred, preloadWhenIdle, whenLoaded } from "./deferred.js";
+import { SEASONS, itemMatchesPalette } from "../shared/color-seasons.mjs";
 import { WARDROBE_TYPES as TYPES, TYPE_MAP } from "./categories.js";
 import { PageShell } from "./components/PageShell.jsx";
-import { DeclutterPanel } from "./declutter.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { useTypeFilteredItems } from "./hooks/useTypeFilteredItems.js";
 import { BottomNav } from "./components/BottomNav.jsx";
 import { MobileCompactBar, MobileHeadRow, useMobileHeaderScroll } from "./components/MobileHeader.jsx";
 import { useChromeScroll } from "./hooks/useChromeScroll.js";
 import "./components/mobile-chrome.css";
-import { Onboarding, RESUME_KEY as ONBOARDING_RESUME_KEY, SWITCHED_KEY as PROVIDER_SWITCHED_KEY } from "./onboarding.jsx";
+import { RESUME_KEY as ONBOARDING_RESUME_KEY, SWITCHED_KEY as PROVIDER_SWITCHED_KEY } from "./onboarding-keys.js";
 import { resolveOutfitPieces } from "../shared/wardrobe-model.mjs";
 import { ensureBrowserStateReady, refreshBrowserState, updateBrowserState, useBrowserState } from "./browser-state.js";
-import { SettingsModal } from "./settings-modal.jsx";
+import { SettingsModal, SettingsPanel } from "./settings-modal.jsx";
 import { AppShell } from "./components/AppShell.jsx";
 import { AppSidebar } from "./components/AppSidebar.jsx";
 import { PageHeader } from "./components/PageHeader.jsx";
 import { AiModeBadge } from "./components/AiModeBadge.jsx";
+
+// Everything that is not on the first screen, each in its own chunk.
+const Overview = deferred(() => import("./overview.jsx"), "Overview");
+const Inspo = deferred(() => import("./inspo.jsx"), "Inspo");
+const Travel = deferred(() => import("./travel.jsx"), "Travel");
+const ItemViewer = deferred(() => import("./item-editor.jsx"), "ItemViewer");
+const ColorProfileModal = deferred(() => import("./color-profile.jsx"), "ColorProfileModal");
+const DeclutterPanel = deferred(() => import("./declutter.jsx"), "DeclutterPanel");
+const Onboarding = deferred(() => import("./onboarding.jsx"), "Onboarding");
+const VIEWS = { overview: Overview, inspo: Inspo, travel: Travel };
+const DEFERRED = [ItemViewer, Overview, Inspo, Travel, SettingsPanel, ColorProfileModal, DeclutterPanel, Onboarding];
 
 const EMPTY_OUTFIT_INDEX = { outfits: {}, byItem: {} };
 const VIEW_TITLES = {
@@ -58,8 +66,14 @@ function ChromeScroll({ title, barRef, largeRef, navRef, actionsRef }) {
   return null;
 }
 
+/** The code of the tab this page opens on: main.jsx waits for it before the first render. */
+export const preloadStoredView = () => VIEWS[storedView()]?.preload().catch(() => {
+  try { sessionStorage.removeItem(VIEW_KEY); } catch { /* private mode */ }
+});
+
 export function App() {
-  const [view, setView] = useState(storedView);
+  const [view, showView] = useState(storedView);
+  const setView = useCallback((next) => whenLoaded(VIEWS[next], () => showView(next)), []);
   const barRef = useRef(null);
   const largeRef = useRef(null);
   const bottomNavRef = useRef(null);
@@ -77,9 +91,11 @@ export function App() {
   const [openedVariantId, setOpenedVariantId] = useState(null);
   // Stable, so memo(GalleryItem) can skip every card whose `selected` did not change.
   const openItem = useCallback((id, element, variantId = null) => {
-    setOpenedFrom(element);
-    setOpenedVariantId(variantId);
-    setSelectedId(id);
+    whenLoaded(ItemViewer, () => {
+      setOpenedFrom(element);
+      setOpenedVariantId(variantId);
+      setSelectedId(id);
+    });
   }, []);
   const [loading, setLoading] = useState(true);
   const [loadedArchiveGeneration, setLoadedArchiveGeneration] = useState(null);
@@ -124,6 +140,9 @@ export function App() {
   const archiveKey = archiveGeneration === openedArchiveGeneration.current ? "opened" : archiveGeneration;
   const archiveReady = browserStateSnapshot.status === "ready" && !loading && !archiveMaintenanceActive
     && loadedArchiveGeneration === (browserState?.archiveGeneration ?? 0);
+
+  // The rest of the code comes once the first screen is up.
+  useEffect(() => { if (!loading) preloadWhenIdle(DEFERRED); }, [loading]);
 
   useEffect(() => {
     try { sessionStorage.setItem(VIEW_KEY, view); } catch { /* private mode: the tab is just not remembered */ }
@@ -175,18 +194,19 @@ export function App() {
       .catch(() => {});
   }, []);
 
+  // Opened by the page, not by a click: no later click may cancel these.
   useEffect(() => {
     if (!aiSetup || loading) return;
     // A provider switch reloads the page mid-Settings; bring Settings back so
     // the switch can be confirmed where it was made. The picker clears the key.
     if (sessionStorage.getItem(PROVIDER_SWITCHED_KEY)) {
-      setSettingsTab("ai");
+      SettingsPanel.preload().then(() => setSettingsTab("ai"), () => {});
       return;
     }
     if (aiSetup.ready) return;
     const resuming = sessionStorage.getItem(ONBOARDING_RESUME_KEY) === "1";
     const dismissed = browserState?.onboardingDismissed === true;
-    if (resuming || (!dismissed && items.length === 0)) setShowOnboarding(true);
+    if (resuming || (!dismissed && items.length === 0)) Onboarding.preload().then(() => setShowOnboarding(true), () => {});
   }, [aiSetup, loading, items.length, browserState]);
 
   const setAiMode = useCallback(async (mode) => {
@@ -317,14 +337,18 @@ export function App() {
   }, [selectedId, outfitIndex, itemsById]);
 
   const openOverviewSection = useCallback((section) => {
-    setOverviewSection(section);
-    setView("overview");
+    whenLoaded(Overview, () => {
+      setOverviewSection(section);
+      showView("overview");
+    });
   }, []);
 
   const openOutfit = useCallback((outfitId) => {
-    setSelectedId(null);
-    setOpenOutfitId(outfitId);
-    openOverviewSection("outfits");
+    whenLoaded(Overview, () => {
+      setSelectedId(null);
+      setOpenOutfitId(outfitId);
+      openOverviewSection("outfits");
+    });
   }, [openOverviewSection]);
 
   // Wardrobe shortcuts: My colours and Declutter, as buttons beside "How do I
@@ -337,7 +361,7 @@ export function App() {
       icon: <Palette size={17} weight="bold" style={season ? { color: season.accent } : undefined} />,
       label: season ? season.label : "My colours",
       hint: season ? `Your palette: ${season.label}` : "Find your colours — match every suggestion to your skin tone.",
-      onOpen: () => setShowColorQuiz(true),
+      onOpen: () => whenLoaded(ColorProfileModal, () => setShowColorQuiz(true)),
     };
   }, [colorProfile]);
 
@@ -346,7 +370,7 @@ export function App() {
   const declutterShortcut = useMemo(() => {
     if (!wear) return null;
     const retired = retiredItems.length;
-    const base = { id: "declutter", icon: <Broom size={17} weight="bold" />, label: "Declutter", onOpen: () => setShowDeclutter(true) };
+    const base = { id: "declutter", icon: <Broom size={17} weight="bold" />, label: "Declutter", onOpen: () => whenLoaded(DeclutterPanel, () => setShowDeclutter(true)) };
 
     if (wear.unlocked) {
       const unworn = wear.candidates.length;
@@ -437,15 +461,19 @@ export function App() {
   // The sidebar's Settings entry (AI) and its sub-entries open one tab each;
   // the phone header's gear opens AI.
   const openSettingsTab = useCallback((tab) => {
-    setSettingsReturnToWizard(false);
-    setShowOnboarding(false);
-    setSettingsTab(tab);
+    whenLoaded(SettingsPanel, () => {
+      setSettingsReturnToWizard(false);
+      setShowOnboarding(false);
+      setSettingsTab(tab);
+    });
   }, []);
   const openSettings = useCallback(() => openSettingsTab("ai"), [openSettingsTab]);
 
   const openBackupFromWizard = useCallback(() => {
-    setSettingsReturnToWizard(true);
-    setSettingsTab("local");
+    whenLoaded(SettingsPanel, () => {
+      setSettingsReturnToWizard(true);
+      setSettingsTab("local");
+    });
   }, []);
 
   const closeSettings = useCallback(() => {
@@ -678,7 +706,7 @@ export function App() {
               section={overviewSection}
               onSectionChange={setOverviewSection}
               colorProfile={colorProfile}
-              onOpenColorQuiz={() => setShowColorQuiz(true)}
+              onOpenColorQuiz={() => whenLoaded(ColorProfileModal, () => setShowColorQuiz(true))}
               openOutfitId={openOutfitId}
               onOutfitOpened={() => setOpenOutfitId(null)}
               archiveGeneration={browserState?.archiveGeneration}
