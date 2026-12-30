@@ -118,8 +118,6 @@ try {
   const photo = (await readdir(path.join(dataDir, "outfits-assets")))[0];
   const paths = ["/", ...assets, "/api/health", "/api/browser-state", "/api/import/wardrobe", "/api/outfits", "/api/outfits/index", "/api/preferences/wear", "/api/suitcases", "/api/import/jobs", images[0], `/api/outfits/assets/${photo}`];
   for (const url of paths) report.latency[url.split("?")[0].replace(/(import|[a-f0-9]{8})-[a-f0-9-]{27,}[\w-]*/, "<id>")] = await latency(port, url);
-  const season = (await readdir(path.join(dist, "seasons")).catch(() => [])).find((name) => /\.(png|jpe?g|webp)$/.test(name));
-  if (season) report.latency["/_ipx (repeated)"] = await latency(port, `/_ipx/w_640,q_80/seasons/${season}`, Math.min(samples, 12));
 
   report.bursts.api = await burst(port, ["/api/browser-state", "/api/import/config", "/api/import/wardrobe", "/api/outfits/index", "/api/preferences/wear", "/api/import/mode", "/api/import/jobs", "/api/color-profile/status"]);
   const gallery = Array.from({ length: 120 }, (_, i) => images[i % images.length].replace("=1", `=1&n=${i}`));
