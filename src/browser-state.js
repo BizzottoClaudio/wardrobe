@@ -248,6 +248,18 @@ export function useBrowserState() {
   };
 }
 
+const archiveGeneration = () => browserStateClient.getSnapshot().state?.archiveGeneration;
+
+/**
+ * Only the archive generation: unlike useBrowserState, a caller does not render
+ * again on every refresh of the preferences (one each 15 s, two snapshots each).
+ */
+export function useArchiveGeneration() {
+  const generation = useSyncExternalStore(browserStateClient.subscribe, archiveGeneration, archiveGeneration);
+  useEffect(() => { void browserStateClient.ensureReady().catch(() => {}); }, []);
+  return generation;
+}
+
 export async function bootstrapBrowserState() { return browserStateClient.bootstrap(); }
 export async function ensureBrowserStateReady() { return browserStateClient.ensureReady(); }
 export async function refreshBrowserState() { return browserStateClient.refresh(); }
