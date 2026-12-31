@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="it" data-tema="scuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITOLO*/</title>
+<style id="caratteri">/*CARATTERI*/</style>
+<style>
+:root {
+  --fondo: #25282e; --su: #2d3138; --giu: #1e2025; --linea: rgba(255,255,255,.1);
+  --testo: #eef1f5; --testo-2: #c6ccd5; --testo-3: #a2aab6;
+  --accento: #8fcdf3; --su-accento: #0b2233; --si: #5ad68a; --no: #ff9494;
+  --velo: rgba(12,14,17,.62);
+  color-scheme: dark;
+}
+:root[data-tema="chiaro"] {
+  --fondo: #e3e8ef; --su: #f1f4f8; --giu: #d3dae4; --linea: rgba(50,65,88,.18);
+  --testo: #17202c; --testo-2: #384354; --testo-3: #536072;
+  --accento: #17608a; --su-accento: #fff; --si: #0f602d; --no: #ad1212;
+  --velo: rgba(60,72,90,.42);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden;
+  background: var(--fondo); color: var(--testo); font: 500 14px/1.4 system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+.b { min-height: 34px; padding: 0 13px; border-radius: 11px; background: var(--su); border: 1px solid var(--linea); font-weight: 700; white-space: nowrap; }
+.b:enabled:hover { border-color: var(--accento); }
+.b[aria-pressed="true"] { background: var(--giu); color: var(--accento); }
+kbd { font: 700 11px/1 ui-monospace, Consolas, monospace; padding: 3px 6px; border-radius: 6px; background: var(--giu); color: var(--testo-3); }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px; }
+h1 { margin: 0; font-size: 17px; font-weight: 800; }
+.moduli { display: flex; gap: 6px; }
+.punti { display: flex; flex: 1; flex-wrap: wrap; gap: 5px; min-width: 200px; }
+.punti button { width: 20px; height: 20px; border-radius: 7px; background: var(--giu); border: 1px solid var(--linea); font-size: 11px; font-weight: 800; line-height: 1; }
+.punti button[data-esito="variante"] { background: var(--si); color: var(--fondo); }
+.punti button[data-esito="oggi"] { background: var(--testo-3); color: var(--fondo); }
+.punti button[data-esito="rifare"] { background: var(--no); color: var(--fondo); }
+.punti button[aria-current="true"] { outline: 2px solid var(--accento); outline-offset: 2px; }
+
+main { position: relative; margin: 0 16px; min-height: 0; }
+#palco {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 16px; background: var(--giu); border: 1px solid var(--linea);
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+#palco.volo { transition: transform .22s ease-in, opacity .22s ease-in; }
+#palco.torna { transition: transform .18s ease-out; }
+#finestra { position: absolute; inset: 42px 0 0; overflow: hidden; border-top: 1px solid var(--linea); }
+#strati { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#strati iframe { position: absolute; left: 0; top: 0; border: 0; visibility: hidden; }
+#strati iframe.vista { visibility: visible; }
+#faro { position: absolute; border-radius: 14px; box-shadow: 0 0 0 9999px var(--velo); pointer-events: none; }
+#palco.intera #faro { box-shadow: 0 0 0 2px var(--accento); }
+#targa { position: absolute; left: 50%; top: 6px; translate: -50%; padding: 4px 16px; border-radius: 10px; background: var(--testo); color: var(--fondo); font-weight: 800; pointer-events: none; }
+#targa[data-strato="0"] { background: var(--testo-3); }
+.timbro { position: absolute; top: 40%; padding: 6px 18px; border: 4px solid; border-radius: 14px; background: var(--fondo); font-size: 26px; font-weight: 800; opacity: 0; pointer-events: none; }
+#timbro-si { left: 6%; color: var(--si); rotate: -8deg; }
+#timbro-no { right: 6%; color: var(--testo-2); rotate: 8deg; }
+
+footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; padding: 10px 16px 13px; }
+#titolo { font-size: 17px; font-weight: 800; }
+#testo { margin: 1px 0 0; color: var(--testo-2); min-height: 2.8em; max-width: 90ch; }
+#non-salva { margin: 0; padding: 4px 16px; font-size: 12.5px; color: var(--testo-2); }
+#tocca { color: var(--testo-3); font-size: 12.5px; min-height: 1.4em; }
+.strati { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.strati .b { min-height: 42px; }
+#scambia { min-width: 190px; min-height: 42px; background: var(--testo); color: var(--fondo); font-size: 15px; }
+.decidi { display: flex; gap: 8px; justify-content: flex-end; }
+.decidi .b { min-height: 42px; }
+#si { min-width: 190px; background: var(--si); color: var(--fondo); border-color: transparent; font-size: 15px; }
+#nota { width: 100%; min-height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--giu); }
+#nota::placeholder { color: var(--testo-3); opacity: 1; }
+
+#riepilogo { position: absolute; inset: 0; overflow: auto; padding: 4px 4px 20px; }
+#riepilogo > div { max-width: 1000px; margin: auto; }
+#riepilogo h2 { margin: 18px 0 6px; font-size: 16px; }
+#riepilogo table { width: 100%; border-collapse: collapse; }
+#riepilogo td { padding: 7px 10px; border-top: 1px solid var(--linea); vertical-align: top; }
+#riepilogo td:first-child { width: 32%; }
+#riepilogo td button { text-align: left; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--testo-3); }
+#riepilogo [data-esito="variante"] { color: var(--si); }
+#riepilogo [data-esito="rifare"] { color: var(--no); }
+:is(#riepilogo, #insieme) .contrasto { margin: 10px 0 0; padding: 8px 12px; border-radius: 11px; background: var(--giu); border: 1px solid var(--no); }
+#insieme .contrasto { margin: 0 0 6px; font-size: 13px; }
+#riepilogo small { display: block; color: var(--testo-3); font-size: 13px; }
+.azioni { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+#insieme { position: absolute; inset: 0; background: var(--fondo); overflow: hidden; }
+#insieme .azioni { margin: 0 0 8px; }
+#insieme-palco { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--linea); }
+#insieme-palco iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; visibility: hidden; }
+#insieme-palco iframe.vista { visibility: visible; }
+textarea { width: 100%; min-height: 220px; margin-top: 10px; padding: 10px; border-radius: 11px; border: 1px solid var(--linea); background: var(--giu); color: inherit; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+@media (max-width: 1000px) { footer { grid-template-columns: minmax(0, 1fr); } .strati, .decidi { justify-content: flex-start; flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { #palco.volo, #palco.torna { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="nome"></h1>
+  <div class="moduli" id="moduli"></div>
+  <div class="punti" id="punti" aria-label="Carte"></div>
+  <button class="b" id="intera" aria-pressed="false">Tutta la schermata <kbd>Z</kbd></button>
+  <button class="b" id="tema">Tema <kbd>T</kbd></button>
+  <button class="b" id="apri-riepilogo">Riepilogo</button>
+</header>
+<main>
+  <div id="palco">
+    <div id="targa"></div>
+    <div id="finestra"><div id="strati"></div><div id="faro"></div></div>
+    <div class="timbro" id="timbro-si"></div>
+    <div class="timbro" id="timbro-no">RESTA COM'È</div>
+  </div>
+  <section id="riepilogo" hidden></section>
+  <section id="insieme" hidden></section>
+</main>
+<p id="non-salva" hidden>Qui le risposte si perdono quando chiudi questa pagina: prima copiale dal Riepilogo, oppure apri il file con doppio clic, nel browser.</p>
+<footer id="piede">
+  <div>
+    <div id="titolo"></div>
+    <p id="testo"></p>
+    <div id="tocca"></div>
+  </div>
+  <div class="strati">
+    <span id="scelte-strato" class="strati"></span>
+    <button class="b" id="scambia"></button>
+  </div>
+  <input id="nota" autocomplete="off" aria-label="Nota" placeholder="Nota facoltativa: cosa cambieresti ancora? (N)">
+  <div class="decidi">
+    <button class="b" id="annulla" title="Torna alla carta di prima">↶ <kbd>⌫</kbd></button>
+    <button class="b" id="rifare">Non mi piace nessuna <kbd>R</kbd></button>
+    <button class="b" id="no"><kbd>←</kbd> Resta com'è</button>
+    <button class="b" id="si"></button>
+  </div>
+</footer>
+<script id="copie" type="application/json">/*COPIE*/</script>
+<script id="carte">
+/*CARTE*/
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const CARATTERI = $("caratteri").textContent;
+const COPIE = JSON.parse($("copie").textContent);
+const CHIAVE = `varianti.${PAGINA.chiave}`;
+const LETTERE = ["Oggi", "A", "B", "C"];
+const MODULI = [...new Set(CARTE.map((c) => c.modulo))];
+let stato = { esiti: {}, tema: PAGINA.tema ?? "scuro", qui: 0 };
+try { stato = { ...stato, ...JSON.parse(localStorage.getItem(CHIAVE)) }; } catch {}
+for (const c of CARTE) {
+  const e = stato.esiti[c.id];
+  if (e?.esito === "variante" && c.varianti[e.quale - 1]?.nome !== e.nome) stato.esiti[c.id] = { nota: e.nota };
+}
+const conserva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(stato)); } catch {} };
+try { localStorage.setItem(CHIAVE, JSON.stringify(stato)); } catch { $("non-salva").hidden = false; }
+if (!CARTE[stato.qui]) stato.qui = 0;
+
+/** Proposte già guardate: non si sceglie ciò che non si è visto. */
+const viste = new Set();
+let strato = 0, ultima = 1, intera = false, vista = null, giro = 0, inVolo = false;
+const carta = () => CARTE[stato.qui];
+const misura = (c) => [COPIE[c.copia].w, COPIE[c.copia].h];
+/** Errori di chi prepara le carte: li legge controlla.mjs. */
+const errori = [];
+
+// ═══ Strati: la schermata copiata dall'app, una volta com'è oggi e una per variante ═══
+// Ogni copia si modifica e si misura da sé, e con la pagina parla a messaggi: nei visori integrati, che isolano
+// le pagine, da qui non si può leggere dentro un iframe.
+function dentroLaCopia(scelte, copia, temaIniziale) {
+  const d = document, sua = PAGINA.viste[copia] ?? {};
+  const scorrevole = () => (sua.scorre && d.querySelector(sua.scorre)) || d.scrollingElement;
+  const nodi = (s) => (typeof s === "function" ? [s(d)].flat() : [...d.querySelectorAll(s)]).filter((n) => n?.getClientRects().length);
+  const sa = {
+    /** Il riquadro di ciò che si guarda, e dove finisce lo spazio visibile: sotto la barra fissa dei comandi non si vede nulla. */
+    misura(id, strato) {
+      const c = CARTE.find((k) => k.id === id), n = nodi((strato && c.varianti[strato - 1].focus) || c.focus);
+      const barra = sua.barra ? d.querySelector(sua.barra) : null, r = n.map((x) => x.getBoundingClientRect());
+      const libera = !barra || n.some((x) => barra.contains(x) || x.closest("[role=dialog]"));
+      return {
+        fondo: libera ? innerHeight : barra.getBoundingClientRect().top, scorsa: scorrevole().scrollTop,
+        r: r.length ? { x: Math.min(...r.map((a) => a.left)), y: Math.min(...r.map((a) => a.top)), x2: Math.max(...r.map((a) => a.right)), y2: Math.max(...r.map((a) => a.bottom)) } : null,
+      };
+    },
+    vaiA(y) { scorrevole().scrollTop = y; },
+    scorri(y) { scorrevole().scrollTop += y; },
+    tema(nome) {
+      for (const [k, v] of Object.entries(PAGINA.temi?.[nome] ?? {})) v == null ? d.documentElement.removeAttribute(k) : d.documentElement.setAttribute(k, v);
+    },
+  };
+  sa.tema(temaIniziale);
+  addEventListener("message", (e) => { if (e.source === parent) parent.postMessage({ n: e.data.n, esito: sa[e.data.cosa](...e.data.dati) }, "*"); });
+  addEventListener("load", async () => {
+    const guai = [];
+    for (const [id, i] of scelte) {
+      try { CARTE.find((c) => c.id === id).varianti[i].fai?.(d); } catch (e) { guai.push(`${id}-${"ABC"[i]}: ${e.message}`); }
+    }
+    await d.fonts.ready;
+    parent.postMessage({ pronta: true, guai }, "*");
+  });
+}
+const attese = new Map(), nascenti = new Map();
+let numero = 0;
+addEventListener("message", (e) => {
+  if (e.data?.pronta) { errori.push(...e.data.guai); nascenti.get(e.source)?.(); nascenti.delete(e.source); }
+  else if (attese.has(e.data?.n)) { attese.get(e.data.n)(e.data.esito); attese.delete(e.data.n); }
+});
+const chiedi = (f, cosa, ...dati) => new Promise((r) => {
+  if (!f.contentWindow) return;
+  attese.set(++numero, r);
+  f.contentWindow.postMessage({ n: numero, cosa, dati }, "*");
+});
+/** `scelte`: le varianti da applicare, come [id della carta, posizione]. */
+function telaio(casa, copia, scelte, [w, h]) {
+  return new Promise((pronto) => {
+    const f = document.createElement("iframe");
+    f.width = w; f.height = h; f.tabIndex = -1; f.setAttribute("aria-hidden", "true");
+    const { css, corpo, html = {}, body = {} } = COPIE[copia];
+    const attributi = (a) => Object.entries(a).map(([k, v]) => ` ${k}="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`).join("");
+    const suo = scelte.map(([id, i]) => CARTE.find((c) => c.id === id).varianti[i].css ?? "").join("\n");
+    f.srcdoc = `<!doctype html><html${attributi(html)}><head><meta charset="utf-8"><style>${CARATTERI}\n${css}\n
+      html{overflow:hidden}*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}\n${AIUTI_CSS}\n${suo}</style>
+      <script>${$("carte").textContent}<\/script><script>(${dentroLaCopia})(${JSON.stringify([scelte, copia, stato.tema]).slice(1, -1)})<\/script></head><body${attributi(body)}>${corpo}</body></html>`;
+    casa.append(f);
+    nascenti.set(f.contentWindow, () => pronto(f));
+  });
+}
+
+async function mostra() {
+  const mio = ++giro;
+  const c = carta(), dim = misura(c), casa = $("strati");
+  vista = null;
+  $("palco").style.visibility = "hidden";
+  casa.replaceChildren();
+  casa.style.width = `${dim[0]}px`; casa.style.height = `${dim[1]}px`;
+  const telai = await Promise.all([[], ...c.varianti.map((_, i) => [[c.id, i]])].map((v) => telaio(casa, c.copia, v, dim)));
+  if (mio !== giro) return;
+  // Il punto in esame si porta a metà finestra, e in ogni strato alla stessa altezza: così si sovrappone davvero.
+  const { r: primo, fondo } = await chiedi(telai[0], "misura", c.id, 0);
+  if (!primo) {
+    errori.push(`${c.id}: focus non trovato nella copia ${c.copia}`);
+    $("targa").textContent = `${c.id}: elemento non trovato`;
+    $("palco").style.visibility = "";
+    return;
+  }
+  const alta = Math.min(primo.y2 - primo.y, c.alta ?? Infinity);
+  const voluta = c.fermo ? primo.y : Math.max(20, Math.min(primo.y, (fondo - alta) / 2));
+  await chiedi(telai[0], "vaiA", primo.y - voluta);
+  const { r: base, scorsa } = await chiedi(telai[0], "misura", c.id, 0);
+  const zone = await Promise.all(telai.map(async (f, i) => {
+    if (i) {
+      await chiedi(f, "vaiA", scorsa);
+      const { r } = await chiedi(f, "misura", c.id, i);
+      if (r && !c.fermo) await chiedi(f, "scorri", r.y - base.y);
+    }
+    return chiedi(f, "misura", c.id, i);
+  }));
+  if (mio !== giro) return;
+  zone.forEach((z, i) => { if (!z.r) errori.push(`${c.id}-${LETTERE[i]}: focus non trovato`); });
+  const m = 8;
+  const luci = zone.map(({ r: suo, fondo: suoFondo }) => {
+    const r = suo ?? base;
+    return { x: Math.max(0, r.x - m), y: Math.max(0, r.y - m), x2: Math.min(dim[0], r.x2 + m), y2: Math.min(suoFondo, r.y2 + m, r.y + (c.alta ?? Infinity) + m) };
+  });
+  const u = { x: Math.min(...luci.map((r) => r.x)), y: Math.min(...luci.map((r) => r.y)), x2: Math.max(...luci.map((r) => r.x2)), y2: Math.max(...luci.map((r) => r.y2)) };
+  vista = { c, dim, telai, u, luci };
+  strato = Math.min(strato, telai.length - 1);
+  scrivi(); inquadra();
+  $("palco").style.visibility = "";
+}
+
+/** Ingrandimento e posizione sono gli stessi per tutti gli strati: cambia solo quale si vede. */
+function inquadra() {
+  if (!vista) return;
+  const { dim: [w, h], u, telai } = vista;
+  const W = $("finestra").clientWidth, H = $("finestra").clientHeight;
+  const tutto = Math.min(W / w, H / h);
+  const vicino = Math.min((W - 60) / (u.x2 - u.x), (H - 40) / (u.y2 - u.y), 1.7);
+  const s = intera ? tutto : Math.max(tutto, vicino);
+  const lega = (centro, lungo, spazio) => (lungo * s <= spazio ? (spazio - lungo * s) / 2 : Math.min(0, Math.max(spazio - lungo * s, spazio / 2 - centro * s)));
+  const tx = lega((u.x + u.x2) / 2, w, W), ty = lega((u.y + u.y2) / 2, h, H);
+  $("strati").style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  vista.posa = { tx, ty, s };
+  illumina();
+  $("palco").classList.toggle("intera", intera);
+  telai.forEach((f, i) => f.classList.toggle("vista", i === strato));
+}
+
+/** Il fascio segue lo strato che si guarda: illumina ciò di cui si parla, non ciò che gli sta sotto. */
+function illumina() {
+  const { luci, posa: { tx, ty, s } } = vista, l = luci[strato];
+  Object.assign($("faro").style, { left: `${tx + l.x * s}px`, top: `${ty + l.y * s}px`, width: `${(l.x2 - l.x) * s}px`, height: `${(l.y2 - l.y) * s}px` });
+}
+
+// ═══ Testi e comandi ═══
+const nomeStrato = (c, i) => (i ? `${LETTERE[i]} · ${c.varianti[i - 1].nome}` : "Oggi");
+function scrivi() {
+  const c = carta(), e = stato.esiti[c.id];
+  $("titolo").textContent = c.titolo;
+  $("testo").textContent = strato ? c.varianti[strato - 1].testo : c.oggi;
+  $("tocca").textContent = (strato && c.varianti[strato - 1].tocca) || "";
+  $("targa").textContent = nomeStrato(c, strato);
+  $("targa").dataset.strato = strato;
+  $("scambia").innerHTML = `${strato ? "Prima" : "Dopo"} <kbd>Spazio</kbd>`;
+  const pronta = viste.has(c.id + ultima);
+  $("si").textContent = pronta ? `Scelgo ${LETTERE[ultima]}  →` : "Vedi le proposte  →";
+  $("timbro-si").textContent = pronta ? `SCELGO ${LETTERE[ultima]}` : "VEDI LE PROPOSTE";
+  $("scelte-strato").replaceChildren(...[0, ...c.varianti.map((_, i) => i + 1)].map((i) => {
+    const b = Object.assign(document.createElement("button"), { className: "b", textContent: nomeStrato(c, i) });
+    b.setAttribute("aria-pressed", i === strato);
+    b.onclick = () => guarda(i);
+    return b;
+  }));
+  if (document.activeElement !== $("nota")) $("nota").value = e?.nota ?? "";
+  $("moduli").replaceChildren(...MODULI.map((m) => {
+    const sue = CARTE.filter((k) => k.modulo === m), fatte = sue.filter((k) => stato.esiti[k.id]?.esito).length;
+    const b = Object.assign(document.createElement("button"), { className: "b", textContent: `${m} ${fatte}/${sue.length}` });
+    b.setAttribute("aria-pressed", m === c.modulo && $("riepilogo").hidden);
+    b.onclick = () => vai(CARTE.indexOf(sue.find((k) => !stato.esiti[k.id]?.esito) ?? sue[0]));
+    return b;
+  }));
+  $("punti").replaceChildren(...CARTE.flatMap((k, i) => {
+    if (k.modulo !== c.modulo) return [];
+    const esito = stato.esiti[k.id];
+    const b = Object.assign(document.createElement("button"), { title: k.titolo, textContent: esito?.esito === "variante" ? LETTERE[esito.quale] : esito?.esito === "oggi" ? "=" : esito?.esito === "rifare" ? "×" : "" });
+    b.setAttribute("aria-label", k.titolo);
+    if (esito?.esito) b.dataset.esito = esito.esito;
+    if (i === stato.qui) b.setAttribute("aria-current", "true");
+    b.onclick = () => vai(i);
+    return [b];
+  }));
+}
+function guarda(i) {
+  if (!vista || i >= vista.telai.length) return;
+  if (i) ultima = i;
+  strato = i;
+  viste.add(carta().id + i);
+  vista.telai.forEach((f, n) => f.classList.toggle("vista", n === i));
+  illumina();
+  scrivi();
+}
+const scambia = () => guarda(strato ? 0 : Math.min(ultima, carta().varianti.length));
+function vai(i) {
+  const gia = stato.esiti[CARTE[i].id];
+  stato.qui = i; strato = 0; ultima = gia?.quale ?? 1;
+  if (gia?.quale) viste.add(CARTE[i].id + gia.quale);
+  conserva();
+  $("riepilogo").hidden = $("insieme").hidden = true;
+  $("palco").hidden = $("piede").hidden = false;
+  scrivi();
+  return mostra();
+}
+async function decidi(esito, verso) {
+  if (inVolo || !vista || vista.c !== carta()) return;
+  inVolo = true;
+  const c = carta();
+  stato.esiti[c.id] = { ...(esito === "variante" ? { esito, quale: ultima, nome: c.varianti[ultima - 1].nome } : { esito }), nota: $("nota").value.trim() };
+  $("nota").blur();
+  conserva();
+  const palco = $("palco");
+  $("timbro-si").style.opacity = verso > 0 ? 1 : 0;
+  $("timbro-no").style.opacity = verso < 0 ? 1 : 0;
+  palco.classList.add("volo");
+  palco.style.transform = `translateX(${verso * 110}%) rotate(${verso * 7}deg)`;
+  palco.style.opacity = 0;
+  await new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230));
+  const dopo = CARTE.findIndex((k, i) => i > stato.qui && !stato.esiti[k.id]?.esito);
+  const manca = dopo >= 0 ? dopo : CARTE.findIndex((k) => !stato.esiti[k.id]?.esito);
+  if (manca < 0) riepiloga(); else vai(manca);
+  palco.classList.remove("volo");
+  palco.style.transform = palco.style.opacity = "";
+  $("timbro-si").style.opacity = $("timbro-no").style.opacity = 0;
+  inVolo = false;
+}
+const accetta = () => (viste.has(carta().id + ultima) ? decidi("variante", 1) : (riposa(), guarda(ultima)));
+const resta = () => decidi("oggi", -1);
+
+$("scambia").onclick = scambia;
+$("si").onclick = accetta;
+$("no").onclick = resta;
+$("rifare").onclick = () => decidi("rifare", -1);
+$("annulla").onclick = () => vai(Math.max(0, stato.qui - 1));
+$("intera").onclick = () => { intera = !intera; $("intera").setAttribute("aria-pressed", intera); inquadra(); };
+$("tema").onclick = () => {
+  stato.tema = stato.tema === "scuro" ? "chiaro" : "scuro"; conserva(); veste();
+};
+$("apri-riepilogo").onclick = () => riepiloga();
+$("nota").oninput = () => {
+  const c = carta();
+  stato.esiti[c.id] = { ...stato.esiti[c.id], nota: $("nota").value };
+  conserva();
+};
+function veste() {
+  document.documentElement.dataset.tema = stato.tema;
+  for (const f of document.querySelectorAll("iframe")) chiedi(f, "tema", stato.tema);
+}
+addEventListener("resize", () => { inquadra(); misuraInsieme(); });
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches("input, textarea")) { if (e.key === "Escape" || e.key === "Enter") e.target.blur(); return; }
+  const k = e.key.toLowerCase();
+  if (k === "t") return $("tema").click();
+  if (!$("insieme").hidden) {
+    if (k === " ") { e.preventDefault(); $("insieme-scambia").click(); }
+    if (k === "escape") riepiloga();
+    return;
+  }
+  if (!$("riepilogo").hidden) return;
+  const fai = { " ": scambia, arrowright: accetta, arrowleft: resta, r: () => $("rifare").click(), backspace: () => $("annulla").click(), z: () => $("intera").click(), n: () => $("nota").focus() }[k]
+    ?? (/^[1-4]$/.test(k) && (() => guarda(k - 1)));
+  if (fai && !e.repeat) { e.preventDefault(); fai(); }
+});
+
+// ═══ Il gesto ═══
+function riposa() {
+  $("palco").classList.add("torna");
+  $("palco").style.transform = "";
+  $("timbro-si").style.opacity = $("timbro-no").style.opacity = 0;
+}
+let presa = null;
+$("palco").onpointerdown = (e) => { if (!inVolo && e.button === 0) { presa = { x: e.clientX, id: e.pointerId }; $("palco").setPointerCapture(e.pointerId); $("palco").classList.remove("torna"); } };
+$("palco").onpointermove = (e) => {
+  if (!presa) return;
+  const dx = e.clientX - presa.x;
+  $("palco").style.transform = `translateX(${dx}px) rotate(${dx / 90}deg)`;
+  $("timbro-si").style.opacity = Math.max(0, Math.min(1, dx / 140));
+  $("timbro-no").style.opacity = Math.max(0, Math.min(1, -dx / 140));
+};
+$("palco").onpointerup = $("palco").onpointercancel = (e) => {
+  if (!presa) return;
+  const dx = e.type === "pointerup" ? e.clientX - presa.x : 0;
+  presa = null;
+  if (dx > 140) return accetta();
+  if (dx < -140) return resta();
+  riposa();
+  // Un clic senza trascinare è il prima/dopo: il gesto più comodo sta sul punto più grande.
+  if (Math.abs(dx) < 5 && e.type === "pointerup") scambia();
+};
+
+// ═══ Riepilogo ═══
+function esitoScritto(c) {
+  const e = stato.esiti[c.id];
+  if (e?.esito === "variante") return `${LETTERE[e.quale]} · ${c.varianti[e.quale - 1].nome}`;
+  return { oggi: "Resta com'è", rifare: "Nessuna: da riproporre" }[e?.esito] ?? "Da vedere";
+}
+function risposte() {
+  const righe = [`Le mie scelte (${PAGINA.titolo}):`];
+  for (const m of MODULI) {
+    righe.push("", `## ${m}`);
+    for (const c of CARTE.filter((k) => k.modulo === m)) {
+      const nota = stato.esiti[c.id]?.nota?.trim();
+      righe.push(`- ${c.id} (${c.titolo}): ${esitoScritto(c)}${nota ? `. Nota: ${nota}` : ""}`);
+    }
+  }
+  const c = contrasti();
+  if (c.length) righe.push("", "## Scelte da conciliare", ...c.map(([voci, perche]) => `- ${voci.join(" con ")}: ${perche}`));
+  return righe.join("\n");
+}
+const crea = (tag, dati = {}, ...figli) => { const n = Object.assign(document.createElement(tag), dati); n.append(...figli); return n; };
+const contrasti = (copia) => CONTRASTI.filter(([voci]) => voci.every((v) => {
+  const [id, l] = v.split("-"), e = stato.esiti[id], c = CARTE.find((k) => k.id === id);
+  return e?.esito === "variante" && LETTERE[e.quale] === l && (!copia || (c.insieme ?? [c.copia]).includes(copia));
+}));
+function riepiloga() {
+  $("palco").hidden = $("piede").hidden = $("insieme").hidden = true;
+  const casa = $("riepilogo");
+  casa.hidden = false;
+  const area = crea("textarea", { readOnly: true, value: risposte(), hidden: true });
+  const copia = crea("button", { className: "b", id: "copia", textContent: "Copia le risposte" });
+  copia.onclick = async () => {
+    try { await navigator.clipboard.writeText(area.value); copia.textContent = "Copiate: incollale in chat"; }
+    catch { area.hidden = false; area.select(); copia.textContent = "Copia il testo qui sotto"; }
+  };
+  const mancano = CARTE.filter((c) => !stato.esiti[c.id]?.esito).length;
+  const insieme = Object.entries(PAGINA.viste).filter(([, v]) => v.insieme).map(([copiaDi, { insieme: nome }]) => {
+    const b = crea("button", { className: "b", textContent: nome });
+    b.onclick = () => mostraInsieme(nome, copiaDi);
+    return b;
+  });
+  casa.replaceChildren(crea("div", {},
+    crea("div", { className: "azioni" }, copia, crea("span", { textContent: mancano ? `Mancano ${mancano} carte: puoi copiare anche ora.` : "Le hai viste tutte." })),
+    area,
+    ...contrasti().map(([voci, perche]) => crea("p", { className: "contrasto", textContent: `${voci.map((v) => CARTE.find((c) => c.id === v.split("-")[0]).titolo).join(" + ")}: ${perche}` })),
+    ...(insieme.length ? [crea("div", { className: "azioni" }, crea("span", { textContent: "Le tue scelte tutte insieme:" }), ...insieme)] : []),
+    ...MODULI.flatMap((m) => [crea("h2", { textContent: m }), crea("table", {}, ...CARTE.filter((c) => c.modulo === m).map((c) => {
+      const e = stato.esiti[c.id];
+      const apri = crea("button", { textContent: c.titolo });
+      apri.onclick = () => vai(CARTE.indexOf(c));
+      const cella = crea("td", {}, esitoScritto(c), ...(e?.nota ? [crea("small", { textContent: e.nota })] : []));
+      if (e?.esito) cella.dataset.esito = e.esito;
+      return crea("tr", {}, crea("td", {}, apri), cella);
+    }))]),
+  ));
+  scrivi();
+}
+
+/** Le varianti scelte, applicate tutte alla stessa schermata, contro quella di oggi. */
+const scelteDi = (copia) => CARTE.flatMap((c) => {
+  const e = stato.esiti[c.id];
+  const vale = (c.insieme ?? [c.copia]).includes(copia);
+  return vale && e?.esito === "variante" ? [[c.id, e.quale - 1]] : [];
+});
+async function mostraInsieme(nome, copia) {
+  $("riepilogo").hidden = $("palco").hidden = $("piede").hidden = true;
+  const casa = $("insieme");
+  casa.hidden = false;
+  const scelte = scelteDi(copia);
+  const torna = crea("button", { className: "b", textContent: "← Riepilogo" });
+  torna.onclick = riepiloga;
+  const cambia = crea("button", { className: "b", id: "insieme-scambia" });
+  const palco = crea("div", { id: "insieme-palco" });
+  casa.replaceChildren(crea("div", { className: "azioni" }, torna, crea("strong", { textContent: nome }), cambia,
+    crea("span", { textContent: scelte.length ? `${scelte.length} varianti scelte. Scorri con la rotella.` : "Qui non hai ancora scelto varianti." })),
+    ...contrasti(copia).map(([, perche]) => crea("p", { className: "contrasto", textContent: `Da conciliare: ${perche}` })), palco);
+  const dim = misura({ copia });
+  const telai = await Promise.all([[], scelte].map((v) => telaio(palco, copia, v, dim)));
+  let dopo = true;
+  const passa = () => { telai.forEach((f, i) => f.classList.toggle("vista", i === +dopo)); cambia.innerHTML = `${dopo ? "Prima" : "Dopo"} <kbd>Spazio</kbd>`; };
+  cambia.onclick = () => { dopo = !dopo; passa(); };
+  palco.onwheel = (e) => telai.forEach((f) => chiedi(f, "scorri", e.deltaY));
+  for (const f of telai) f.style.pointerEvents = "none";
+  passa(); misuraInsieme();
+}
+function misuraInsieme() {
+  const palco = $("insieme-palco");
+  if ($("insieme").hidden || !palco) return;
+  const alto = $("insieme").clientHeight - palco.offsetTop;
+  const [f] = palco.querySelectorAll("iframe");
+  const s = Math.min($("insieme").clientWidth / f.width, alto / f.height);
+  palco.style.width = `${f.width * s}px`; palco.style.height = `${f.height * s}px`;
+  for (const t of palco.querySelectorAll("iframe")) t.style.transform = `scale(${s})`;
+}
+window.varianti = { errori, mostraInsieme, stato, vai, guarda, pronta: () => vista?.c === carta() && $("palco").style.visibility === "" };
+$("nome").textContent = PAGINA.titolo;
+veste();
+vai(stato.qui);
+</script>
+</body>
+</html>
