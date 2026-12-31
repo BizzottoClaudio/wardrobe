@@ -1,7 +1,7 @@
 "use strict";
 const PAGINA = {
   titolo: "Wardrobe: proposte",
-  chiave: "wardrobe-2026-12",
+  risposte: "risposte",
   tema: "chiaro", // l'app ha un tema solo: il tasto Tema cambia la cornice
   temi: {},
   viste: {
@@ -85,3 +85,7 @@ const perTipo = (capi) => { const m = new Map(); for (const c of capi) { const k
 const USI = { "Cream knit sweater": ["today", 8], "Dark denim jeans": ["today", 8], "White leather sneakers": ["today", 8], "Black turtleneck": ["2 days ago", 8], "Black tailored trousers": ["2 days ago", 8], "Brown leather loafers": ["2 days ago", 8] };
 /** Il pannello laterale aperto (capo, outfit, look, declutter, impostazioni…). */
 const pannello = (d) => uno(d, "aside.viewer");
+/** La variante già scelta su un'altra carta (1 = A, 2 = B), o 0. */
+const scelta = (id) => globalThis.SCELTE?.[id] ?? 0;
+/** Più pezzi che si impattano sono una carta sola: qui diventano una variante. */
+const unisci = (...pezzi) => ({ css: pezzi.map((p) => p.css ?? "").join("\n"), fai: (d) => pezzi.forEach((p) => p.fai?.(d)) });

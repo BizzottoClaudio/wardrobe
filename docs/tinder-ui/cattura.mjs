@@ -1,9 +1,8 @@
 /* Copia le schermate vere (vedi LEGGIMI.md per avviare il server con i dati finti).
-   Uso: node cattura.mjs [nome…]   URL=http://127.0.0.1:5560/ */
-import { apri, fotografa } from "./fotografa.mjs";
+   Uso: node <skill>/tinder.mjs cattura docs/tinder-ui [nome…]   URL=http://127.0.0.1:5560/ */
 
 const URL_APP = process.env.URL ?? "http://127.0.0.1:5560/";
-const solo = process.argv.slice(2);
+const solo = process.argv.slice(4);
 const aspetta = (p, ms) => p.waitForTimeout(ms);
 
 /** Tre capi trovati in una foto: due da rivedere, uno in corso. */
@@ -90,7 +89,10 @@ const formati = {
 };
 const USATE = "guardaroba importa capo capo-altro outfit-aperto outfit outfit-nuovo capi-scelti foglio-nuovo inspo-fonti inspo-pin viaggi declutter esporta tel-capo tel-outfit tel-proposte-mazzo tel-valigia tel-guardaroba".split(" ");
 const coda = (solo.length ? solo : USATE).map((n) => (n.startsWith("tel-") ? [n, S[n.slice(4)], formati["tel-"]] : [n, S[n], formati[""]]));
-async function lavora() {
+export default async ({ apri, fotografa }) => {
+  await Promise.all(Array.from({ length: 4 }, () => lavora(apri, fotografa)));
+};
+async function lavora(apri, fotografa) {
   for (let v; (v = coda.shift());) {
     const [nome, fai, opzioni] = v;
     const { browser, page } = await apri({ locale: "en-US", ...opzioni });
@@ -104,4 +106,3 @@ async function lavora() {
     await browser.close();
   }
 }
-await Promise.all(Array.from({ length: 4 }, lavora));

@@ -1,0 +1,333 @@
+{
+  "id": "tinder-ui-1f97e1",
+  "titolo": "Wardrobe: proposte",
+  "risposte": "risposte",
+  "creato": "2026-12-31T14:05:26.389Z",
+  "carte": [
+    {
+      "id": "N1",
+      "modulo": "Navigazione",
+      "titolo": "Trovare pagine e strumenti",
+      "oggi": "\"Overview\" non dice che dentro ci sono gli outfit. Nella pagina trovi due titoli uno sotto l'altro e due pulsanti rossi. In Wardrobe, \"Add clothes\" pesa come i tre strumenti che apri ogni tanto; nelle altre pagine due di quelli spariscono.",
+      "varianti": [
+        {
+          "nome": "Tutto nella barra a sinistra",
+          "testo": "Outfits e Cheat sheets diventano voci vere, con il loro numero. Sotto, un gruppo \"Tools\" con How do I look?, My colours e Declutter, sempre allo stesso posto. Ogni pagina ha un titolo solo e in alto la sua azione: qui + Outfit, in Wardrobe Add clothes, in Travel New suitcase.",
+          "tocca": "Cambia due scelte scritte: Overview con le sue sotto-voci e Add clothes su ogni pagina (resta in Wardrobe, e trascinando una foto ovunque). \"Pieces\" diventa la vista per sistemare dentro Wardrobe."
+        },
+        {
+          "nome": "Barra corta, il resto nella pagina",
+          "testo": "A sinistra solo quattro voci. Outfits, Cheat sheets e Pieces diventano schede accanto al titolo di Overview, con i numeri. In Wardrobe i tre strumenti diventano riquadri che spiegano a cosa servono, sotto il titolo.",
+          "tocca": "Gli strumenti si trovano solo in Wardrobe, tranne How do I look?. Oggi le schede compaiono solo con la barra a sinistra chiusa. Per vedere i riquadri: Riepilogo, scelte tutte insieme, Guardaroba."
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "modulo": "Navigazione",
+      "titolo": "I comandi sul telefono",
+      "oggi": "In alto ci sono fino a cinque pulsanti tondi senza nome. Sotto, un secondo titolo, altri due pulsanti e il grande invito al quiz: gli outfit cominciano a metà schermo.",
+      "varianti": [
+        {
+          "nome": "Una riga di comandi con il nome",
+          "testo": "Accanto al titolo restano solo le impostazioni. Sotto, una riga con i comandi di quella pagina, ognuno con il suo nome: qui Suggest e + Outfit, in Wardrobe + Clothes, Mirror, Colours e Declutter. Il quiz diventa una riga sottile e gli outfit salgono.",
+          "tocca": "Per aggiungere un capo si passa da Wardrobe."
+        },
+        {
+          "nome": "Un + solo, sotto il pollice",
+          "testo": "Il + sta al centro della barra in basso e fa la cosa giusta per la pagina: qui un outfit, in Wardrobe un capo, in Travel una valigia. In alto restano Suggest e un pulsante con strumenti e impostazioni. Gli outfit cominciano subito sotto le schede.",
+          "tocca": "Gli strumenti si nascondono dietro un tocco. L'invito al quiz diventa una scheda nella griglia: cambia una scelta scritta."
+        }
+      ]
+    },
+    {
+      "id": "G1",
+      "modulo": "Guardaroba",
+      "titolo": "Cercare e sfogliare i capi",
+      "oggi": "Vedi otto capi per volta in una pagina lunga sei schermi. Non puoi cercare (devi andare in Overview › Pieces), non sai quanti capi ha ogni categoria e non puoi cambiare l'ordine.",
+      "varianti": [
+        {
+          "nome": "Ricerca e griglia fitta",
+          "testo": "Una riga per cercare per nome, colore o tessuto e per scegliere l'ordine, le categorie con il numero di capi, e sei capi per riga invece di quattro. È la vista per trovare in fretta un capo preciso.",
+          "tocca": "L'ordine è una funzione nuova; la ricerca esiste già in Pieces. Le foto sono più piccole."
+        },
+        {
+          "nome": "Un armadio a scaffali",
+          "testo": "Ogni categoria è un ripiano che scorre di lato, con il suo nome e il numero di capi: in una schermata vedi l'inizio di tutto. I ripiani prendono il posto dei filtri; sopra resta solo la ricerca. È la vista per farsi venire un'idea.",
+          "tocca": "\"See all\" apre la categoria intera. Per confrontare tutti i capi insieme si scorre di più."
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "modulo": "Guardaroba",
+      "titolo": "Cosa dice la scheda di un capo",
+      "oggi": "Sotto il nome c'è \"TOP · IN 2 LOOKS\": la categoria si vede già dalla foto, mentre se quel capo lo metti davvero non lo dice nessuno.",
+      "varianti": [
+        {
+          "nome": "Quando l'hai messo",
+          "testo": "Al posto della categoria, l'ultima volta che l'hai messo e in quanti outfit è. I capi mai messi si riconoscono mentre scorri.",
+          "tocca": "Usa gli usi che l'app registra già con \"Wore it\". Finché non ne registri, quasi tutto dice \"Never worn\"."
+        },
+        {
+          "nome": "Segnalo dalla griglia",
+          "testo": "Un pulsante sulla scheda registra \"lo metto oggi\" senza aprire il capo; quando è attivo resta segnato. Il testo sotto non cambia.",
+          "tocca": "Funzione nuova: oggi si registrano solo gli outfit interi. Aggiunge un segno su ogni foto. Nella griglia fitta resta solo l'icona."
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "modulo": "Guardaroba",
+      "titolo": "Rivedere i capi importati",
+      "oggi": "Approve è sotto il bordo della finestra: per ogni capo devi scorrere sei campi, e la coda con gli altri capi sta ancora più in basso.",
+      "varianti": [
+        {
+          "nome": "Uno alla volta, senza scorrere",
+          "testo": "La coda è in alto e dice sempre a che punto sei. Capo grande a sinistra, solo i campi che servono a destra, e Approve sempre in vista: dopo passa al capo seguente.",
+          "tocca": "Le istruzioni per rigenerare compaiono solo se premi Regenerate."
+        },
+        {
+          "nome": "Tutti insieme",
+          "testo": "I capi trovati nella foto stanno uno accanto all'altro con nome, categoria e colore già scritti: tocchi ciò che è sbagliato, togli quelli che non vuoi e approvi il resto in un colpo.",
+          "tocca": "L'approvazione di più capi insieme è una funzione nuova. Per i dettagli si apre il singolo capo."
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "modulo": "Capo",
+      "titolo": "Il pannello di un capo e cosa ci puoi fare",
+      "oggi": "La foto, che hai appena visto nella griglia, occupa metà del pannello: tag, colori e outfit finiscono sotto il bordo. E dietro i tre puntini c'è solo \"Delete\": per metterlo in un outfit o in valigia devi uscire e andare altrove.",
+      "varianti": [
+        {
+          "nome": "Largo, con le azioni in basso",
+          "testo": "Foto grande a sinistra e tutto il resto a destra, senza scorrere. In basso, sempre in vista, le due cose che fai più spesso: \"Wear today\" e \"Add to outfit\". La foto AI diventa un pulsante chiaro, così il rosso è uno solo.",
+          "tocca": "Copre più griglia; sul telefono il pannello resta a una colonna, con la stessa barra. Le due azioni sul singolo capo sono funzioni nuove."
+        },
+        {
+          "nome": "Stretto, con un menu completo",
+          "testo": "Il pannello resta largo come oggi. La foto diventa una miniatura accanto al nome, da ingrandire con un tocco, e i dati salgono. I tre puntini aprono, di fianco al pannello, tutto quello che puoi fare: usarlo, metterlo in un outfit o in valigia, venderlo o donarlo.",
+          "tocca": "Per prendere un colore dalla foto bisogna ingrandirla. Vendere e donare esistono già in Declutter; gli altri tre comandi sono nuovi."
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "modulo": "Capo",
+      "titolo": "La foto AI e l'azione di ogni giorno",
+      "oggi": "Ci sono due pulsanti rossi. Il più grande genera una foto con l'AI, a pagamento e una volta sola; quello che useresti ogni giorno, \"Wore it today\", è più piccolo e in basso.",
+      "varianti": [
+        {
+          "nome": "La foto AI fa un passo indietro",
+          "testo": "\"Wore it today\" diventa l'unico pulsante pieno e sta fisso in basso, sempre sotto mano. La foto AI resta a portata di mano come pulsantino nell'angolo della foto.",
+          "tocca": "La qualità Standard o Premium si sceglie dopo il tocco."
+        },
+        {
+          "nome": "Un interruttore sulla foto",
+          "testo": "Sopra la foto si passa da \"Pieces\" a \"On model\". La seconda è vuota finché non generi: lì trovi il pulsante, il tempo che serve e la qualità. Nel resto del pannello l'AI non c'è.",
+          "tocca": "Un tocco in più per generare la prima foto; dopo, un tocco per confrontare."
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "modulo": "Capo",
+      "titolo": "Categoria, tag e colori sul telefono",
+      "oggi": "Tre righe alte per tre informazioni. Il colore è scritto come codice, #e8dcc4, e \"No secondary\" occupa posto per dire che non c'è niente.",
+      "varianti": [
+        {
+          "nome": "Un blocco di etichette",
+          "testo": "Tutto in due righe di etichette: tocchi quella che vuoi cambiare, \"+\" per aggiungere. Il colore ha un nome.",
+          "tocca": "Il nome del colore è una funzione nuova; il codice resta dentro, quando lo apri. Vale anche su desktop."
+        },
+        {
+          "nome": "Due riquadri e i tag",
+          "testo": "Categoria e colore diventano due riquadri grandi, facili da toccare con il pollice, con il colore vero accanto al nome. I tag stanno sotto, tutti in vista.",
+          "tocca": "Il nome del colore è una funzione nuova. Vale anche su desktop."
+        }
+      ]
+    },
+    {
+      "id": "O1",
+      "modulo": "Outfit",
+      "titolo": "L'elenco degli outfit",
+      "oggi": "Due outfit riempiono lo schermo e i capi galleggiano lontani tra loro. Il nome si vede solo passandoci sopra: per trovarne uno tra dieci devi scorrere a lungo.",
+      "varianti": [
+        {
+          "nome": "Quattro per riga",
+          "testo": "Schede più piccole con i capi raccolti come li metteresti sul letto. Nome, ultima volta e \"Wore it\" sono sempre leggibili sotto.",
+          "tocca": "\"Ultima volta\" per outfit è un dato da aggiungere: oggi si conta per singolo capo."
+        },
+        {
+          "nome": "Righe da leggere",
+          "testo": "Una riga per outfit: foto, nome, tutti i capi e l'ultima volta. Al mattino scorri, confronti e premi \"Wore it\" senza aprire niente.",
+          "tocca": "Meno foto, più informazioni. \"Ultima volta\" per outfit è un dato da aggiungere."
+        }
+      ]
+    },
+    {
+      "id": "O2",
+      "modulo": "Outfit",
+      "titolo": "Comporre un outfit",
+      "oggi": "Ricerca, categorie e quindici tag prendono quasi un quarto della finestra. I capi scelti sono piccoli, in un riquadro quasi vuoto, e non si capisce cosa manca per finire l'outfit.",
+      "varianti": [
+        {
+          "nome": "Un posto per ogni tipo di capo",
+          "testo": "A destra capospalla, sopra, sotto, scarpe e accessorio hanno il loro posto: i vuoti si vedono e, toccandoli, la griglia mostra solo quella categoria. Per questo sopra basta una riga di filtri, e i tag si aprono quando servono.",
+          "tocca": "Se scegli un vestito, occupa i posti di sopra e sotto. I posti valgono solo per gli outfit, non per fogli e valigie, che usano la stessa finestra."
+        },
+        {
+          "nome": "Filtri a sinistra, vassoio in basso",
+          "testo": "Categorie e tag diventano un elenco a sinistra con i numeri. I capi scelti si appoggiano in un vassoio in basso, con il nome e Save accanto: la griglia prende tutto il resto e si finisce dove si guarda.",
+          "tocca": "Su una finestra stretta la colonna dei filtri deve chiudersi."
+        }
+      ]
+    },
+    {
+      "id": "O3",
+      "modulo": "Outfit",
+      "titolo": "La carta di un suggerimento, sul telefono",
+      "oggi": "Devi dire sì o no a un outfit di cui vedi un capo e mezzo su tre: gli altri e il motivo sono nascosti, bisogna scorrere dentro la carta.",
+      "varianti": [
+        {
+          "nome": "Tutto l'outfit in una carta",
+          "testo": "I capi stanno insieme e riempiono la carta, il motivo è una frase sotto. Quello che dice la tua bacheca Inspo diventa una riga e lascia il posto all'outfit.",
+          "tocca": "Il pannello diventa alto quasi quanto lo schermo. Colore, meteo e occasione si leggono con \"Why this works\"."
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "modulo": "Capi e fogli",
+      "titolo": "Lavorare su più capi insieme",
+      "oggi": "Un terzo della pagina è riservato alla selezione, anche quando non hai scelto niente. E una volta scelti i capi puoi fare una cosa sola: aggiungere un tag.",
+      "varianti": [
+        {
+          "nome": "Una barra che compare in basso",
+          "testo": "I capi usano tutta la larghezza. Quando ne scegli uno compare una barra con le azioni utili: tag, outfit, valigia, foglio, vendita o donazione.",
+          "tocca": "Tocca una scelta scritta (la colonna di selezione). Le azioni su più capi, tolto il tag, sono da aggiungere."
+        },
+        {
+          "nome": "Una tabella da confrontare",
+          "testo": "Una riga per capo con categoria, tag, outfit e ultimo uso. È la vista per mettere in ordine: vedi subito chi non ha tag o non è mai stato messo.",
+          "tocca": "Le foto diventano piccole: Wardrobe resta la pagina per guardare, questa per sistemare."
+        }
+      ]
+    },
+    {
+      "id": "F1",
+      "modulo": "Capi e fogli",
+      "titolo": "Creare un foglio",
+      "oggi": "Due pulsanti rossi salvano entrambi, e il più grande usa l'AI. L'anteprima mostra un terzo del foglio e i capi scelti restano nascosti sotto il pannello di Beautify.",
+      "varianti": [
+        {
+          "nome": "Il foglio intero, un solo Save",
+          "testo": "A destra vedi tutto il foglio, com'è davvero. A sinistra titolo, descrizione e i capi. In basso le tre uscite in fila, dalla più leggera alla principale: scarica, abbellisci con l'AI, salva.",
+          "tocca": "Per leggere i dettagli del foglio c'è Fullscreen. Il prompt personalizzato si apre dalla freccia di Beautify."
+        }
+      ]
+    },
+    {
+      "id": "I1",
+      "modulo": "Inspo",
+      "titolo": "Look e lista dei desideri",
+      "oggi": "Foto di ispirazione e capi da comprare sono mescolati negli stessi filtri: \"Sources (4)\" sono i look, \"All\" sono solo i desideri. Dodici categorie in fila per tre capi, e le ultime escono dallo schermo.",
+      "varianti": [
+        {
+          "nome": "Due schede: Looks e Wishlist",
+          "testo": "Le due cose si separano con nomi chiari e il loro numero. Le categorie compaiono solo dentro Wishlist, e solo quelle che hanno qualcosa."
+        },
+        {
+          "nome": "Una pagina sola",
+          "testo": "Sopra i look, sotto quello che vorresti comprare, ognuno con la foto da cui viene. Niente filtri: con pochi elementi si vede tutto in una volta.",
+          "tocca": "Con decine di desideri servirà di nuovo un filtro."
+        }
+      ]
+    },
+    {
+      "id": "I2",
+      "modulo": "Inspo",
+      "titolo": "Il dettaglio di un look",
+      "oggi": "La foto è tagliata sopra e sotto e il pulsante copre le gambe. Dice \"3 in wishlist\" ma non quali sono, e Close c'è due volte.",
+      "varianti": [
+        {
+          "nome": "Il look e i suoi capi",
+          "testo": "La foto si vede intera, con accanto i tre capi trovati: li tocchi per aprirli. Sotto, le note e la categoria in righe, come nel pannello di un capo.",
+          "tocca": "\"Re-detect items\" diventa piccolo e va sotto i capi trovati."
+        }
+      ]
+    },
+    {
+      "id": "T1",
+      "modulo": "Viaggi",
+      "titolo": "L'elenco delle valigie",
+      "oggi": "La scheda mostra quattro capi qualsiasi e \"5 / 14 packed\": quanti ne mancano, e quali, lo devi capire tu aprendo la valigia.",
+      "varianti": [
+        {
+          "nome": "Mostra ciò che manca",
+          "testo": "Il numero che conta è \"9 to pack\", e le foto sono quelle dei capi ancora fuori. Una valigia finita dice \"Ready\", una vuota ti invita a riempirla."
+        },
+        {
+          "nome": "Righe: da preparare e pronte",
+          "testo": "Prima le valigie da preparare, con quanto manca; sotto quelle pronte, più piccole. Con molti viaggi resta un elenco corto da scorrere.",
+          "tocca": "Tocca una scelta scritta: oggi le valigie sono schede in griglia, in ordine di creazione."
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "modulo": "Viaggi",
+      "titolo": "Fare la valigia, sul telefono",
+      "oggi": "I capi già dentro restano in mezzo a quelli da mettere, solo un po' sbiaditi. Si vedono cinque capi per schermata su quattordici.",
+      "varianti": [
+        {
+          "nome": "Prima quelli da mettere",
+          "testo": "In cima solo ciò che manca, raccolto in righe più basse. Quello che spunti resta fermo finché non esci, poi scende in \"In the bag\", chiuso in fondo.",
+          "tocca": "Tocca una scelta scritta: spariscono i filtri All / To pack / Packed e i titoli per categoria."
+        },
+        {
+          "nome": "Tessere da toccare",
+          "testo": "Foto grandi, due per riga: riconosci il capo che hai in mano e tocchi la tessera per metterlo dentro. La \"i\" nell'angolo apre la sua scheda.",
+          "tocca": "Si vedono sei capi per volta, con i nomi più corti."
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "modulo": "Riordino e backup",
+      "titolo": "Declutter: decidere cosa tenere",
+      "oggi": "41 capi uno alla volta, ognuno con una foto enorme e solo \"never worn\". Non sai da quanto ce l'hai né in quali outfit sta, e per finire servono 41 decisioni.",
+      "varianti": [
+        {
+          "nome": "Molti insieme",
+          "testo": "Vedi dodici capi per volta e segni quelli di cui ti vuoi liberare; poi un solo tocco per venderli o donarli. Quelli che non segni li tieni.",
+          "tocca": "\"Keep the rest\" segna come tenuti quelli che hai visto senza sceglierli."
+        },
+        {
+          "nome": "Uno alla volta, con i fatti",
+          "testo": "La foto si dimezza e accanto trovi quello che serve per decidere: da quando ce l'hai, quante volte l'hai messo, in quali outfit sta. Keep è il pulsante principale.",
+          "tocca": "\"Decide later\" è un comando nuovo: rimette il capo in fondo alla fila."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "modulo": "Riordino e backup",
+      "titolo": "Esporta e importa",
+      "oggi": "È l'unica parte in italiano in un'app in inglese. Comandi da terminale e avvisi stanno in mezzo alle scelte, e per importare devi scorrere: niente dice che è lì sotto.",
+      "varianti": [
+        {
+          "nome": "Scelte in riquadri",
+          "testo": "Le tre scelte diventano riquadri da confrontare a colpo d'occhio, le note tecniche si aprono solo se le cerchi. Importare è una riga sempre in vista in fondo.",
+          "tocca": "Tocca una scelta scritta: questi pannelli erano stati voluti in italiano. Se preferisci tenerli così, scrivilo in una nota."
+        },
+        {
+          "nome": "Due porte",
+          "testo": "Prima una domanda semplice: vuoi salvare o ripristinare? Ogni strada poi mostra solo le sue scelte. Chi non esporta mai non può sbagliare porta.",
+          "tocca": "Un passaggio in più a chi esporta spesso. Anche qui i testi passano in inglese, contro una scelta scritta."
+        }
+      ]
+    }
+  ]
+}

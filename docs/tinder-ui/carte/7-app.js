@@ -1,61 +1,106 @@
-const APP = [
+/** La barra a sinistra con tutte le voci allo stesso livello. */
+const BARRA = [
   {
-    id: "M1", modulo: "Tutta l'app", titolo: "La testata sul telefono", copia: "tel-guardaroba", focus: ".mobile-headrow, .gallery-header", fermo: true, insieme: ["tel-guardaroba"],
-    oggi: "Cinque pulsanti tondi senza nome si attaccano al titolo. Bacchetta, tavolozza e scopa non dicono cosa fanno finché non li tocchi.",
+    fai(d) {
+      const titolo = uno(d, ".desktop\\:sticky h1")?.textContent ?? "", nav = uno(d, "[data-slot=sidebar-content] nav > ul"), accesa = "button[aria-current], button[data-active]:not([data-active=false])", modello = [...nav.children].findLast((l) => !l.querySelector(accesa)).cloneNode(true);
+      const attiva = uno(d, "[data-slot=sidebar-content] nav > ul > li > button[aria-current], [data-slot=sidebar-content] nav > ul > li > button[data-active]:not([data-active=false])")?.closest("li").cloneNode(true);
+      const sotto = uno(d, "[data-slot=sidebar-content] [data-slot=sidebar-menu-sub-button][aria-current], [data-slot=sidebar-content] [data-slot=sidebar-menu-sub-button][data-active]:not([data-active=false])")?.textContent.trim();
+      for (const l of [attiva, modello]) if (l) uno(l, "[data-slot=sidebar-menu-sub]")?.remove();
+      const qui = /^Inspo|^Travel|^Wardrobe/.exec(titolo)?.[0] ?? (sotto === "Pieces" ? "Wardrobe" : "Outfits");
+      const voci = [["TShirt", "Wardrobe", 55], ["CoatHanger", "Outfits", 10], ["Notebook", "Cheat sheets", 1], ["Images", "Inspo", 7], ["Suitcase", "Travel", 3]];
+      nav.replaceChildren(...voci.map(([i, n, q]) => {
+        const on = n === qui && attiva, li = (on ? attiva : modello).cloneNode(true), b = uno(li, "button");
+        uno(li, "svg").replaceWith(nodo(d, ic(i, 16, !!on)));
+        tutti(b, ":scope > span").at(-1).textContent = n;
+        b.append(nodo(d, `<span style="margin-left:auto;font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums">${q}</span>`));
+        return li;
+      }));
+      tutti(d, "[data-slot=sidebar-footer] [data-slot=sidebar-menu-sub]").forEach((x) => x.remove());
+      // Senza "Overview" nella barra, il titolo della pagina prende il nome della voce.
+      if (titolo === "Overview") { uno(d, ".desktop\\:sticky h1").textContent = sotto; const h = uno(d, ".overview-panel-head h2"); if (h) h.style.visibility = "hidden"; }
+    },
+  },
+];
+/** I nomi delle tre viste di Overview, per le schede accanto al titolo. */
+const sezioni = (qui) => `<div class="tu tu-sezioni" style="margin-left:26px"><div class="tu-seg">${[["Outfits", 10], ["Cheat sheets", 1], ["Pieces", 55]].map(([n, q]) => `<span class="${n === qui ? "on" : ""}">${n} <span class="tu-n">${q}</span></span>`).join("")}</div></div>`;
+const NAVIGAZIONE = [
+  {
+    id: "N1", modulo: "Navigazione", titolo: "Trovare pagine e strumenti", copia: "outfit", fermo: true, insieme: SIDEBAR_TUTTE,
+    focus: "[data-slot=sidebar-inner], h1, .top-actions, .overview-panel-head",
+    oggi: "\"Overview\" non dice che dentro ci sono gli outfit. Nella pagina trovi due titoli uno sotto l'altro e due pulsanti rossi. In Wardrobe, \"Add clothes\" pesa come i tre strumenti che apri ogni tanto; nelle altre pagine due di quelli spariscono.",
     varianti: [
       {
-        nome: "Strumenti con il nome",
-        testo: "In alto restano il titolo, + e le impostazioni. I tre strumenti scendono in una striscia, ognuno con il suo nome, e scorrono via con la pagina.",
-        focus: ".mobile-headrow, .tu-strisc, .gallery-header", fai(d) {
-          secondari(d).forEach((b) => b.remove());
-          const v = (i, t, n = "") => `<button class="tu-b s" style="height:36px;padding:0 13px">${ic(i, 15)}${t}${n && `<span class="tu-n">${n}</span>`}</button>`;
-          uno(d, ".mobile-headrow").after(nodo(d, `<div class="tu tu-r tu-strisc" style="gap:9px;padding:14px 16px 6px">${v("MagicWand", "Mirror")}${v("Palette", "Colours")}${v("Broom", "Declutter", "41")}</div>`));
+        nome: "Tutto nella barra a sinistra",
+        testo: "Outfits e Cheat sheets diventano voci vere, con il loro numero. Sotto, un gruppo \"Tools\" con How do I look?, My colours e Declutter, sempre allo stesso posto. Ogni pagina ha un titolo solo e in alto la sua azione: qui + Outfit, in Wardrobe Add clothes, in Travel New suitcase.",
+        tocca: "Cambia due scelte scritte: Overview con le sue sotto-voci e Add clothes su ogni pagina (resta in Wardrobe, e trascinando una foto ovunque). \"Pieces\" diventa la vista per sistemare dentro Wardrobe.",
+        focus: "[data-slot=sidebar-inner], h1, .top-actions",
+        fai(d) {
+          AZIONI[0].fai(d); BARRA[0].fai(d);
+          if (uno(d, ".outfits-grid")) TESTATA[0].fai(d);
+          // In Travel l'azione della pagina è New suitcase.
+          if (tutti(d, "h1").some((h) => /^Travel/.test(h.textContent))) uno(d, ".top-actions .top-action--primary").style.visibility = "hidden";
         },
       },
       {
-        nome: "Il + al centro della barra",
-        testo: "Aggiungere un capo è l'azione più usata: va in basso al centro, sotto il pollice, su ogni pagina. In alto resta un solo pulsante con strumenti e impostazioni.",
-        tocca: "Gli strumenti si nascondono dietro un tocco. In Inspo il + aggiunge un'ispirazione, come oggi.",
-        focus: ".mobile-headrow, .bottom-nav", css: `.bottom-nav{display:grid!important;grid-template-columns:1fr 1fr 60px 1fr 1fr!important}.bottom-nav__pill{width:74px!important}`,
+        nome: "Barra corta, il resto nella pagina",
+        testo: "A sinistra solo quattro voci. Outfits, Cheat sheets e Pieces diventano schede accanto al titolo di Overview, con i numeri. In Wardrobe i tre strumenti diventano riquadri che spiegano a cosa servono, sotto il titolo.",
+        tocca: "Gli strumenti si trovano solo in Wardrobe, tranne How do I look?. Oggi le schede compaiono solo con la barra a sinistra chiusa. Per vedere i riquadri: Riepilogo, scelte tutte insieme, Guardaroba.",
+        focus: "[data-slot=sidebar-inner], h1, .tu-sezioni, .top-actions",
+        fai(d) {
+          tutti(d, "[data-slot=sidebar-inner] [data-slot=sidebar-menu-sub]").forEach((x) => x.remove());
+          if (uno(d, ".outfits-grid")) return TESTATA[1].fai(d);
+          if (uno(d, ".overview-layout")) { uno(d, ".desktop\\:sticky h1").after(nodo(d, sezioni("Pieces"))); return; }
+          AZIONI[1].fai(d);
+        },
+      },
+    ],
+  },
+  {
+    id: "N2", modulo: "Navigazione", titolo: "I comandi sul telefono", copia: "tel-outfit", fermo: true, insieme: ["tel-guardaroba", "tel-outfit"],
+    focus: ".mobile-headrow, main", alta: 844,
+    oggi: "In alto ci sono fino a cinque pulsanti tondi senza nome. Sotto, un secondo titolo, altri due pulsanti e il grande invito al quiz: gli outfit cominciano a metà schermo.",
+    varianti: [
+      {
+        nome: "Una riga di comandi con il nome",
+        testo: "Accanto al titolo restano solo le impostazioni. Sotto, una riga con i comandi di quella pagina, ognuno con il suo nome: qui Suggest e + Outfit, in Wardrobe + Clothes, Mirror, Colours e Declutter. Il quiz diventa una riga sottile e gli outfit salgono.",
+        tocca: "Per aggiungere un capo si passa da Wardrobe.",
         fai(d) {
           uno(d, ".top-actions .top-action--primary")?.remove(); secondari(d).forEach((b) => b.remove());
-          uno(d, ".mobile-settings").replaceWith(nodo(d, `<div class="tu"><button class="tu-b t" style="width:40px;height:40px">${ic("DotsThree", 22)}</button></div>`));
-          tutti(d, ".bottom-nav__tab")[1].after(nodo(d, `<div class="tu tu-piu" style="display:grid;place-content:center"><button class="tu-b p" style="width:50px;height:50px;padding:0">${ic("Plus", 22)}</button></div>`));
+          if (!uno(d, ".outfits-grid")) {
+            const v = (i, t, n = "", p = "") => `<button class="tu-b s ${p}" style="height:36px;padding:0 12px;gap:6px">${ic(i, 15)}${t}${n && `<span class="tu-n">${n}</span>`}</button>`;
+            uno(d, ".mobile-headrow").after(nodo(d, `<div class="tu tu-r tu-strisc" style="gap:8px;padding:14px 16px 6px;overflow:hidden">${v("Plus", "Clothes", "", "p")}${v("MagicWand", "Mirror")}${v("Palette", "Colours")}${v("Broom", "Declutter", "41")}</div>`));
+            return;
+          }
+          uno(d, ".overview-panel-head").replaceWith(nodo(d, `<div class="tu tu-r" style="margin-bottom:12px"><span class="tu-m" style="font-size:14px">10 outfits</span><span class="tu-sp"></span><button class="tu-b">${ic("Lightbulb")}Suggest</button><button class="tu-b p">${ic("Plus")}Outfit</button></div>`));
+          uno(d, ".nudge-banner")?.replaceWith(nodo(d, `<div class="tu tu-r tu-m" style="gap:9px;padding:9px 2px;margin-bottom:2px;border-block:1px solid var(--line);font-size:13px">${ic("Palette", 16)}Match outfits to your skin tone<span class="tu-sp"></span><b style="color:var(--brand)">Take the quiz</b><span style="padding:4px 0 4px 6px">${ic("X", 14)}</span></div>`));
         },
       },
-    ],
-  },
-  {
-    id: "S1", modulo: "Tutta l'app", titolo: "La barra a sinistra", copia: "outfit", focus: "[data-slot=sidebar-inner]", fermo: true, insieme: SIDEBAR_TUTTE,
-    oggi: "\"Overview\" non dice che dentro ci sono gli outfit, e metà delle voci sono rientrate sotto un'altra. Settings è sempre aperto, con dentro cose che usi una volta al mese.",
-    varianti: [
       {
-        nome: "Tutto allo stesso livello",
-        testo: "Outfits, Cheat sheets e Wardrobe diventano voci vere, ognuna con il suo numero. Settings è una riga sola in fondo: le sue schede sono già dentro la finestra.",
-        tocca: "Tocca una scelta scritta: Overview con le sue sotto-voci. \"Pieces\" diventa la vista per sistemare dentro Wardrobe.",
+        nome: "Un + solo, sotto il pollice",
+        testo: "Il + sta al centro della barra in basso e fa la cosa giusta per la pagina: qui un outfit, in Wardrobe un capo, in Travel una valigia. In alto restano Suggest e un pulsante con strumenti e impostazioni. Gli outfit cominciano subito sotto le schede.",
+        tocca: "Gli strumenti si nascondono dietro un tocco. L'invito al quiz diventa una scheda nella griglia: cambia una scelta scritta.",
+        focus: ".mobile-headrow, main, .bottom-nav", css: `.bottom-nav{display:grid!important;grid-template-columns:1fr 1fr 60px 1fr 1fr!important}.bottom-nav__pill{width:74px!important}`,
         fai(d) {
-          const titolo = uno(d, ".desktop\\:sticky h1")?.textContent ?? "", nav = uno(d, "[data-slot=sidebar-content] nav > ul"), accesa = "button[aria-current], button[data-active]:not([data-active=false])", modello = [...nav.children].findLast((l) => !l.querySelector(accesa)).cloneNode(true);
-          const attiva = uno(d, "[data-slot=sidebar-content] nav > ul > li > button[aria-current], [data-slot=sidebar-content] nav > ul > li > button[data-active]:not([data-active=false])")?.closest("li").cloneNode(true);
-          const sotto = uno(d, "[data-slot=sidebar-content] [data-slot=sidebar-menu-sub-button][aria-current], [data-slot=sidebar-content] [data-slot=sidebar-menu-sub-button][data-active]:not([data-active=false])")?.textContent.trim();
-          for (const l of [attiva, modello]) if (l) uno(l, "[data-slot=sidebar-menu-sub]")?.remove();
-          const qui = /^Inspo|^Travel|^Wardrobe/.exec(titolo)?.[0] ?? (sotto === "Pieces" ? "Wardrobe" : "Outfits");
-          const voci = [["TShirt", "Wardrobe", 55], ["CoatHanger", "Outfits", 10], ["Notebook", "Cheat sheets", 1], ["Images", "Inspo", 7], ["Suitcase", "Travel", 3]];
-          nav.replaceChildren(...voci.map(([i, n, q]) => {
-            const on = n === qui && attiva, li = (on ? attiva : modello).cloneNode(true), b = uno(li, "button");
-            uno(li, "svg").replaceWith(nodo(d, ic(i, 16, !!on)));
-            tutti(b, ":scope > span").at(-1).textContent = n;
-            b.append(nodo(d, `<span style="margin-left:auto;font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums">${q}</span>`));
-            return li;
-          }));
-          tutti(d, "[data-slot=sidebar-footer] [data-slot=sidebar-menu-sub]").forEach((x) => x.remove());
-          // Senza "Overview" nella barra, il titolo della pagina prende il nome della voce.
-          if (titolo === "Overview") { uno(d, ".desktop\\:sticky h1").textContent = sotto; const h = uno(d, ".overview-panel-head h2"); if (h) h.style.visibility = "hidden"; }
+          const outfit = uno(d, ".outfits-grid");
+          uno(d, ".top-actions .top-action--primary")?.remove(); secondari(d).forEach((b) => b.remove());
+          uno(d, ".mobile-settings").replaceWith(nodo(d, `<div class="tu tu-r">${outfit ? `<button class="tu-b" style="height:40px;padding:0 13px;gap:6px">${ic("Lightbulb")}Suggest</button>` : ""}<button class="tu-b t" style="width:40px;height:40px">${ic("DotsThree", 22)}</button></div>`));
+          tutti(d, ".bottom-nav__tab")[1].after(nodo(d, `<div class="tu tu-piu" style="display:grid;place-content:center"><button class="tu-b p" style="width:50px;height:50px;padding:0">${ic("Plus", 22)}</button></div>`));
+          uno(d, ".mobile-headrow h1").style.cssText = "flex:none;overflow:visible";
+          // La pillola che segna la pagina segue la sua voce, che si è spostata per far posto al +.
+          const pill = uno(d, ".bottom-nav__pill"), voce = uno(d, ".bottom-nav__tab[aria-current], .bottom-nav__tab.is-active, .bottom-nav__tab[aria-pressed=true]");
+          if (pill && voce) { const a = voce.getBoundingClientRect(), b = pill.getBoundingClientRect(); pill.style.translate = `${a.left + a.width / 2 - b.left - b.width / 2}px 0`; }
+          if (!outfit) return;
+          uno(d, ".overview-panel-head").remove();
+          const q = uno(d, ".nudge-banner"); q?.remove();
+          if (q) outfit.children[1].after(nodo(d, `<div class="tu tu-stage tu-c" style="padding:18px 16px;justify-content:center;gap:12px;border-radius:20px"><span style="color:var(--brand)">${ic("Palette", 24)}</span><b class="tu-t">Which colors suit you?</b><span class="tu-m">Six questions, then every suggestion matches.</span><button class="tu-b s" style="align-self:flex-start">Take the quiz</button></div>`));
         },
       },
     ],
   },
+];
+const APP = [
   {
-    id: "S2", modulo: "Tutta l'app", titolo: "Declutter: decidere cosa tenere", copia: "declutter", focus: "aside.viewer", fermo: true,
+    id: "R1", modulo: "Riordino e backup", titolo: "Declutter: decidere cosa tenere", copia: "declutter", focus: "aside.viewer", fermo: true,
     oggi: "41 capi uno alla volta, ognuno con una foto enorme e solo \"never worn\". Non sai da quanto ce l'hai né in quali outfit sta, e per finire servono 41 decisioni.",
     varianti: [
       {
@@ -85,7 +130,7 @@ const APP = [
     ],
   },
   {
-    id: "S3", modulo: "Tutta l'app", titolo: "Esporta e importa", copia: "esporta", focus: "aside.settings-panel", fermo: true,
+    id: "R2", modulo: "Riordino e backup", titolo: "Esporta e importa", copia: "esporta", focus: "aside.settings-panel", fermo: true,
     oggi: "È l'unica parte in italiano in un'app in inglese. Comandi da terminale e avvisi stanno in mezzo alle scelte, e per importare devi scorrere: niente dice che è lì sotto.",
     varianti: [
       {
