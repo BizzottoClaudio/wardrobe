@@ -264,7 +264,7 @@ export function OverviewPieces({ items, loading = false, error = "", selectedIte
         {selectedCount > 0 && (
           <aside className="overview-selection overview-selection--desktop" aria-label="Selected pieces and tags">
             <div className="overview-selection__header">
-              <div><span className="overview-selection__eyebrow">Overview</span><h2>Selection</h2></div>
+              <div><span className="overview-selection__eyebrow">Pieces</span><h2>Selection</h2></div>
               <button type="button" aria-label="Clear selection" onClick={() => setSelectedIds(new Set())}><X size={17} aria-hidden="true" /></button>
             </div>
             {hiddenSelectedCount > 0 && <p className="overview-selection__hidden">{hiddenSelectedCount} selected {hiddenSelectedCount === 1 ? "piece is" : "pieces are"} hidden by filters.</p>}
@@ -323,7 +323,7 @@ export function OverviewPieces({ items, loading = false, error = "", selectedIte
           </button>
           <div id="overview-mobile-panel" className="overview-drawer__panel" hidden={!mobileExpanded}>
               <div className="overview-selection__header">
-                <div><span className="overview-selection__eyebrow">Overview</span><h2>Selection</h2></div>
+                <div><span className="overview-selection__eyebrow">Pieces</span><h2>Selection</h2></div>
                 <button type="button" aria-label="Collapse selection panel" onClick={() => { setMobileExpanded(false); requestAnimationFrame(() => mobileToggleRef.current?.focus()); }}><X size={17} aria-hidden="true" /></button>
               </div>
               {hiddenSelectedCount > 0 && <p className="overview-selection__hidden">{hiddenSelectedCount} selected {hiddenSelectedCount === 1 ? "piece is" : "pieces are"} hidden by filters.</p>}

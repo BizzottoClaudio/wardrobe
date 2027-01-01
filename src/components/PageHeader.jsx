@@ -1,7 +1,8 @@
 /**
- * The page header above 860px (D3): the view's title on the left, the page's
- * only <h1> on desktop, and the global actions (Import or Add Inspo, Mirror)
- * on the right. Sticky, on the same translucent chrome the old top bar had.
+ * The page header above 860px (D3): the page's title on the left, its only
+ * <h1> on desktop, with the count the page declares (N1: one title per page),
+ * and on the right the page's actions, its one primary last (Add clothes in
+ * Wardrobe, + Outfit in Outfits, New suitcase in Travel; see page-actions.jsx). Sticky, on the same translucent chrome the old top bar had.
  *
  * At phone width it has no box (`display: contents`): the title is
  * MobileHeadRow's, and mobile-chrome.css places the actions row, icon-only,
@@ -16,7 +17,7 @@
  *   they paint inside this header's stacking context. No ancestor up to the
  *   root may add a z-index, transform, filter or isolation (see AppShell).
  */
-export function PageHeader({ title, children }) {
+export function PageHeader({ title, count, children }) {
   return (
     <div
       data-skin-part="page-header"
@@ -35,6 +36,9 @@ export function PageHeader({ title, children }) {
     >
       <h1 className="m-0 text-[29px] leading-[1.05] font-medium tracking-(--track-display) text-(--ink) phone:hidden">
         {title}
+        {Number.isInteger(count) && (
+          <span className="ml-2.5 align-[.2em] text-[17px] font-normal tracking-normal text-(--ink-muted) tabular-nums">{count}</span>
+        )}
       </h1>
       {children}
     </div>

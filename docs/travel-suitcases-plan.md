@@ -114,6 +114,7 @@ Built from `src/components/ui/` (`card`, `checkbox`, `progress`, `toggle-group`,
 ### Travel tab: suitcase list
 
 - The page header row has **New suitcase** (not the global top-actions chip, which stays "Add clothes" on Travel).
+- *Superseded by N1 ([docs/tinder-ui/DECISIONI.md](tinder-ui/DECISIONI.md)): Overview and its sub-entries are gone (Outfits and Cheat sheets are pages, Pieces a view of Wardrobe), New suitcase is the page's one primary in the page header, and Add clothes stays on Wardrobe only, with a photo dropped on the window importing from any page.*
 - Cards: title, "7 / 12 packed", progress bar, up to 4 thumbnails. Tap opens the suitcase.
 - Empty state (`empty`): "Plan what you take on a trip." + **New suitcase**.
 - **New suitcase** opens a dialog with the title field; the save button is disabled while the request runs (no double creation on a slow connection); on success the new suitcase opens, and its empty state offers **Add pieces**.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Broom, Palette } from "@phosphor-icons/react";
+import { Broom, Palette, Plus } from "@phosphor-icons/react";
 import { WardrobeImportFlow } from "./import-flow.jsx";
 import { api } from "./api.js";
 import { loadImportConfig } from "./import-config.js";
@@ -24,33 +24,35 @@ import { AppShell } from "./components/AppShell.jsx";
 import { AppSidebar } from "./components/AppSidebar.jsx";
 import { PageHeader } from "./components/PageHeader.jsx";
 import { AiModeBadge } from "./components/AiModeBadge.jsx";
+import { PageActionButtons, PageActions, PageActionsProvider, usePageActionsRegistry } from "./components/page-actions.jsx";
+import { SectionTabs, sectionTabId } from "./components/SectionTabs.jsx";
+import { useNavCounts } from "./hooks/useNavCounts.js";
+import { useIsPhone } from "./hooks/useIsPhone.js";
+import { WARDROBE_VIEWS, normalizeView, pageLabel, phoneTabOf } from "./navigation.js";
 
 // Everything that is not on the first screen, each in its own chunk.
+// Outfits and Cheat sheets, and Wardrobe › Pieces (N1).
 const Overview = deferred(() => import("./overview.jsx"), "Overview");
+const WardrobePieces = deferred(() => import("./overview.jsx"), "WardrobePieces");
 const Inspo = deferred(() => import("./inspo.jsx"), "Inspo");
 const Travel = deferred(() => import("./travel.jsx"), "Travel");
 const ItemViewer = deferred(() => import("./item-editor.jsx"), "ItemViewer");
 const ColorProfileModal = deferred(() => import("./color-profile.jsx"), "ColorProfileModal");
 const DeclutterPanel = deferred(() => import("./declutter.jsx"), "DeclutterPanel");
 const Onboarding = deferred(() => import("./onboarding.jsx"), "Onboarding");
-const VIEWS = { overview: Overview, inspo: Inspo, travel: Travel };
-const DEFERRED = [ItemViewer, Overview, Inspo, Travel, SettingsPanel, ColorProfileModal, DeclutterPanel, Onboarding];
+// The code of each page (navigation.js); Wardrobe is in the first chunk.
+const VIEWS = { outfits: Overview, sheets: Overview, inspo: Inspo, travel: Travel };
+const DEFERRED = [ItemViewer, Overview, WardrobePieces, Inspo, Travel, SettingsPanel, ColorProfileModal, DeclutterPanel, Onboarding];
 
 const EMPTY_OUTFIT_INDEX = { outfits: {}, byItem: {} };
-const VIEW_TITLES = {
-  wardrobe: "Wardrobe",
-  overview: "Overview",
-  inspo: "Inspo",
-  travel: "Travel",
-};
 
-// The tab you are on, for this browser tab only: a phone that reloads the page
-// after a screen lock comes back to it.
+// The page you are on, for this browser tab only: a phone that reloads the page
+// after a screen lock comes back to it. A tab stored before N1 holds
+// "overview", which opens Outfits.
 const VIEW_KEY = "wardrobe:view";
 function storedView() {
   try {
-    const view = sessionStorage.getItem(VIEW_KEY);
-    return Object.hasOwn(VIEW_TITLES, view) ? view : "wardrobe";
+    return normalizeView(sessionStorage.getItem(VIEW_KEY));
   } catch { return "wardrobe"; }
 }
 
@@ -79,7 +81,13 @@ export function App() {
   const bottomNavRef = useRef(null);
   const topActionsRef = useRef(null);
   const [items, setItems] = useState([]);
-  const [overviewSelectionCount, setOverviewSelectionCount] = useState(0);
+  // Wardrobe's own views (N1): "gallery" to browse, "pieces" to tidy up.
+  const [wardrobeView, setWardrobeView] = useState("gallery");
+  const [piecesSelectionCount, setPiecesSelectionCount] = useState(0);
+  const [pageActions, publishPageActions] = usePageActionsRegistry();
+  const isPhone = useIsPhone();
+  const importActivateRef = useRef(null);
+  const mirrorOpenRef = useRef(null);
   const [activeType, setActiveType] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   // The card the viewer should grow out of. The element itself, not its
@@ -112,14 +120,11 @@ export function App() {
   const [settingsReturnToWizard, setSettingsReturnToWizard] = useState(false);
   const [archiveMaintenanceActive, setArchiveMaintenanceActive] = useState(false);
   const [showInspoImporter, setShowInspoImporter] = useState(false);
-  // Which Overview section is showing. Session state only, never persisted;
-  // reset to Outfits whenever you leave Overview, so it always opens there.
-  const [overviewSection, setOverviewSection] = useState("outfits");
   // Which saved outfits use each piece. Lives here rather than in the Outfits
-  // section because the wardrobe grid is the surface that asks the question,
-  // and that view must not have to mount Overview › Outfits (or wait on the
-  // full outfit list) to answer it. Refetched on every return to the wardrobe
-  // so an outfit built in the meantime is reflected.
+  // page because the wardrobe grid is the surface that asks the question, and
+  // that view must not have to mount Outfits (or wait on the full outfit list)
+  // to answer it. Refetched on every page change so an outfit built in the
+  // meantime is reflected, in the grid and in the sidebar's count.
   const [outfitIndex, setOutfitIndex] = useState(EMPTY_OUTFIT_INDEX);
   const [openOutfitId, setOpenOutfitId] = useState(null);
   // Pieces triaged out of the wardrobe. Held apart from `items` so that every
@@ -148,18 +153,20 @@ export function App() {
     try { sessionStorage.setItem(VIEW_KEY, view); } catch { /* private mode: the tab is just not remembered */ }
   }, [view]);
 
+  // Leaving Wardrobe ends Pieces: it opens on the gallery again, as Overview
+  // used to open on its first section.
   useEffect(() => {
-    if (view !== "overview") {
-      setOverviewSelectionCount(0);
-      setOverviewSection("outfits");
+    if (view !== "wardrobe") {
+      setPiecesSelectionCount(0);
+      setWardrobeView("gallery");
     }
   }, [view, browserState?.archiveGeneration]);
 
   useEffect(() => {
-    // Travel opens the same item sheet, which lists the outfits too. Nothing
-    // shows before the archive generation is known, and an answer asked without
-    // it would be dropped.
-    if (!browserState?.archiveGeneration || (view !== "wardrobe" && view !== "travel")) return undefined;
+    // Travel opens the same item sheet, which lists the outfits too, and the
+    // sidebar counts them on every page. Nothing shows before the archive
+    // generation is known, and an answer asked without it would be dropped.
+    if (!browserState?.archiveGeneration) return undefined;
     let cancelled = false;
     // Silent on failure: the count is an enrichment, and a piece with no
     // outfits looks exactly like a piece whose index didn't load — neither is
@@ -182,11 +189,12 @@ export function App() {
       .catch(() => {});
   }, []);
 
+  // Any page: Declutter is in the sidebar's Tools on every page (N1).
   useEffect(() => {
-    if (wear || view !== "wardrobe" || !browserState?.archiveGeneration) return undefined;
+    if (wear || !browserState?.archiveGeneration) return undefined;
     refreshWear();
     return undefined;
-  }, [wear, view, refreshWear, browserState?.archiveGeneration]);
+  }, [wear, refreshWear, browserState?.archiveGeneration]);
 
   useEffect(() => {
     loadImportConfig()
@@ -288,7 +296,7 @@ export function App() {
     setOpenedVariantId(null);
     setOpenOutfitId(null);
     setOnlyMatches(false);
-    setOverviewSelectionCount(0);
+    setPiecesSelectionCount(0);
     setShowColorQuiz(false);
     setShowDeclutter(false);
     setShowInspoImporter(false);
@@ -336,24 +344,23 @@ export function App() {
       .map((outfit) => ({ ...outfit, pieces: resolveOutfitPieces(outfit, itemsById) }));
   }, [selectedId, outfitIndex, itemsById]);
 
-  const openOverviewSection = useCallback((section) => {
-    whenLoaded(Overview, () => {
-      setOverviewSection(section);
-      showView("overview");
-    });
-  }, []);
-
   const openOutfit = useCallback((outfitId) => {
     whenLoaded(Overview, () => {
       setSelectedId(null);
       setOpenOutfitId(outfitId);
-      openOverviewSection("outfits");
+      showView("outfits");
     });
-  }, [openOverviewSection]);
+  }, []);
 
-  // Wardrobe shortcuts: My colours and Declutter, as buttons beside "How do I
-  // look?" in the top-actions row. The label stays short; the longer sentence
-  // each one used to carry as a card lives in its tooltip.
+  const chooseWardrobeView = useCallback((next) => {
+    if (next === "pieces") whenLoaded(WardrobePieces, () => setWardrobeView("pieces"));
+    else setWardrobeView("gallery");
+  }, []);
+
+  // The tools (N1): How do I look?, My colours and Declutter. On desktop they
+  // are the sidebar's Tools group, on every page; on a phone, until N2, they
+  // stay icon buttons beside the gear (My colours and Declutter on Wardrobe).
+  // The label stays short; the longer sentence lives in the tooltip.
   const colorShortcut = useMemo(() => {
     const season = colorProfile && (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason]);
     return {
@@ -385,10 +392,29 @@ export function App() {
     return { ...base, hint: `Learning what you actually wear: ${wear.loggedDays} / ${wear.daysNeeded} days logged.` };
   }, [wear, retiredItems.length]);
 
-  const shortcuts = view === "wardrobe" && archiveReady ? [colorShortcut, declutterShortcut].filter(Boolean) : [];
+  const shortcuts = isPhone && view === "wardrobe" && archiveReady ? [colorShortcut, declutterShortcut].filter(Boolean) : [];
   // How many icons share the phone's title row (import + mirror + shortcuts),
   // so mobile-chrome.css can keep the title clear of them.
   const topActionCount = archiveMaintenanceActive ? 0 : 2 + shortcuts.length;
+
+  const sidebarTools = [
+    { id: "mirror", hint: "A photo in, honest advice out.", onOpen: (from) => mirrorOpenRef.current?.(from) },
+    { id: "colors", hint: colorShortcut.hint, onOpen: colorShortcut.onOpen },
+    declutterShortcut && { id: "declutter", hint: declutterShortcut.hint, count: declutterShortcut.count, onOpen: declutterShortcut.onOpen },
+  ].filter(Boolean).map((tool) => ({ ...tool, disabled: !archiveReady || archiveMaintenanceActive }));
+
+  // The sidebar's counts: Wardrobe and Outfits from this component's state, the
+  // others read apart; the page on screen publishes its own live count.
+  const navCounts = useNavCounts({ enabled: archiveReady, generation: browserState?.archiveGeneration ?? null, view });
+  const pageCounts = archiveReady ? {
+    ...navCounts,
+    wardrobe: items.length,
+    ...(outfitIndex !== EMPTY_OUTFIT_INDEX && { outfits: Object.keys(outfitIndex.outfits).length }),
+    ...(Number.isInteger(pageActions?.count) && { [view]: pageActions.count }),
+  } : {};
+  const title = pageLabel(view);
+  // The phone names the bar's entry: Outfits also over its Cheat sheets tab.
+  const phoneTitle = phoneTabOf(view).label;
 
   const paletteFilter = useCallback(
     (item) => itemMatchesPalette(item, colorProfile),
@@ -599,8 +625,8 @@ export function App() {
         <AppSidebar
           view={view}
           onSelectView={setView}
-          overviewSection={overviewSection}
-          onSelectOverviewSection={openOverviewSection}
+          counts={pageCounts}
+          tools={sidebarTools}
           aiSetup={aiSetup}
           settingsTab={settingsTab}
           onOpenSettings={openSettingsTab}
@@ -625,40 +651,45 @@ export function App() {
     >
       {/* Everything that belongs to one archive. The key remounts it on every
           archive change, which resets the state its components keep (Inspo's
-          pins, Overview's selection, an outfit draft); App's own state is reset
+          pins, the Pieces selection, an outfit draft); App's own state is reset
           by hand (see the archive-generation effect). Nothing here shows archive
           data before the first generation arrives, so that one keeps the subtree. */}
       <div key={archiveKey} className={`app-shell legacy-ui${selectedItem ? " has-selection" : ""}`}>
+        <PageActionsProvider publish={publishPageActions} actions={pageActions}>
         <ChromeScroll
-          title={VIEW_TITLES[view] || "Wardrobe"}
+          title={phoneTitle}
           barRef={barRef}
           largeRef={largeRef}
           navRef={bottomNavRef}
           actionsRef={topActionsRef}
         />
         <MobileCompactBar
-          title={VIEW_TITLES[view] || "Wardrobe"}
+          title={phoneTitle}
           barRef={barRef}
         />
-        {/* Title and global tools (D3). Navigation and Settings are in the
-            sidebar (S11), so nothing here is needed during archive maintenance:
-            the actions go, the title stays. */}
-        <PageHeader title={VIEW_TITLES[view] || "Wardrobe"}>
-          {/* The .top-actions row: global tools, always in the same place. One
-              import primary per view (relabelled to Add Inspo on Inspo) and
-              Mirror as the secondary everywhere. Overview's sections carry their
-              own + Outfit / Suggest outfit / + Cheat sheet in their header rows.
-              At phone width mobile-chrome.css puts this row, icon-only, beside the gear. */}
-          {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0 desktop:ml-auto" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "overview" && overviewSelectionCount > 0 ? "true" : "false"}>
+        {/* Title and the page's actions (D3, N1). Navigation, Settings and, on
+            desktop, the tools are in the sidebar (S11), so nothing here is
+            needed during archive maintenance: the actions go, the title stays. */}
+        <PageHeader title={title} count={pageActions?.countInTitle === false ? undefined : pageActions?.count}>
+          {/* The .top-actions row. Desktop: the page's actions, its one primary
+              last (Add clothes is the import chip itself, on Wardrobe only; on
+              the other pages the chip shows only while an import has something
+              to say). The import stays mounted on every page for the
+              window-wide drop and paste, and Mirror for its panel, opened from
+              the sidebar. At phone width mobile-chrome.css puts this row,
+              icon-only, beside the gear: import, Mirror and, on Wardrobe, My
+              colours and Declutter, as before N1 (N2 replaces it). */}
+          {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0 desktop:ml-auto" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "wardrobe" && wardrobeView === "pieces" && piecesSelectionCount > 0 ? "true" : "false"}>
             <WardrobeImportFlow
               onGarmentApproved={addImportedItem}
               externalSetup={aiSetup}
-              idleLabel={view === "inspo" ? "Add Inspo" : undefined}
-              onIdleActivate={view === "inspo" ? () => setShowInspoImporter(true) : undefined}
+              quiet={!isPhone && view !== "wardrobe"}
+              activateRef={importActivateRef}
             />
+            {!isPhone && <PageActionButtons actions={pageActions} />}
             {/* Remounts on every view change (key={view}) so the spark
                 animation replays on arrival. */}
-            <Mirror key={view} items={items} />
+            <Mirror key={view} items={items} hideTrigger={!isPhone} openRef={mirrorOpenRef} />
             {shortcuts.map((shortcut) => (
               <button
                 key={shortcut.id}
@@ -678,7 +709,7 @@ export function App() {
 
         <div className="app-shell__page">
           <MobileHeadRow
-            title={VIEW_TITLES[view] || "Wardrobe"}
+            title={phoneTitle}
             onSettings={openSettings}
             badge={<AiModeBadge setup={aiSetup} />}
             largeRef={largeRef}
@@ -693,19 +724,13 @@ export function App() {
               emptyMessage="È in corso un’operazione sull’archivio: il guardaroba torna disponibile appena finisce. Dettagli in Settings › Esporta e importa."
               noun="archive"
             />
-          ) : view === "overview" ? (
+          ) : view === "outfits" || view === "sheets" ? (
             <Overview
               items={items}
               premiumAllowed={premiumAllowed}
               provider={aiSetup?.provider ?? null}
-              loading={loading}
-              error={error}
-              selectedItemId={selectedId}
-              onOpenItem={openItem}
-              onItemsUpdated={applyBulkItemUpdates}
-              onSelectionChange={setOverviewSelectionCount}
-              section={overviewSection}
-              onSectionChange={setOverviewSection}
+              section={view}
+              onSectionChange={setView}
               colorProfile={colorProfile}
               onOpenColorQuiz={() => whenLoaded(ColorProfileModal, () => setShowColorQuiz(true))}
               openOutfitId={openOutfitId}
@@ -713,70 +738,101 @@ export function App() {
               archiveGeneration={browserState?.archiveGeneration}
             />
           ) : view === "inspo" ? (
-          <Inspo showImporter={showInspoImporter} onImporterClose={() => setShowInspoImporter(false)} />
-        ) : view === "travel" ? (
-          <Travel
-            items={items}
-            retiredItems={retiredItems}
-            archiveGeneration={browserState?.archiveGeneration ?? 0}
-            onOpenItem={openItem}
-            onReloadItems={reloadItems}
-          />
-        ) : (
-          <PageShell
-            count={onlyMatches ? visibleItems.length : items.length}
-            noun={onlyMatches && colorProfile ? `${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"} match` : "piece"}
-            categories={availableTypes}
-            activeCategory={activeType}
-            onCategory={chooseType}
-            navLabel="Filter wardrobe by item type"
-            navExtra={colorProfile && (
-              <button
-                type="button"
-                className={`color-filter-btn${onlyMatches ? " active" : ""}`}
-                onClick={() => setOnlyMatches((current) => !current)}
-                aria-pressed={onlyMatches}
-                title={onlyMatches ? "Show all pieces" : `Show only pieces matching your ${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"}`}
-              >
-                <span
-                  className="season-dot"
-                  style={{ backgroundColor: (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.accent }}
-                  aria-hidden="true"
-                />
-                Matches my colors
-              </button>
-            )}
-          >
-            <PageStatus
-              loading={loading}
-              error={error}
-              empty={!items.length}
-              emptyMessage="Drop, paste, or add a photo to import your first piece."
-              noun="wardrobe"
+            <>
+              <PageActions primary={{ id: "add-inspo", label: "Add Inspo", icon: Plus, haspopup: "dialog", onActivate: () => setShowInspoImporter(true) }} />
+              <Inspo showImporter={showInspoImporter} onImporterClose={() => setShowInspoImporter(false)} />
+            </>
+          ) : view === "travel" ? (
+            <Travel
+              items={items}
+              retiredItems={retiredItems}
+              archiveGeneration={browserState?.archiveGeneration ?? 0}
+              onOpenItem={openItem}
+              onReloadItems={reloadItems}
             />
-
-            {!!items.length && (
-              visibleItems.length === 0 ? (
-                <p className="empty" style={{ margin: "48px 0", textAlign: "center" }}>
-                  No pieces match your {(SEASONS[colorProfile?.season] || SEASONS[colorProfile?.parentSeason])?.label || "seasonal"} palette.
-                </p>
-              ) : (
-                <section className="gallery-grid" aria-label={`${TYPE_MAP[activeType]?.label || "All"} wardrobe items`}>
-                  {visibleItems.map((item, index) => (
-                    <GalleryItem
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      selected={selectedId === item.id}
-                      outfitCount={outfitIndex.byItem[item.id]?.length || 0}
-                      onOpen={openItem}
+          ) : (
+            <>
+              {/* Declared for N2 (the phone's single +): the import chip draws it. */}
+              <PageActions primary={{ id: "add-clothes", label: "Add clothes", icon: Plus, inHeader: false, onActivate: () => importActivateRef.current?.() }} />
+              <div className="px-(--page-x) pt-3 phone:pt-2">
+                <SectionTabs
+                  tabs={WARDROBE_VIEWS.map((entry) => entry.id === "pieces" ? { ...entry, hint: "Search, select several pieces and tag them" } : entry)}
+                  current={wardrobeView}
+                  onSelect={chooseWardrobeView}
+                  label="Wardrobe views"
+                  idPrefix="wardrobe"
+                  panelId="wardrobe-panel"
+                />
+              </div>
+              <div id="wardrobe-panel" role="tabpanel" aria-labelledby={sectionTabId("wardrobe", wardrobeView)}>
+                {wardrobeView === "pieces" ? (
+                  <WardrobePieces
+                    items={items}
+                    loading={loading}
+                    error={error}
+                    selectedItemId={selectedId}
+                    onOpenItem={openItem}
+                    onItemsUpdated={applyBulkItemUpdates}
+                    onSelectionChange={setPiecesSelectionCount}
+                  />
+                ) : (
+                  <PageShell
+                    count={onlyMatches ? visibleItems.length : items.length}
+                    noun={onlyMatches && colorProfile ? `${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"} match` : "piece"}
+                    categories={availableTypes}
+                    activeCategory={activeType}
+                    onCategory={chooseType}
+                    navLabel="Filter wardrobe by item type"
+                    navExtra={colorProfile && (
+                      <button
+                        type="button"
+                        className={`color-filter-btn${onlyMatches ? " active" : ""}`}
+                        onClick={() => setOnlyMatches((current) => !current)}
+                        aria-pressed={onlyMatches}
+                        title={onlyMatches ? "Show all pieces" : `Show only pieces matching your ${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"}`}
+                      >
+                        <span
+                          className="season-dot"
+                          style={{ backgroundColor: (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.accent }}
+                          aria-hidden="true"
+                        />
+                        Matches my colors
+                      </button>
+                    )}
+                  >
+                    <PageStatus
+                      loading={loading}
+                      error={error}
+                      empty={!items.length}
+                      emptyMessage="Drop, paste, or add a photo to import your first piece."
+                      noun="wardrobe"
                     />
-                  ))}
-                </section>
-              )
-            )}
-          </PageShell>
-        )}
+
+                    {!!items.length && (
+                      visibleItems.length === 0 ? (
+                        <p className="empty" style={{ margin: "48px 0", textAlign: "center" }}>
+                          No pieces match your {(SEASONS[colorProfile?.season] || SEASONS[colorProfile?.parentSeason])?.label || "seasonal"} palette.
+                        </p>
+                      ) : (
+                        <section className="gallery-grid" aria-label={`${TYPE_MAP[activeType]?.label || "All"} wardrobe items`}>
+                          {visibleItems.map((item, index) => (
+                            <GalleryItem
+                              key={item.id}
+                              item={item}
+                              index={index}
+                              selected={selectedId === item.id}
+                              outfitCount={outfitIndex.byItem[item.id]?.length || 0}
+                              onOpen={openItem}
+                            />
+                          ))}
+                        </section>
+                      )
+                    )}
+                  </PageShell>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         <BottomNav view={view} onSelect={setView} navRef={bottomNavRef} />
@@ -796,7 +852,7 @@ export function App() {
             retiredItems={retiredItems}
             onSetStatus={setItemStatus}
             onClose={() => setShowDeclutter(false)}
-            onGoToOutfits={() => { setShowDeclutter(false); openOverviewSection("outfits"); }}
+            onGoToOutfits={() => { setShowDeclutter(false); setView("outfits"); }}
           />
         )}
 
@@ -810,6 +866,7 @@ export function App() {
             active={showOnboarding && !settingsTab}
           />
         )}
+        </PageActionsProvider>
       </div>
     </AppShell>
   );

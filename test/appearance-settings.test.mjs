@@ -70,15 +70,18 @@ test("Appearance is the last Settings tab and stays out of the sidebar", () => {
   for (const tab of tabs) assert.equal(html.includes(`<span>${tab.label}</span>`), tab.sidebar !== false, tab.label);
 });
 
-test("the sidebar lists Overview's sections and marks the open one only on Overview", () => {
+// N1: Overview and its sub-entries are gone; Outfits and Cheat sheets are pages
+// of their own, and Pieces is a view inside Wardrobe (test/navigation.test.mjs).
+test("the sidebar lists every page and marks only the open one", () => {
   const current = (view) => {
     const html = renderToStaticMarkup(createElement(sidebarUi.SidebarProvider, null,
-      createElement(sidebar.AppSidebar, { view, onSelectView() {}, overviewSection: "pieces", onSelectOverviewSection() {}, aiSetup: null, settingsTab: null, onOpenSettings() {} })));
-    for (const label of ["Outfits", "Cheat sheets", "Pieces"]) assert.ok(html.includes(`<span>${label}</span>`), label);
-    return [...html.matchAll(/<button[^>]*aria-current="true"[^>]*><span>([^<]+)<\/span>/g)].map((match) => match[1]);
+      createElement(sidebar.AppSidebar, { view, onSelectView() {}, aiSetup: null, settingsTab: null, onOpenSettings() {} })));
+    for (const label of ["Wardrobe", "Outfits", "Cheat sheets", "Inspo", "Travel"]) assert.ok(html.includes(`<span>${label}</span>`), label);
+    for (const label of ["Overview", "Pieces"]) assert.ok(!html.includes(`<span>${label}</span>`), label);
+    return [...html.matchAll(/<button[^>]*aria-current="page"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>([^<]+)<\/span>/g)].map((match) => match[1]);
   };
-  assert.deepEqual(current("overview"), ["Pieces"]);
-  assert.deepEqual(current("wardrobe"), []);
+  assert.deepEqual(current("sheets"), ["Cheat sheets"]);
+  assert.deepEqual(current("wardrobe"), ["Wardrobe"]);
 });
 
 test("the options are the known skins, the default first, each with a small preview", () => {

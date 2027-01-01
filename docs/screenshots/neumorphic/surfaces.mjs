@@ -74,8 +74,9 @@ export async function open(page, ctx, view, { server = "demo" } = {}) {
     // loads of the same commit differ.
     const problem = await page.evaluate((demo) => {
       if (document.querySelector("[data-page-status=error]")) return "a page loading error";
-      const shortcuts = [...document.querySelectorAll(".top-actions .top-action--secondary:not(.ai-action)")];
-      if (demo && shortcuts.length && !shortcuts.some((button) => button.getAttribute("aria-label") === "Declutter")) return "a missing Declutter shortcut";
+      // Desktop: the sidebar's Tools (N1); phone: the icons beside the gear.
+      const shortcuts = [...document.querySelectorAll("[data-tool]:not([data-tool=mirror]), .top-actions .top-action--secondary:not(.ai-action)")];
+      if (demo && shortcuts.length && !shortcuts.some((button) => button.getAttribute("aria-label") === "Declutter" || button.dataset.tool === "declutter")) return "a missing Declutter shortcut";
       return null;
     }, server === "demo");
     if (!problem) break;
@@ -94,10 +95,17 @@ async function settings(page, ctx, tabName) {
   if (tabName) { await page.click(page.css(".settings-tab", tabName)); await page.wait(ctx.settle(1000)); }
 }
 
+// What Overview's sections became with N1. Cheat sheets: a page of the sidebar
+// on desktop, the second tab of Outfits on a phone. Pieces: the second tab of
+// Wardrobe. (Before N1: Overview, then a sub-entry or a tab.)
 async function overviewTab(page, ctx, tabName, server = "demo") {
-  await open(page, ctx, "Overview", { server });
-  // Desktop: a sub-entry of the sidebar. Phone (and older commits): a tab in the page.
-  await page.click(page.css("[data-slot=sidebar-menu-sub-button], [role=tab]", tabName));
+  await open(page, ctx, null, { server });
+  // A sidebar entry (desktop) or, on a phone, a tab of Outfits.
+  if (tabName !== "Pieces" && await page.exists(page.button(tabName))) await page.click(page.button(tabName));
+  else {
+    if (tabName !== "Pieces") { await page.click(page.button("Outfits")); await page.wait(ctx.settle(1200)); }
+    await page.click(page.tab(tabName));
+  }
   await page.wait(ctx.settle(1000));
 }
 
@@ -108,7 +116,7 @@ async function openItem(page, ctx, name) {
 }
 
 async function openOutfit(page, ctx, name) {
-  await open(page, ctx, "Overview");
+  await open(page, ctx, "Outfits");
   await page.click(page.css(".outfit-card", name));
   await page.wait(ctx.settle(1800));
 }
@@ -146,35 +154,36 @@ export const SURFACES = [
   s("item-viewer-add-variant", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click(p.button("Add a way to wear it")); await p.wait(c.settle(1200)); }),
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards
-  s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click(".top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
-  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css('.top-actions .top-action--secondary', "Autumn")); await p.locate(p.css(".modeled-hero-photo")); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
-  s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('.top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
+  // Desktop: the sidebar's Tools (N1); phone: the icons beside the gear.
+  s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click("[data-tool=colors], .top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
+  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css("[data-tool=colors], .top-actions .top-action--secondary", /Autumn|My colours/)); await p.locate(p.css(".modeled-hero-photo")); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
+  s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('[data-tool=declutter], .top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
   // Global actions
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
   // Chip in the ready state ("Add clothes"); clicking it would only open the file picker.
   s("import-ready", "import", async (p, c) => { await open(p, c); await p.locate(p.button(/^(Add clothes|Import)/)); }, { fakes: ["import-ready"] }),
   s("mirror", "mirror", async (p, c) => { await open(p, c); await p.click(p.button("How do I look?")); await p.wait(c.settle(1500)); }),
-  // Overview › Outfits
-  s("overview-outfits", "outfits", (p, c) => open(p, c, "Overview")),
-  s("overview-outfits-empty", "outfits", (p, c) => open(p, c, "Overview", { server: "empty" }), { server: "empty" }),
-  s("overview-outfits-hover", "outfits", async (p, c) => { await open(p, c, "Overview"); await p.hover(p.css(".outfit-card", "Weekend layers")); await p.wait(c.settle(600)); }, { devices: ["desktop"] }),
+  // Outfits (Overview › Outfits before N1)
+  s("overview-outfits", "outfits", (p, c) => open(p, c, "Outfits")),
+  s("overview-outfits-empty", "outfits", (p, c) => open(p, c, "Outfits", { server: "empty" }), { server: "empty" }),
+  s("overview-outfits-hover", "outfits", async (p, c) => { await open(p, c, "Outfits"); await p.hover(p.css(".outfit-card", "Weekend layers")); await p.wait(c.settle(600)); }, { devices: ["desktop"] }),
   s("outfit-viewer", "outfits", (p, c) => openOutfit(p, c, "Weekend layers")),
   s("outfit-viewer-photo", "outfits", (p, c) => openOutfit(p, c, "Gallery opening")),
   s("outfit-viewer-processing", "outfits", (p, c) => openOutfit(p, c, "Rainy commute")),
   s("outfit-viewer-error", "outfits", (p, c) => openOutfit(p, c, "Dinner in black")),
   s("outfit-viewer-out-of-date", "outfits", (p, c) => openOutfit(p, c, "Office autumn")),
-  s("outfit-new", "picker", async (p, c) => { await open(p, c, "Overview"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800)); }),
+  s("outfit-new", "picker", async (p, c) => { await open(p, c, "Outfits"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800)); }),
   s("outfit-new-selected", "picker", async (p, c) => {
-    await open(p, c, "Overview"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800));
+    await open(p, c, "Outfits"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800));
     for (const name of ["Cream knit sweater", "Dark denim jeans", "Brown leather loafers"]) { await p.click(p.css(".piece-picker__item, .piece-picker button", name)); await p.wait(c.settle(300)); }
     await p.wait(c.settle(800));
   }),
-  s("suggest-outfit", "outfits", async (p, c) => { await open(p, c, "Overview"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1800)); }),
+  s("suggest-outfit", "outfits", async (p, c) => { await open(p, c, "Outfits"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1800)); }),
   s("suggest-deck", "outfits", async (p, c) => {
-    await open(p, c, "Overview"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1500));
+    await open(p, c, "Outfits"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1500));
     await p.click(p.button("Generate suggestions")); await p.wait(c.settle(2200));
   }, { fakes: ["suggestions"] }),
-  // Overview › Cheat sheets
+  // Cheat sheets (Overview › Cheat sheets before N1)
   s("overview-cheat-sheets", "cheat", (p, c) => overviewTab(p, c, "Cheat sheets")),
   s("overview-cheat-sheets-empty", "cheat", (p, c) => overviewTab(p, c, "Cheat sheets", "empty"), { server: "empty" }),
   s("cheat-sheet-new", "cheat", async (p, c) => {
@@ -192,7 +201,7 @@ export const SURFACES = [
     await p.click(p.css("button[aria-haspopup=menu]", "Beautify options")); await p.wait(c.settle(600));
   }),
   s("cheat-sheet-view", "cheat", async (p, c) => { await overviewTab(p, c, "Cheat sheets"); await p.click(p.css(".cheat-sheet-card, .cheat-collection button, [class*=cheat] button", "Capsule")); await p.wait(c.settle(1500)); }),
-  // Overview › Pieces
+  // Wardrobe › Pieces (Overview › Pieces before N1; surface names kept for the baselines)
   s("overview-pieces", "overview", (p, c) => overviewTab(p, c, "Pieces")),
   s("overview-pieces-empty", "overview", (p, c) => overviewTab(p, c, "Pieces", "empty"), { server: "empty" }),
   s("overview-pieces-selection", "overview", async (p, c) => {
