@@ -1,7 +1,7 @@
 /* N17 · Inspo: the importer (tabs, URL field, drop zone, queue, errors), the pin's
-   notes and the wishlist's Retry. Inventory: overview §6.
-   Pins and wishlist pieces are .gallery-item cards: wardrobe.css paints them (a pin's
-   photo sits in a paper frame), and the category row above them. */
+   notes, the wishlist's wide cards (I1) and their Retry. Inventory: overview §6.
+   Pins are .gallery-item cards: wardrobe.css paints them (a pin's photo sits in a
+   paper frame). */
 @layer skin.areas {
   /* ─── Text areas: fields ─────────────────────────────────────────────────── */
   [data-skin="neumorphic"] :where(.inspo-notes-field textarea),
@@ -160,6 +160,53 @@
     transform: none;
   }
 
+  /* ─── The page: Looks on top, Wishlist below (I1) ────────────────────────── */
+  /* A wish is a garment card laid on its side: one raised face (the cutout's stage
+     a shallow well in it), like the wardrobe's cards, so the page keeps one family.
+     The garment and the look's thumbnail are the only colour (D-rules). */
+  [data-skin="neumorphic"] :where(.inspo-wish__open) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.inspo-wish__art) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.inspo-wish__source-photo) { background: var(--neu-well); }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.inspo-wish__open):hover {
+      transform: translateY(-3px);
+      border-color: transparent;
+      background: var(--neu-face) border-box;
+      box-shadow: var(--neu-raised-3);
+    }
+    [data-skin="neumorphic"] :where(.inspo-wish.selected .inspo-wish__open):hover {
+      box-shadow: var(--neu-selected-card), var(--neu-raised-3);
+    }
+  }
+  [data-skin="neumorphic"] :where(.inspo-wish__open):focus-visible {
+    box-shadow: var(--neu-raised-3);
+    outline: var(--neu-focus-outline);
+    outline-offset: 3px;
+  }
+  [data-skin="neumorphic"] :where(.inspo-wish__open):active {
+    transform: scale(.97);
+    box-shadow: var(--neu-raised-2);
+  }
+  [data-skin="neumorphic"] :where(.inspo-wish.selected .inspo-wish__open) {
+    border-color: transparent;
+    box-shadow: var(--neu-selected-card), var(--neu-raised-2);
+  }
+  /* On a wide card the top corner is the name's: Retry goes to the lower corner,
+     where the source line leaves it room. */
+  [data-skin="neumorphic"] :where(.inspo-wish .inspo-wish__retry) {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+  }
+
   @media (max-width: 860px) {
     [data-skin="neumorphic"] :where(.inspo-queue) {
       margin: -10px;
@@ -171,7 +218,10 @@
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.inspo-tabs button):active,
-    [data-skin="neumorphic"] :where(.wishlist-retry-badge):active { transform: none; }
+    [data-skin="neumorphic"] :where(.wishlist-retry-badge):active,
+    [data-skin="neumorphic"] :where(.inspo-wish__open):hover,
+    [data-skin="neumorphic"] :where(.inspo-wish__open):focus-visible,
+    [data-skin="neumorphic"] :where(.inspo-wish__open):active { transform: none; }
   }
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.inspo-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
@@ -184,7 +234,10 @@
     [data-skin="neumorphic"] :where(.inspo-url-field textarea),
     [data-skin="neumorphic"] :where(.inspo-dropzone),
     [data-skin="neumorphic"] :where(.inspo-tabs),
-    [data-skin="neumorphic"] :where(.wishlist-retry-badge) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.wishlist-retry-badge),
+    [data-skin="neumorphic"] :where(.inspo-wish__open) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.inspo-wish.selected .inspo-wish__open) { outline: 3px solid Highlight; outline-offset: 2px; }
+    [data-skin="neumorphic"] :where(.inspo-wish__open):focus-visible { outline-color: Highlight; }
     [data-skin="neumorphic"] :where(.inspo-notes-field textarea):focus,
     [data-skin="neumorphic"] :where(.inspo-url-field textarea):focus { border-color: Highlight; }
     [data-skin="neumorphic"] :where(.inspo-tabs button.active) { border-color: Highlight; }

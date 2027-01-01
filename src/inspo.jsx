@@ -2,18 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, Check, MagicWand, SpinnerGap, UploadSimple, X } from "@phosphor-icons/react";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { api } from "./api.js";
-import { BASE_GARMENT_CATEGORIES, INSPO_CATEGORIES as CATEGORIES, CATEGORY_LABEL } from "./categories.js";
-import { GalleryItem } from "./gallery-item.jsx";
+import { BASE_GARMENT_CATEGORIES, CATEGORY_LABEL, TYPE_MAP } from "./categories.js";
 import { ItemViewer } from "./item-editor.jsx";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { PanelActions } from "./components/PanelActions.jsx";
-import { PageShell } from "./components/PageShell.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { ModeledHero } from "./components/ModeledHero.jsx";
 import { EditableTitle } from "./components/EditableTitle.jsx";
 import { GenerateButton, StageChip, StageStatus } from "./components/ModelPhotoControls.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
-import { useTypeFilteredItems } from "./hooks/useTypeFilteredItems.js";
 import "./inspo.css";
 import "./wishlist.css";
 
@@ -184,10 +181,9 @@ function InspoImporter({ onClose, onImported }) {
 }
 
 // ─── PinCard ──────────────────────────────────────────────────────────────────
-// Styled identically to GalleryItem (title outside the card, no inline
-// actions) so a pin and a wardrobe/wishlist piece read as the same family in
-// one mixed grid — the only difference is a cover-fit photo instead of a
-// contain-fit cutout. Detect/re-detect and editing live in PinViewer now,
+// Styled like GalleryItem (title outside the card, no inline actions) so the
+// Looks row reads as the same family as the wardrobe grid — the only
+// difference is a cover-fit photo instead of a contain-fit cutout. Detect/re-detect and editing live in PinViewer now,
 // not as buttons sitting in the grid.
 function PinCard({ pin, index, wishlistCount, onOpen }) {
   const categoryLabel = pin.category ? (CATEGORY_LABEL[pin.category] || pin.category) : "Unclassified";
@@ -327,26 +323,185 @@ function PinViewer({ pin, wishlistCount, onClose, onSave, onDelete, onDetect, op
   );
 }
 
+// ─── WishCard ─────────────────────────────────────────────────────────────────
+// A wishlist piece as a wide card: the cutout on its little stage, name and
+// type, and underneath the look it was detected out of — a thumbnail of that
+// photo and its name — so the page answers "where did I see this?" without a
+// filter or a second screen. A piece whose photo was deleted says so instead of
+// pointing at nothing.
+function WishCard({ item, source, sourceMissing, index, selected, retrying, onOpen, onRetry }) {
+  const type = TYPE_MAP[item.part];
+  const name = item.name || type?.singular || "Wishlist piece";
+  const isProcessing = item.generateStatus === "processing";
+  const isError = item.generateStatus === "error";
+  const sourceName = source ? (source.name || "an untitled look") : "";
+  const photo = item.thumbnail || item.image;
+
+  return (
+    <li
+      className={`inspo-wish${selected ? " selected" : ""}${isError ? " is-failed" : ""}`}
+      style={{ "--stagger-index": Math.min(index, 11) }}
+    >
+      <button
+        type="button"
+        className="inspo-wish__open"
+        onClick={(event) => onOpen(item.id, event.currentTarget)}
+        aria-label={`View ${name}${sourceName ? `, from ${sourceName}` : ""}`}
+        aria-pressed={selected}
+        data-part={item.part}
+        data-testid={`inspo-wish-${item.id}`}
+      >
+        <span className="inspo-wish__art" aria-hidden="true">
+          {photo && <OptimizedImage src={photo} alt="" sizes="88px" />}
+        </span>
+        <span className="inspo-wish__text">
+          <span className="inspo-wish__name">{name}</span>
+          <span className="inspo-wish__type">{isProcessing ? "Making the cutout…" : (type?.label || "Other")}</span>
+          {source ? (
+            <span className="inspo-wish__source">
+              <OptimizedImage className="inspo-wish__source-photo" src={source.image} alt="" sizes="24px" />
+              <span className="inspo-wish__source-name">from {sourceName}</span>
+            </span>
+          ) : sourceMissing ? (
+            <span className="inspo-wish__source inspo-wish__source--gone">Its photo was deleted</span>
+          ) : null}
+        </span>
+      </button>
+      {isError && (
+        <button
+          type="button"
+          className="wishlist-retry-badge inspo-wish__retry"
+          onClick={(event) => onRetry(event, item.id)}
+          disabled={retrying}
+          aria-label={`Retry generating a clean image for ${name}`}
+          title={item.generateError || "Cutout generation failed"}
+        >
+          {retrying
+            ? <SpinnerGap size={13} className="wishlist-retry-spinner" aria-hidden="true" />
+            : <ArrowCounterClockwise size={13} aria-hidden="true" />}
+          Retry
+        </button>
+      )}
+    </li>
+  );
+}
+
+function SectionHeading({ id, title, count }) {
+  return (
+    <header className="gallery-header inspo-section__head">
+      <h2 id={id} className="inspo-section__title">
+        {title} <span className="inspo-section__count">{count}</span>
+      </h2>
+    </header>
+  );
+}
+
+// ─── InspoBoard ───────────────────────────────────────────────────────────────
+// The whole page, one scroll: the looks you saved on top, the pieces detected
+// out of them below. Pins and wishlist pieces are one pipeline, not two
+// features — a piece only ever comes from detecting it in a pin (see
+// detectAndCreateWishlistItems in scripts/wishlist-api.mjs; there is no
+// standalone "add to wishlist" route) — so each piece carries the photo it came
+// from, joined here on `sourcePinId`. There are no filters: the category pills
+// that used to sit on top hid one half of the page or the other, and a board of
+// a few dozen things reads fine whole. Pure, so it renders in tests.
+export function InspoBoard({
+  pins,
+  wishlistItems,
+  loading = false,
+  error = "",
+  selectedItemId = null,
+  retryingId = null,
+  onOpenPin = () => {},
+  onOpenItem = () => {},
+  onRetryItem = () => {},
+  children,
+}) {
+  const pinsById = new Map(pins.map((pin) => [pin.id, pin]));
+  const wishlistCounts = {};
+  for (const item of wishlistItems) {
+    if (item.sourcePinId) wishlistCounts[item.sourcePinId] = (wishlistCounts[item.sourcePinId] || 0) + 1;
+  }
+  const empty = !pins.length && !wishlistItems.length;
+  const showSections = !loading && !empty;
+
+  return (
+    <main className="gallery-pane inspo-board">
+      <PageStatus
+        loading={loading}
+        error={error}
+        empty={empty}
+        emptyMessage="Add a photo you like to start your board. The pieces in it get detected and saved to your wishlist."
+        noun="inspo"
+      />
+
+      {showSections && (
+        <>
+          <section className="inspo-section inspo-section--looks" aria-labelledby="inspo-looks-title">
+            <SectionHeading id="inspo-looks-title" title="Looks" count={pins.length} />
+            {pins.length ? (
+              <div className="gallery-grid inspo-looks-grid">
+                {pins.map((pin, index) => (
+                  <PinCard
+                    key={pin.id}
+                    pin={pin}
+                    index={index}
+                    wishlistCount={wishlistCounts[pin.id] || 0}
+                    onOpen={onOpenPin}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="inspo-section__empty">No looks yet. Add a photo you like and it shows up here.</p>
+            )}
+          </section>
+
+          <section className="inspo-section inspo-section--wishlist" aria-labelledby="inspo-wishlist-title">
+            <SectionHeading id="inspo-wishlist-title" title="Wishlist" count={wishlistItems.length} />
+            {wishlistItems.length ? (
+              <ul className="inspo-wish-grid">
+                {wishlistItems.map((item, index) => {
+                  const source = item.sourcePinId ? pinsById.get(item.sourcePinId) || null : null;
+                  return (
+                    <WishCard
+                      key={item.id}
+                      item={item}
+                      source={source}
+                      sourceMissing={!!item.sourcePinId && !source}
+                      index={index}
+                      selected={selectedItemId === item.id}
+                      retrying={retryingId === item.id}
+                      onOpen={onOpenItem}
+                      onRetry={onRetryItem}
+                    />
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="inspo-section__empty">
+                Nothing on your wishlist yet. Open a look and choose Detect items to save the pieces you like.
+              </p>
+            )}
+          </section>
+        </>
+      )}
+
+      {children}
+    </main>
+  );
+}
+
 // ─── Inspo (main page) ────────────────────────────────────────────────────────
-// Inspo pins and Wishlist pieces are one pipeline, not two features: a piece
-// can only ever come from detecting it out of a pin (see
-// detectAndCreateWishlistItems in scripts/wishlist-api.mjs — there is no
-// standalone "add to wishlist" route). The nav says exactly that, in two
-// groups: "Sources" is every pin you imported, and everything past the divider
-// — "All" plus each garment type — is the pieces detected out of them. The two
-// never mix in one grid, so a garment can't appear twice (once inside the photo
-// it came from, once as its own cutout) the way it did when "All" showed both.
 export function Inspo({ showImporter, onImporterClose }) {
   const [pins, setPins] = useState([]);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeCategory, setActiveCategory] = useState("all");
   const [selectedPinId, setSelectedPinId] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [openedFrom, setOpenedFrom] = useState(null);
-  // Stable, so memo(GalleryItem) can skip every card whose `selected` did not change.
   const openItem = useCallback((id, element) => { setOpenedFrom(element); setSelectedItemId(id); }, []);
+  const openPin = useCallback((id, element) => { setOpenedFrom(element); setSelectedPinId(id); }, []);
   const [retryingId, setRetryingId] = useState(null);
 
   useEffect(() => {
@@ -384,21 +539,7 @@ export function Inspo({ showImporter, onImporterClose }) {
 
   const selectedPin = pins.find((p) => p.id === selectedPinId) || null;
   const selectedItem = wishlistItems.find((item) => item.id === selectedItemId) || null;
-
-  const wishlistCounts = {};
-  for (const item of wishlistItems) {
-    if (item.sourcePinId) wishlistCounts[item.sourcePinId] = (wishlistCounts[item.sourcePinId] || 0) + 1;
-  }
-
-  // A pin is a source whatever it depicts, so "Sources" is unfiltered — its own
-  // stored category (full_look, a garment type, or nothing yet) is a detection
-  // outcome and never decided which pill it belongs under.
-  const showingSources = activeCategory === "sources";
-  const visiblePins = showingSources ? pins : [];
-  // Sources falls through to a sentinel that matches no part, so the pieces grid
-  // stays empty there; every other pill is a real garment filter, and "all"
-  // passes straight through.
-  const visibleItems = useTypeFilteredItems(wishlistItems, showingSources ? "__none__" : activeCategory);
+  const selectedPinWishCount = selectedPin ? wishlistItems.filter((item) => item.sourcePinId === selectedPin.id).length : 0;
 
   const handleImported = (created) => {
     setPins((current) => [...current, ...created]);
@@ -455,64 +596,18 @@ export function Inspo({ showImporter, onImporterClose }) {
     }
   };
 
-  const totalCount = pins.length + wishlistItems.length;
-
   return (
-    <PageShell
-      count={totalCount}
-      noun="item"
-      categories={CATEGORIES}
-      activeCategory={activeCategory}
-      onCategory={setActiveCategory}
-      renderCategory={(cat) => cat.id === "sources" && pins.length ? `${cat.label} (${pins.length})` : cat.label}
-      navLabel="Filter inspo by category"
+    <InspoBoard
+      pins={pins}
+      wishlistItems={wishlistItems}
+      loading={loading}
+      error={error}
+      selectedItemId={selectedItemId}
+      retryingId={retryingId}
+      onOpenPin={openPin}
+      onOpenItem={openItem}
+      onRetryItem={retryItem}
     >
-      <PageStatus
-        loading={loading}
-        error={error}
-        empty={!totalCount}
-        emptyMessage="Drop, paste, or add a photo to start your board — individual pieces get detected automatically."
-        filterEmpty={!!totalCount && !visiblePins.length && !visibleItems.length}
-        filterEmptyMessage={pins.length && !wishlistItems.length
-          ? "Nothing detected yet — open a pin and run Detect items."
-          : "Nothing in this category yet."}
-        noun="inspo"
-      />
-
-      {(!!visiblePins.length || !!visibleItems.length) && (
-        <section className="gallery-grid" aria-label={`${CATEGORY_LABEL[activeCategory] || "All"} inspo`}>
-          {visiblePins.map((pin, index) => (
-            <PinCard
-              key={pin.id}
-              pin={pin}
-              index={index}
-              wishlistCount={wishlistCounts[pin.id] || 0}
-              onOpen={(id, element) => { setOpenedFrom(element); setSelectedPinId(id); }}
-            />
-          ))}
-          {visibleItems.map((item, index) => (
-            <div className="wishlist-grid-item" key={item.id}>
-              <GalleryItem item={item} index={visiblePins.length + index} selected={selectedItemId === item.id} onOpen={openItem} />
-              {item.generateStatus === "error" && (
-                <button
-                  type="button"
-                  className="wishlist-retry-badge"
-                  onClick={(event) => retryItem(event, item.id)}
-                  disabled={retryingId === item.id}
-                  aria-label={`Retry generating a clean image for ${item.name || "this item"}`}
-                  title={item.generateError || "Cutout generation failed"}
-                >
-                  {retryingId === item.id
-                    ? <SpinnerGap size={13} className="wishlist-retry-spinner" aria-hidden="true" />
-                    : <ArrowCounterClockwise size={13} aria-hidden="true" />}
-                  Retry
-                </button>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-
       {showImporter && (
         <InspoImporter
           onClose={onImporterClose}
@@ -524,7 +619,7 @@ export function Inspo({ showImporter, onImporterClose }) {
         <PinViewer
           pin={selectedPin}
           openedFrom={openedFrom}
-          wishlistCount={wishlistCounts[selectedPin.id] || 0}
+          wishlistCount={selectedPinWishCount}
           onClose={() => setSelectedPinId(null)}
           onSave={handlePinSave}
           onDelete={handlePinDelete}
@@ -543,6 +638,6 @@ export function Inspo({ showImporter, onImporterClose }) {
           showModeledPhoto={false}
         />
       )}
-    </PageShell>
+    </InspoBoard>
   );
 }
