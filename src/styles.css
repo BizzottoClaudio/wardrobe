@@ -1747,8 +1747,7 @@ button { font: inherit; }
 }
 
 .field input,
-.field select,
-.tag-input-row input {
+.field select {
   width: 100%;
   min-height: 42px;
   border: 1px solid var(--line);
@@ -1762,8 +1761,7 @@ button { font: inherit; }
 }
 
 .field input:focus,
-.field select:focus,
-.tag-input-row input:focus {
+.field select:focus {
   border-color: var(--brand-warm);
   box-shadow: var(--ring-focus);
   outline: none;
@@ -1862,8 +1860,6 @@ button { font: inherit; }
   color: var(--ink);
   font-size: 12px;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-transform: uppercase;
 }
 
 .suggestion-heading {
@@ -1985,16 +1981,6 @@ button { font: inherit; }
   line-height: 1.4;
 }
 
-.tag-editor { min-width: 0; }
-
-.editable-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 28px;
-  margin-bottom: 8px;
-}
-
 .editable-tag {
   display: inline-flex;
   align-items: center;
@@ -2017,28 +2003,6 @@ button { font: inherit; }
   .editable-tag button:hover { color: var(--error); }
 }
 
-/* Input and button share one seam — rounded only on their outer corners so
-   together they read as a single pill-shaped control, not two mismatched
-   rectangles glued together. */
-.tag-input-row { display: flex; }
-.tag-input-row input { min-width: 0; border-right: 0; border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.tag-input-row button {
-  width: 40px;
-  border: 1px solid var(--line);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  background: var(--paper-raised);
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition: background var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out);
-}
-.tag-input-row button:disabled { color: var(--line); cursor: default; }
-
-@media (hover: hover) and (pointer: fine) {
-  .tag-input-row button:not(:disabled):hover { background: var(--brand); border-color: var(--brand); color: var(--paper); }
-}
-
-.tag-input-row button:not(:disabled):focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
-.tag-input-row button:not(:disabled):active { transform: scale(.94); }
 
 /* One --page-x drives header, grid and top bar together at every width. */
 @media (max-width: 1180px) {
@@ -2848,73 +2812,138 @@ button.variant-strip__tile:active .variant-strip__art { transform: scale(.96); }
 .variant-strip__add .variant-strip__art { border: 1.5px dashed color-mix(in srgb, var(--line) 60%, var(--ink-muted)); background: transparent; }
 .variant-strip__status { margin: 10px 0 0; }
 
-/* ─── Details, as rows you tap to edit ─── */
-.detail-rows { margin-top: 22px; border-top: 1px solid var(--line); }
+/* ─── Details: category and colour as two big tiles, every tag underneath (C3) ─── */
+.detail-tiles { display: grid; gap: 14px; margin-top: 22px; padding-bottom: 18px; }
+.detail-tiles__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
-.detail-row {
+.detail-tile {
   position: relative;
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) 16px;
+  display: flex;
   align-items: center;
-  column-gap: 8px;
-  width: 100%;
-  min-height: 52px;
-  padding: 10px 0;
-  border: 0;
-  border-bottom: 1px solid var(--wash-2);
-  background: transparent;
-  color: var(--ink-soft);
+  gap: 12px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper-raised);
+  color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color var(--dur-pop) var(--ease-out), background var(--dur-pop) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
-
-.detail-row:focus-visible,
-.detail-row:has(.detail-row__select:focus-visible) { outline: 2px solid var(--brand-warm); outline-offset: 2px; border-radius: var(--r-xs); }
-
-.detail-row__label { color: var(--ink-muted); font-size: 10px; font-weight: 450; letter-spacing: .05em; text-transform: uppercase; }
-.detail-row__value { min-width: 0; font-size: 13px; }
-.detail-row__muted { color: var(--ink-muted); font-size: 12px; }
-.detail-row__caret { color: var(--ink-muted); transition: transform var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out); }
-.detail-row[aria-expanded="true"] .detail-row__caret { transform: rotate(90deg); color: var(--ink-soft); }
+.detail-tile:active { transform: scale(.98); }
+.detail-tile:focus-visible,
+.detail-tile:has(.detail-tile__select:focus-visible) { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.detail-tile[aria-expanded="true"] { border-color: var(--ink-muted); background: var(--wash-1); }
 
 @media (hover: hover) and (pointer: fine) {
-  .detail-row:hover .detail-row__caret { color: var(--ink-soft); }
+  .detail-tile:hover { border-color: var(--ink-muted); }
 }
 
-/* The select fills the row so the whole row opens the native picker. */
-.detail-row__select {
-  width: 100%;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.detail-tile__art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-sm);
+  background: var(--wash-1);
   color: var(--ink-soft);
+}
+/* The colour is the datum: a neutral ring keeps a near-white one from vanishing. */
+.detail-tile__swatch { box-shadow: inset 0 0 0 1px var(--wash-3); }
+
+.detail-tile__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.detail-tile__label { color: var(--ink-muted); font-size: 11px; }
+.detail-tile__value {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  /* A whole word on its line; only a word longer than the tile breaks. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.detail-tile__caret { flex: none; color: var(--ink-muted); }
+
+/* The real select covers the whole tile: a tap anywhere opens the native picker.
+   16px keeps iOS from zooming in on it. */
+.detail-tile__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.detail-tiles__editor { padding: 6px 0 4px; }
+
+.detail-tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.detail-tag-list > li { min-width: 0; max-width: 100%; }
+.detail-tag-list .editable-tag { min-height: 34px; padding: 0 6px 0 13px; font-size: 13px; }
+.detail-tag-list__name { min-width: 0; overflow-wrap: anywhere; }
+.detail-tag-list .editable-tag .icon-button { width: 24px; height: 24px; min-width: 24px; }
+
+.detail-tag-add,
+.detail-tag-input {
+  min-height: 34px;
+  border-radius: var(--r-full);
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
 }
-
-.detail-row__select:focus { outline: none; }
-.detail-row__swatches { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.detail-swatch { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.detail-swatch__dot { width: 16px; height: 16px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px var(--wash-3); }
-.detail-row__tags { display: flex; flex-wrap: wrap; gap: 6px; }
-
-.detail-row__tag {
+.detail-tag-add {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-full);
-  background: var(--wash-1);
-  font-size: 11px;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--line) 60%, var(--ink-muted));
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out);
+}
+.detail-tag-add:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .detail-tag-add:hover { border-color: var(--ink-muted); color: var(--ink); }
+}
+.detail-tag-input {
+  width: 14em;
+  max-width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--brand-warm);
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: var(--ring-focus);
+  outline: none;
 }
 
-.detail-row__editor { padding: 16px 0 20px; border-bottom: 1px solid var(--wash-2); }
+/* The hex, once the colour is open: a detail under its name. */
+.detail-hex { color: var(--ink-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+
+/* Phone: the tile gives its room to the word ("Accessories" must fit whole); the
+   raised tile already says it can be tapped. */
+@media (max-width: 520px) {
+  .detail-tile { gap: 10px; padding: 12px; }
+  .detail-tile__art { width: 40px; height: 40px; }
+  .detail-tile__caret { display: none; }
+}
+
+/* Too narrow for two tiles side by side: one above the other. */
+@media (max-width: 340px) {
+  .detail-tiles__row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-tile:active { transform: none; }
+}
 
 /* ─── The save bar: only while there is something to save ─── */
 .save-bar {

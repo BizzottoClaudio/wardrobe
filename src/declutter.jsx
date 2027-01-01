@@ -4,24 +4,18 @@ import { OptimizedImage } from "./OptimizedImage.jsx";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { GARMENT_PART_MAP } from "../shared/garments.mjs";
-// Pure — style-rules only reaches into shared/, never into node — so the client
-// can name a colour the same way the server does rather than keeping a second,
-// slightly different list of colour names that would eventually disagree.
-import { classifyColor } from "../scripts/style-rules.mjs";
+// The one colour-name function, shared with the server, so a listing names a
+// colour exactly as the item panel and the outfit suggester do.
+import { colorName } from "../shared/colors.mjs";
 import { updateBrowserSet, useBrowserState } from "./browser-state.js";
 import "./declutter.css";
 
 /** The listing text, in the order a marketplace form asks for it. */
 export function listingText(item) {
   const part = GARMENT_PART_MAP[item.part]?.label;
-  const colors = [item.color, item.secondaryColor]
-    .filter(Boolean)
-    .map((hex) => classifyColor(hex).name)
-    .filter((name, index, all) => name && all.indexOf(name) === index);
-
   return [
     item.name,
-    [part, colors.join(" and ")].filter(Boolean).join(" · "),
+    [part, colorName([item.color, item.secondaryColor])].filter(Boolean).join(" · "),
     item.tags?.length ? `Details: ${item.tags.join(", ")}` : null,
   ].filter(Boolean).join("\n");
 }

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowCounterClockwise, CaretDown, CaretRight, Check, DotsThree, ImageSquare, PencilLine, Plus, Sparkle, SpinnerGap, Star, Trash, UploadSimple, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Check, DotsThree, ImageSquare, PencilLine, Plus, Sparkle, SpinnerGap, Star, Trash, UploadSimple, X } from "@phosphor-icons/react";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { useDismiss } from "./hooks/useDismiss.js";
@@ -9,7 +9,9 @@ import { useIsPhone } from "./hooks/useIsPhone.js";
 import { useExpandOrigin } from "./hooks/useExpandOrigin.js";
 import { ModeledHero } from "./components/ModeledHero.jsx";
 import { EditableTitle } from "./components/EditableTitle.jsx";
-import { WARDROBE_TYPES as TYPES, TYPE_MAP } from "./categories.js";
+import { TYPE_MAP } from "./categories.js";
+import { ItemDetails } from "./components/ItemDetails.jsx";
+import { colorName } from "../shared/colors.mjs";
 import { itemVariant, variantImage, variantModeledImage, variantOwnImage } from "../shared/wardrobe-model.mjs";
 import { DEFAULT_ITEM_COLOR, changedDraftFields, itemMenuActions, itemMetaLine, unsavedLabel } from "./item-sheet.js";
 import { GenerateButton, RefineComposer, StageError, StageStatus, useRememberedTier } from "./components/ModelPhotoControls.jsx";
@@ -113,111 +115,6 @@ const fileToDataUrl = (file) => new Promise((resolve, reject) => {
   reader.onerror = () => reject(reader.error || new Error("Could not read that image."));
   reader.readAsDataURL(file);
 });
-
-export function TagEditor({ tags, onChange }) {
-  const [input, setInput] = useState("");
-
-  const addTag = () => {
-    const nextTag = input.trim().replace(/^#/, "");
-    if (!nextTag || tags.some((tag) => tag.toLowerCase() === nextTag.toLowerCase())) return;
-    onChange([...tags, nextTag]);
-    setInput("");
-  };
-
-  return (
-    <div className="tag-editor">
-      <div className="editable-tags">
-        {tags.map((tag) => (
-          <span className="editable-tag" key={tag}>
-            {tag}
-            <button type="button" className="icon-button" onClick={() => onChange(tags.filter((existing) => existing !== tag))} aria-label={`Remove ${tag}`}>
-              <X size={12} weight="regular" aria-hidden="true" />
-            </button>
-          </span>
-        ))}
-      </div>
-      <div className="tag-input-row">
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === ",") {
-              event.preventDefault();
-              addTag();
-            }
-          }}
-          placeholder="Add a detail"
-          aria-label="Add detail tag"
-        />
-        <button type="button" onClick={addTag} disabled={!input.trim()} aria-label="Add detail">
-          <Plus size={15} weight="regular" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function ColorControl({ label, field, value, palette, onChange, sampling, setSampling, optional = false, onClear, onAdd }) {
-  if (optional && !value) {
-    return (
-      <div className="color-slot empty-color-slot">
-        <div className="color-slot-heading">
-          <span>{label}</span>
-          <small>Optional</small>
-        </div>
-        <p>No distinct secondary color detected.</p>
-        <button className="add-secondary-button" type="button" onClick={onAdd}>Add secondary color</button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="color-slot">
-      <div className="color-slot-heading">
-        <span>{label}</span>
-        {optional && <button type="button" onClick={onClear}>Remove</button>}
-      </div>
-      <label className="selected-color-control">
-        <input
-          type="color"
-          value={value || "#9a9286"}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={`Choose ${label.toLowerCase()}`}
-        />
-        <span className="selected-color-copy">
-          <small>Selected</small>
-          <strong>{value || "Custom"}</strong>
-        </span>
-      </label>
-      <div className="suggestion-heading">
-        <span>Image suggestions</span>
-        <small>Click to apply</small>
-      </div>
-      <div className="palette" aria-label={`${label} suggestions from image`}>
-        {palette.map((color) => (
-          <button
-            type="button"
-            key={color}
-            className={value?.toLowerCase() === color.toLowerCase() ? "active" : ""}
-            aria-pressed={value?.toLowerCase() === color.toLowerCase()}
-            style={{ backgroundColor: color }}
-            onClick={() => onChange(color)}
-            aria-label={`Use ${color} as ${label.toLowerCase()}`}
-            title={color}
-          />
-        ))}
-      </div>
-      <button
-        className={`sample-button${sampling === field ? " active" : ""}`}
-        aria-pressed={sampling === field}
-        type="button"
-        onClick={() => setSampling((current) => current === field ? null : field)}
-      >
-        {sampling === field ? "Cancel picking" : `Pick ${label.toLowerCase()} from image`}
-      </button>
-    </div>
-  );
-}
 
 // The other half of the answer: the grid says how many, this says which, with
 // enough of each look to recognise it. Tapping one lands on the outfit itself
@@ -388,118 +285,6 @@ function VariantStrip({ item, selectedVariantId, onSelect, onAdd, canAdd }) {
           </button>
         )}
       </div>
-    </section>
-  );
-}
-
-function Swatch({ color }) {
-  return (
-    <span className="detail-swatch">
-      <span className="detail-swatch__dot" style={{ backgroundColor: color }} />
-      {color}
-    </span>
-  );
-}
-
-/**
- * The item's properties as rows you tap to edit — iOS Settings, Notion. Only
- * one editor is open at a time. The colour editor alone used to put ten
- * controls on screen permanently; now it is one row until it is wanted.
- */
-function ItemDetails({ draft, setDraft, palette, sampling, setSampling, sampleStatus }) {
-  const [openRow, setOpenRow] = useState(null);
-  const toggle = (row) => setOpenRow((current) => current === row ? null : row);
-  // Sampling happens on the photo, so the editor it started from has to stay
-  // open to show what was picked.
-  const colorsOpen = openRow === "colors" || Boolean(sampling);
-  const suggestedSecondary = palette.find((color) => color.toLowerCase() !== draft.color?.toLowerCase()) || DEFAULT_ITEM_COLOR;
-
-  return (
-    <section className="detail-rows" aria-label="Details">
-      {/* A real select, styled as a row: on a phone the tap opens the native
-          picker, which is the best category chooser the platform has. */}
-      <label className="detail-row">
-        <span className="detail-row__label">Category</span>
-        <select
-          className="detail-row__select select-menu"
-          value={draft.part}
-          onChange={(event) => setDraft((current) => ({ ...current, part: event.target.value }))}
-        >
-          {TYPES.slice(1).map((type) => <option value={type.id} key={type.id}>{type.label}</option>)}
-        </select>
-        <CaretDown className="detail-row__caret" size={14} weight="bold" aria-hidden="true" />
-      </label>
-
-      <button
-        type="button"
-        className="detail-row"
-        aria-expanded={openRow === "tags"}
-        aria-controls="item-tags-editor"
-        onClick={() => toggle("tags")}
-      >
-        <span className="detail-row__label">Tags</span>
-        <span className="detail-row__value detail-row__tags">
-          {draft.tags.length
-            ? draft.tags.map((tag) => <span className="detail-row__tag" key={tag}>{tag}</span>)
-            : <span className="detail-row__muted">Add details</span>}
-        </span>
-        <CaretRight className="detail-row__caret" size={14} weight="bold" aria-hidden="true" />
-      </button>
-      {openRow === "tags" && (
-        <div id="item-tags-editor" className="detail-row__editor">
-          <TagEditor tags={draft.tags} onChange={(tags) => setDraft((current) => ({ ...current, tags }))} />
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="detail-row"
-        aria-expanded={colorsOpen}
-        aria-controls="item-colors-editor"
-        onClick={() => {
-          if (sampling) setSampling(null);
-          toggle("colors");
-        }}
-      >
-        <span className="detail-row__label">Colors</span>
-        <span className="detail-row__value detail-row__swatches">
-          <Swatch color={draft.color} />
-          {draft.secondaryColor ? <Swatch color={draft.secondaryColor} /> : <span className="detail-row__muted">No secondary</span>}
-        </span>
-        <CaretRight className="detail-row__caret" size={14} weight="bold" aria-hidden="true" />
-      </button>
-      {colorsOpen && (
-        <div id="item-colors-editor" className="detail-row__editor">
-          <div className="colors-editor">
-            <ColorControl
-              label="Primary color"
-              field="primary"
-              value={draft.color}
-              palette={palette}
-              onChange={(color) => setDraft((current) => ({ ...current, color }))}
-              sampling={sampling}
-              setSampling={setSampling}
-            />
-            <ColorControl
-              label="Secondary color"
-              field="secondary"
-              value={draft.secondaryColor}
-              palette={palette}
-              onChange={(secondaryColor) => setDraft((current) => ({ ...current, secondaryColor }))}
-              sampling={sampling}
-              setSampling={setSampling}
-              optional
-              onClear={() => setDraft((current) => ({ ...current, secondaryColor: null }))}
-              onAdd={() => setDraft((current) => ({ ...current, secondaryColor: suggestedSecondary }))}
-            />
-          </div>
-          {(sampling || sampleStatus) && (
-            <p className="color-help" aria-live="polite">
-              {sampling ? `Tap the garment in the photo to sample the ${sampling} color.` : sampleStatus}
-            </p>
-          )}
-        </div>
-      )}
     </section>
   );
 }
@@ -943,7 +728,7 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
     const targetField = sampling === "secondary" ? "secondaryColor" : "color";
     setDraft((current) => ({ ...current, [targetField]: color }));
     setPalette((current) => [color, ...current.filter((existing) => existing.toLowerCase() !== color.toLowerCase())].slice(0, 5));
-    setSampleStatus(`Sampled ${color} as the ${sampling} color.`);
+    setSampleStatus(`Sampled ${colorName(color) || "a color"} (${color}) as the ${sampling} color.`);
     setSampling(null);
   };
 
