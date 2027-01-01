@@ -1,0 +1,137 @@
+{
+  "giro": "tinder-ui-1f97e1",
+  "titolo": "Wardrobe: proposte",
+  "aggiornato": "2027-01-01T22:11:21.008Z",
+  "esiti": {
+    "N1": {
+      "esito": "variante",
+      "nome": "Tutto nella barra a sinistra",
+      "quando": "2027-01-01T21:56:12.664Z",
+      "sceltaDel": "2027-01-01T21:56:12.664Z",
+      "titolo": "Trovare pagine e strumenti"
+    },
+    "N2": {
+      "esito": "variante",
+      "nome": "Un + solo, sotto il pollice",
+      "quando": "2027-01-01T21:56:33.288Z",
+      "sceltaDel": "2027-01-01T21:56:33.288Z",
+      "titolo": "I comandi sul telefono"
+    },
+    "G1": {
+      "esito": "variante",
+      "nome": "Ricerca e griglia fitta",
+      "quando": "2027-01-01T21:56:47.330Z",
+      "sceltaDel": "2027-01-01T21:56:47.330Z",
+      "titolo": "Cercare e sfogliare i capi"
+    },
+    "G2": {
+      "esito": "rifare",
+      "quando": "2027-01-01T21:57:48.046Z",
+      "sceltaDel": "2027-01-01T21:57:48.046Z",
+      "titolo": "Cosa dice la scheda di un capo"
+    },
+    "G3": {
+      "esito": "variante",
+      "nome": "Tutti insieme",
+      "quando": "2027-01-01T21:58:07.137Z",
+      "sceltaDel": "2027-01-01T21:58:07.137Z",
+      "titolo": "Rivedere i capi importati"
+    },
+    "C1": {
+      "esito": "variante",
+      "nome": "Largo, con le azioni in basso",
+      "quando": "2027-01-01T21:59:06.853Z",
+      "sceltaDel": "2027-01-01T21:59:06.853Z",
+      "titolo": "Il pannello di un capo e cosa ci puoi fare"
+    },
+    "C2": {
+      "esito": "variante",
+      "nome": "Un interruttore sulla foto",
+      "quando": "2027-01-01T21:59:54.935Z",
+      "sceltaDel": "2027-01-01T21:59:54.935Z",
+      "titolo": "La foto AI e l'azione di ogni giorno"
+    },
+    "C3": {
+      "esito": "variante",
+      "nome": "Due riquadri e i tag",
+      "quando": "2027-01-01T22:00:33.951Z",
+      "sceltaDel": "2027-01-01T22:00:33.951Z",
+      "titolo": "Categoria, tag e colori sul telefono"
+    },
+    "O1": {
+      "esito": "variante",
+      "nome": "Quattro per riga",
+      "quando": "2027-01-01T22:01:02.141Z",
+      "sceltaDel": "2027-01-01T22:01:02.141Z",
+      "titolo": "L'elenco degli outfit"
+    },
+    "O2": {
+      "esito": "variante",
+      "nome": "Filtri a sinistra, vassoio in basso",
+      "quando": "2027-01-01T22:02:27.164Z",
+      "sceltaDel": "2027-01-01T22:02:27.164Z",
+      "titolo": "Comporre un outfit"
+    },
+    "O3": {
+      "esito": "oggi",
+      "quando": "2027-01-01T22:03:19.479Z",
+      "sceltaDel": "2027-01-01T22:03:19.479Z",
+      "titolo": "La carta di un suggerimento, sul telefono"
+    },
+    "P1": {
+      "esito": "oggi",
+      "quando": "2027-01-01T22:03:58.194Z",
+      "sceltaDel": "2027-01-01T22:03:58.194Z",
+      "titolo": "Lavorare su più capi insieme"
+    },
+    "F1": {
+      "esito": "variante",
+      "nome": "Il foglio intero, un solo Save",
+      "quando": "2027-01-01T22:05:01.301Z",
+      "sceltaDel": "2027-01-01T22:05:01.301Z",
+      "titolo": "Creare un foglio"
+    },
+    "I1": {
+      "esito": "variante",
+      "nome": "Una pagina sola",
+      "quando": "2027-01-01T22:05:37.142Z",
+      "sceltaDel": "2027-01-01T22:05:37.142Z",
+      "titolo": "Look e lista dei desideri"
+    },
+    "I2": {
+      "esito": "variante",
+      "nome": "Il look e i suoi capi",
+      "quando": "2027-01-01T22:05:50.351Z",
+      "sceltaDel": "2027-01-01T22:05:50.351Z",
+      "titolo": "Il dettaglio di un look"
+    },
+    "T1": {
+      "esito": "variante",
+      "nome": "Mostra ciò che manca",
+      "quando": "2027-01-01T22:07:26.647Z",
+      "sceltaDel": "2027-01-01T22:07:26.647Z",
+      "titolo": "L'elenco delle valigie"
+    },
+    "T2": {
+      "esito": "variante",
+      "nome": "Tessere da toccare",
+      "quando": "2027-01-01T22:08:20.779Z",
+      "sceltaDel": "2027-01-01T22:08:20.779Z",
+      "titolo": "Fare la valigia, sul telefono"
+    },
+    "R1": {
+      "esito": "variante",
+      "nome": "Uno alla volta, con i fatti",
+      "quando": "2027-01-01T22:08:55.445Z",
+      "sceltaDel": "2027-01-01T22:08:55.445Z",
+      "titolo": "Declutter: decidere cosa tenere"
+    },
+    "R2": {
+      "esito": "variante",
+      "nome": "Scelte in riquadri",
+      "quando": "2027-01-01T22:11:21.008Z",
+      "sceltaDel": "2027-01-01T22:11:21.008Z",
+      "titolo": "Esporta e importa"
+    }
+  }
+}
