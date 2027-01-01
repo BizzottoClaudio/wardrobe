@@ -11,9 +11,9 @@ import { createServer } from "vite";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 // T2 (docs/tinder-ui/DECISIONI.md): on the phone the pieces of an open suitcase
-// are tiles, two per row; a desktop keeps the rows. Vite compiles the JSX and
+// are tiles, two per row, in one grid without headings; a desktop keeps the rows. Vite compiles the JSX and
 // react-dom/server renders it without a browser, as in appearance-settings.
-let vite, cacheDir, travel;
+let vite, cacheDir, travel, suitcases;
 const saved = { window: globalThis.window };
 
 before(async () => {
@@ -26,6 +26,7 @@ before(async () => {
     resolve: { alias: { "@": path.join(root, "src") } },
   });
   travel = await vite.ssrLoadModule("/src/travel.jsx");
+  suitcases = await vite.ssrLoadModule("/shared/suitcases.mjs");
 });
 
 after(async () => {
@@ -82,30 +83,46 @@ function withViewport(phone, fn) {
   try { return fn(); } finally { globalThis.window = saved.window; }
 }
 
-const view = () => renderToStaticMarkup(createElement(travel.SuitcaseView, {
-  store: { tickError: () => null },
-  suitcase: { id: "lisbon", title: "Lisbon in spring" },
-  pieces: [{ item: sweater, packed: true }, { item: shirt, packed: false }],
-  packed: 1,
-  deleted: [],
-  items: [sweater, shirt],
-  onOpenItem() {},
-  onBack() {},
-}));
+const coat = { id: "coat", name: "Black wool coat", part: "wholebody_up", image: "/imported/coat.png" };
+const jeans = { id: "jeans", name: "Dark denim jeans", part: "lowerbody", image: "/imported/jeans.png" };
 
-test("the phone gets tiles two per row, a desktop keeps today's rows, with the same filters", () => {
+// Stored out of order: resolveSuitcase sorts by category, then name, as the app does.
+const view = () => {
+  const items = [jeans, coat, shirt, sweater];
+  const { pieces, packed } = suitcases.resolveSuitcase(
+    { pieces: items.map((item) => ({ itemId: item.id, packed: item === sweater })) },
+    new Map(items.map((item) => [item.id, item])),
+  );
+  return renderToStaticMarkup(createElement(travel.SuitcaseView, {
+    store: { tickError: () => null },
+    suitcase: { id: "lisbon", title: "Lisbon in spring" },
+    pieces, packed, deleted: [], items,
+    onOpenItem() {}, onBack() {},
+  }));
+};
+const names = (html, slot) => [...html.matchAll(new RegExp(`data-slot="${slot}"[\\s\\S]*?Open ([^"]+)"`, "g"))].map((match) => match[1]);
+
+test("the phone gets one continuous grid of tiles two per row, in category order, without headings", () => {
   const phone = withViewport(true, view);
-  assert.match(tag(phone, /<ul[^>]*data-slot="suitcase-pieces"[^>]*>/), /data-layout="tiles"[^>]*grid-cols-2/);
-  assert.equal(phone.match(/data-slot="suitcase-tile"/g)?.length, 2);
+  const lists = phone.match(/<ul[^>]*data-slot="suitcase-pieces"[^>]*>/g);
+  assert.equal(lists.length, 1, "one grid, not one per category");
+  assert.match(lists[0], /data-layout="tiles"[^>]*grid-cols-2/);
+  assert.doesNotMatch(phone, /data-slot="suitcase-group"/, "no category headings: six pieces fit a screen");
   assert.doesNotMatch(phone, /data-slot="suitcase-piece"/);
+  // Tops (by name), then jackets, then bottoms: pieces of a kind stay side by side.
+  assert.deepEqual(names(phone, "suitcase-tile"), ["Cream knit sweater", "Navy oxford shirt", "Black wool coat", "Dark denim jeans"]);
+});
 
+test("a desktop keeps today's rows under category headings, and both keep the filters", () => {
   const desktop = withViewport(false, view);
-  assert.match(tag(desktop, /<ul[^>]*data-slot="suitcase-pieces"[^>]*>/), /data-layout="rows"/);
-  assert.equal(desktop.match(/data-slot="suitcase-piece"/g)?.length, 2);
+  const lists = desktop.match(/<ul[^>]*data-slot="suitcase-pieces"[^>]*>/g);
+  assert.equal(lists.length, 3);
+  for (const list of lists) assert.match(list, /data-layout="rows"/);
+  assert.deepEqual([...desktop.matchAll(/data-slot="suitcase-group"[^>]*>([^<]+)</g)].map((match) => match[1]), ["Tops", "Jackets", "Bottoms"]);
+  assert.deepEqual(names(desktop, "suitcase-piece"), ["Cream knit sweater", "Navy oxford shirt", "Black wool coat", "Dark denim jeans"]);
   assert.doesNotMatch(desktop, /data-slot="suitcase-tile"/);
 
-  for (const html of [phone, desktop]) {
+  for (const html of [withViewport(true, view), desktop]) {
     for (const label of ["All", "To pack", "Packed"]) assert.match(html, new RegExp(`>${label}</button>`), label);
-    assert.match(html, /data-slot="suitcase-group"[^>]*>Tops</, "grouped by category, as today");
   }
 });

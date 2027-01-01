@@ -297,9 +297,8 @@ export function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, 
   const [picking, setPicking] = useState(null);
   const backRef = useRef(null);
   // T2: on the phone the pieces are tiles with a big photo, two per row, so the
-  // piece in your hand is found by its look; a desktop keeps the rows.
+  // piece in your hand is found by its look; a desktop keeps the rows and headings.
   const isPhone = useIsPhone();
-  const Piece = isPhone ? PieceTile : PieceRow;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -309,6 +308,18 @@ export function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, 
 
   const active = FILTERS.find((entry) => entry.id === filter.id);
   const visible = pieces.filter((piece) => active.matches(piece) || filter.shown?.has(piece.item.id));
+  const groups = groupByCategory(visible);
+  const Piece = isPhone ? PieceTile : PieceRow;
+  const renderPiece = (piece) => (
+    <Piece
+      key={piece.item.id}
+      item={piece.item}
+      packed={piece.packed}
+      error={store.tickError(id, piece.item.id)}
+      onToggle={(next) => store.setPacked(id, piece.item.id, next)}
+      onOpen={() => onOpenItem(piece.item.id, null)}
+    />
+  );
   const chooseFilter = (filterId) => {
     const next = FILTERS.find((entry) => entry.id === filterId) || active;
     setFilter({ id: next.id, shown: new Set(pieces.filter(next.matches).map((piece) => piece.item.id)) });
@@ -387,24 +398,19 @@ export function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, 
         )}
         {pieces.length > 0 && !visible.length && <PageStatus empty emptyMessage={active.empty} className="mx-0" />}
 
-        {groupByCategory(visible).map((group) => (
+        {isPhone ? (
+          // Tiles: one continuous grid, no headings, so a screen holds six pieces.
+          // Still in category order, so pieces of a kind stay side by side.
+          visible.length > 0 && (
+            <ul data-slot="suitcase-pieces" data-layout="tiles" aria-label="Pieces" className="m-0 grid list-none grid-cols-2 gap-3 p-0">
+              {groups.flatMap((group) => group.pieces).map(renderPiece)}
+            </ul>
+          )
+        ) : groups.map((group) => (
           <section key={group.id} aria-labelledby={`suitcase-group-${group.id}`} className="grid gap-3">
             <h3 id={`suitcase-group-${group.id}`} data-slot="suitcase-group" className="text-sm font-semibold text-foreground">{group.label}</h3>
-            <ul
-              data-slot="suitcase-pieces"
-              data-layout={isPhone ? "tiles" : "rows"}
-              className={cn("m-0 grid list-none gap-3 p-0", isPhone ? "grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]")}
-            >
-              {group.pieces.map((piece) => (
-                <Piece
-                  key={piece.item.id}
-                  item={piece.item}
-                  packed={piece.packed}
-                  error={store.tickError(id, piece.item.id)}
-                  onToggle={(next) => store.setPacked(id, piece.item.id, next)}
-                  onOpen={() => onOpenItem(piece.item.id, null)}
-                />
-              ))}
+            <ul data-slot="suitcase-pieces" data-layout="rows" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3 p-0">
+              {group.pieces.map(renderPiece)}
             </ul>
           </section>
         ))}
