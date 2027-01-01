@@ -721,7 +721,7 @@ export function App() {
               loading={!archiveMaintenanceActive && !error}
               error={error}
               empty={archiveMaintenanceActive}
-              emptyMessage="È in corso un’operazione sull’archivio: il guardaroba torna disponibile appena finisce. Dettagli in Settings › Esporta e importa."
+              emptyMessage="An archive operation is in progress: the wardrobe comes back as soon as it finishes. Details in Settings › Export and import."
               noun="archive"
             />
           ) : view === "outfits" || view === "sheets" ? (

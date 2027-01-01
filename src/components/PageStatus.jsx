@@ -85,7 +85,7 @@ export function DecorativeSpinner({ className, ...props }) {
 
 /**
  * One status line with an optional spinner: what `.local-backup-working` and
- * `.local-backup-spinner` draw today in Settings › Esporta e importa.
+ * `.local-backup-spinner` draw today in Settings › Export and import.
  * `role` (and `aria-live`, `lang`…) pass through unchanged, so a line keeps the
  * role it had: `<StatusLine busy role="status">Verifico…</StatusLine>`.
  */
