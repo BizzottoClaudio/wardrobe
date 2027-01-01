@@ -1,3 +1,13 @@
+@layer skin.shared {
+  /* Travel on the phone (T2): a packed tile is pressed into the page, with its tick and
+     the rim of a chosen card. Tailwind's classic inset ring is cleared: it doubled the rim. */
+  [data-skin="neumorphic"] :where([data-slot="suitcase-tile"][aria-checked="true"]) {
+    --tw-inset-ring-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--tw-inset-ring-shadow), var(--tw-ring-shadow), var(--neu-selected-card);
+  }
+}
+
 @layer skin.areas {
 }
 
