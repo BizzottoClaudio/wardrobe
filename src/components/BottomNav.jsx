@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef } from "react";
-import { TShirt, SquaresFour, Images, Suitcase } from "@phosphor-icons/react";
 import { useGlassSurface } from "../hooks/useGlassSurface.js";
 import { useSkin } from "../skin.js";
 import { GlassFilter } from "./GlassFilter.jsx";
+import { PHONE_TABS, phoneTabOf } from "../navigation.js";
 
 /**
- * The app's four destinations, as a floating glass bar on phones.
+ * The app's four destinations, as a floating glass bar on phones (N1):
+ * Wardrobe (Pieces is a view inside it), Outfits (with its tabs Outfits and
+ * Cheat sheets), Inspo and Travel.
  *
  * Navigation only. No action lives in here: an "add" control that adds a
  * garment on Wardrobe and a pin on Inspo is two different actions wearing one
@@ -14,22 +16,16 @@ import { GlassFilter } from "./GlassFilter.jsx";
  * row above this one. Settings likewise — it is always-available, not
  * somewhere you go.
  *
- * Hidden above the mobile breakpoint by CSS; the sidebar (AppSidebar, same
- * destinations and icons) takes over there.
+ * Hidden above the mobile breakpoint by CSS; the sidebar (AppSidebar, every
+ * page of navigation.js with the same icons) takes over there.
  *
  * @param {object} props
- * @param {"wardrobe"|"overview"|"inspo"|"travel"} props.view
- * @param {(view: string) => void} props.onSelect
+ * @param {string} props.view  The page (navigation.js PAGES); Outfits is current on `outfits` and `sheets`.
+ * @param {(view: string) => void} props.onSelect  Called with the entry's first page.
  * @param {{current: HTMLElement|null}} [props.navRef]  For useChromeScroll.
  */
-export const VIEWS = [
-  { id: "wardrobe", label: "Wardrobe", Icon: TShirt },
-  { id: "overview", label: "Overview", Icon: SquaresFour },
-  { id: "inspo", label: "Inspo", Icon: Images },
-  { id: "travel", label: "Travel", Icon: Suitcase },
-];
-
 export function BottomNav({ view, onSelect, navRef: externalRef }) {
+  const current = phoneTabOf(view).id;
   const localRef = useRef(null);
   const navRef = externalRef ?? localRef;
   const pillRef = useRef(null);
@@ -47,7 +43,7 @@ export function BottomNav({ view, onSelect, navRef: externalRef }) {
     if (!nav || !pill) return undefined;
 
     const movePill = () => {
-      const tab = nav.querySelector(`[data-tab="${view}"]`);
+      const tab = nav.querySelector(`[data-tab="${current}"]`);
       if (!tab) return;
       pill.style.width = `${tab.offsetWidth}px`;
       pill.style.transform = `translate(${tab.offsetLeft}px, -50%)`;
@@ -70,7 +66,7 @@ export function BottomNav({ view, onSelect, navRef: externalRef }) {
       resize.disconnect();
       mutation.disconnect();
     };
-  }, [view, navRef]);
+  }, [current, navRef]);
 
   return (
     <>
@@ -83,20 +79,21 @@ export function BottomNav({ view, onSelect, navRef: externalRef }) {
         }}
         style={glass.style}
         data-compact="false"
-        aria-label="Switch between wardrobe, overview, inspo and travel"
+        aria-label="Switch between wardrobe, outfits, inspo and travel"
       >
         <span className="bottom-nav__pill" ref={pillRef} aria-hidden="true" />
-        {VIEWS.map(({ id, label, Icon }) => (
+        {PHONE_TABS.map(({ id, label, Icon, pages }) => (
           <button
             key={id}
             type="button"
             className="bottom-nav__tab"
             data-tab={id}
-            aria-current={id === view ? "page" : undefined}
-            aria-pressed={id === view}
-            onClick={() => onSelect(id)}
+            aria-current={id === current ? "page" : undefined}
+            aria-pressed={id === current}
+            // Already there: stay on the tab you are on (Cheat sheets stays Cheat sheets).
+            onClick={() => onSelect(id === current ? view : pages[0])}
           >
-            <Icon size={21} weight={id === view ? "fill" : "regular"} aria-hidden="true" />
+            <Icon size={21} weight={id === current ? "fill" : "regular"} aria-hidden="true" />
             {/* 1fr → 0fr collapses to a genuine zero and interpolates, without
                 inventing a height for the label. */}
             <span className="bottom-nav__labelwrap">

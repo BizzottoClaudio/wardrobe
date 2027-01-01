@@ -140,7 +140,17 @@ function CleanupEditor({ job, tolerance, setTolerance, busy, onPreview, onAccept
   );
 }
 
-export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel, onIdleActivate }) {
+/**
+ * The import: its chip (Add clothes, then the import's progress), the window-wide
+ * drop and paste, and the review popover. Mounted on every page, so a photo
+ * dragged onto the window imports from anywhere (N1).
+ *
+ * `quiet`: the chip shows only while an import has something to say (a photo
+ * being read, pieces to review, a notice), and then as a secondary: on desktop
+ * Add clothes is Wardrobe's primary only. `activateRef.current()` does what a
+ * click on the chip does, for a page's declared primary (Wardrobe's Add clothes).
+ */
+export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel, onIdleActivate, quiet = false, activateRef }) {
   const inputRef = useRef(null);
   const closeButtonRef = useRef(null);
   const triggerRef = useRef(null);
@@ -318,6 +328,14 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
     : notice ? <X size={16} />
     : <Plus size={16} />;
   const chipLabel = activeStatus?.text || idleLabel || "Add clothes";
+  const activate = () => {
+    if (setupRequired || hasImportActivity) { openPopover(); return; }
+    // Idle: this button doubles as whichever view's "add" action is relevant
+    // right now (see App.jsx) — falls back to its own file picker otherwise.
+    if (onIdleActivate) onIdleActivate();
+    else inputRef.current?.click();
+  };
+  if (activateRef) activateRef.current = activate;
 
   return (
     <>
@@ -332,22 +350,16 @@ export function WardrobeImportFlow({ onGarmentApproved, externalSetup, idleLabel
         onClosed={() => setConfirming((current) => (current.open ? current : { open: false, files: [] }))}
       />
       <div className="import-drop-overlay" data-active={dragging && !setupRequired} aria-hidden={!dragging || setupRequired}><div className="import-drop-target is-over"><UploadSimple size={34} weight="light" /><h2>Drop clothing images</h2><p>A single garment or a photo of a full outfit works. Your wardrobe stays exactly where you left it.</p></div></div>
-      <button
+      {(!quiet || jobs.length > 0 || analyzing || Boolean(notice)) && <button
         type="button"
         ref={triggerRef}
-        className={`top-action top-action--primary${activeStatus?.tone === "error" ? " is-error" : ""}${open ? " is-morphing" : ""}`}
-        onClick={() => {
-          if (setupRequired || hasImportActivity) { openPopover(); return; }
-          // Idle: this button doubles as whichever view's "add" action is relevant
-          // right now (see App.jsx) — falls back to its own file picker otherwise.
-          if (onIdleActivate) onIdleActivate();
-          else inputRef.current?.click();
-        }}
+        className={`top-action ${quiet ? "top-action--secondary" : "top-action--primary"}${activeStatus?.tone === "error" ? " is-error" : ""}${open ? " is-morphing" : ""}`}
+        onClick={activate}
         aria-label={setupRequired ? "Open setup instructions" : hasImportActivity ? "Open import progress" : (idleLabel || "Add clothes")}
       >
         {chipIcon}
         <span className="top-action__label">{chipLabel}</span>
-      </button>
+      </button>}
       <div className="import-popover-backdrop" data-open={open} onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}>
         <section ref={panelRef} className="import-popover" role="dialog" aria-modal="true" aria-labelledby="import-title">
           <header className="import-popover__header"><div className="import-popover__heading"><p className="import-popover__eyebrow popover-eyebrow">Wardrobe import</p><div className="popover-identity" ref={identityRef}><span className="popover-identity__icon" aria-hidden="true">{chipIcon}</span><h2 className="import-popover__title" id="import-title">{readyCount ? `${readyCount} ready for review` : activeStatus?.tone === "error" ? "Import needs attention" : analyzing ? analyzingStatus.text : jobs.length ? "Preparing new pieces" : notice?.text || chipLabel}</h2></div></div><button className="icon-button import-icon-button" type="button" onClick={() => setOpen(false)} aria-label="Close import progress" ref={closeButtonRef}><X size={20} /></button></header>

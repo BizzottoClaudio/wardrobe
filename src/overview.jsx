@@ -2,25 +2,42 @@ import { useEffect } from "react";
 import { OverviewPieces } from "./overview-pieces.jsx";
 import { OutfitsSection } from "./outfits.jsx";
 import { CheatSheetsArea } from "./cheat-sheets.jsx";
-import { useSidebar } from "@/components/ui/sidebar";
-import { OVERVIEW_SECTIONS as SECTIONS } from "./overview-sections.js";
+import { useIsPhone } from "./hooks/useIsPhone.js";
+import { SectionTabs, sectionTabId } from "./components/SectionTabs.jsx";
+import { PageActionButtons, usePageActionsValue } from "./components/page-actions.jsx";
+import { OUTFITS_TABS } from "./navigation.js";
 import "./overview.css";
 
-// Overview is the home of everything that groups pieces. App owns which section
-// is active; it is chosen in the sidebar, or with the tabs here when the sidebar
-// does not list the sections (phone, or collapsed to icons). Inactive
-// sections unmount, except CheatSheetsArea, which stays rendered with an
-// `active` flag so an open editor (and its unsaved draft) survives a switch.
+const NOUNS = { outfits: ["outfit", "outfits"], sheets: ["cheat sheet", "cheat sheets"] };
+
+/**
+ * The phone's first row on Outfits and Cheat sheets: the count the page
+ * declares, and its actions (Suggest outfit, + Outfit; + Cheat sheet). On
+ * desktop the same declaration is in the page header.
+ */
+function PhonePageRow({ section }) {
+  const declared = usePageActionsValue();
+  if (!declared) return null;
+  const [one, many] = NOUNS[section];
+  return (
+    <header className="overview-panel-head">
+      <p className="piece-count">{Number.isInteger(declared.count) ? `${declared.count} ${declared.count === 1 ? one : many}` : ""}</p>
+      <div className="overview-panel-head__actions"><PageActionButtons actions={declared} variant="row" /></div>
+    </header>
+  );
+}
+
+/**
+ * Outfits and Cheat sheets (N1): two pages in the desktop sidebar, two tabs of
+ * the phone's Outfits entry. One component for both so that switching keeps
+ * CheatSheetsArea mounted (it stays rendered with an `active` flag, so an open
+ * editor and its unsaved draft survive the switch). App owns which one shows.
+ * Each section declares its own actions with <PageActions>.
+ */
 export function Overview({
   items,
   premiumAllowed = true,
   provider = null,
-  loading = false,
-  error = "",
-  selectedItemId = null,
-  onOpenItem,
-  onItemsUpdated,
-  onSelectionChange,
   section = "outfits",
   onSectionChange,
   colorProfile,
@@ -29,59 +46,28 @@ export function Overview({
   onOutfitOpened,
   archiveGeneration,
 }) {
-  const { isMobile, state: sidebarState } = useSidebar();
-  const showTabs = isMobile || sidebarState === "collapsed";
-
-  // Only Pieces has a selection. Runs after OverviewPieces unmounts, so the top
-  // bar never stays hidden on Outfits or Cheat sheets for a selection that is gone.
-  useEffect(() => {
-    if (section !== "pieces") onSelectionChange?.(0);
-  }, [section, onSelectionChange]);
-
-  // Automatic activation: arrows, Home and End select the tab they land on.
-  const handleTabKeyDown = (event) => {
-    const current = SECTIONS.findIndex(({ id }) => id === section);
-    let next;
-    if (event.key === "ArrowRight") next = (current + 1) % SECTIONS.length;
-    else if (event.key === "ArrowLeft") next = (current - 1 + SECTIONS.length) % SECTIONS.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = SECTIONS.length - 1;
-    else return;
-    event.preventDefault();
-    const { id } = SECTIONS[next];
-    onSectionChange?.(id);
-    document.getElementById(`overview-tab-${id}`)?.focus();
-  };
+  const isPhone = useIsPhone();
 
   return (
     <main className="overview-page">
-      {/* The view's title is PageHeader's <h1> (desktop) or MobileHeadRow's (phone). */}
-      {showTabs && <header className="overview-header">
-        <div className="overview-subnav" role="tablist" aria-label="Overview sections" onKeyDown={handleTabKeyDown}>
-          {SECTIONS.map(({ id, label }) => {
-            const active = id === section;
-            return (
-              <button
-                key={id}
-                id={`overview-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls="overview-panel"
-                tabIndex={active ? 0 : -1}
-                className={active ? "is-active" : ""}
-                onClick={() => onSectionChange?.(id)}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </header>}
+      {/* The title is PageHeader's <h1> (desktop) or MobileHeadRow's (phone). */}
+      {isPhone && (
+        <header className="overview-header">
+          <SectionTabs
+            tabs={OUTFITS_TABS}
+            current={section}
+            onSelect={(id) => onSectionChange?.(id)}
+            label="Outfits and cheat sheets"
+            idPrefix="overview"
+            panelId="overview-panel"
+          />
+        </header>
+      )}
 
-      {/* One element with or without the tabs: collapsing the sidebar must not
-          remount a section (search, selection, an open draft). */}
-      <div id="overview-panel" {...(showTabs && { role: "tabpanel", "aria-labelledby": `overview-tab-${section}` })}>
+      {/* One element with or without the tabs: crossing the breakpoint must not
+          remount a section (an open draft). */}
+      <div id="overview-panel" {...(isPhone && { role: "tabpanel", "aria-labelledby": sectionTabId("overview", section) })}>
+        {isPhone && <PhonePageRow section={section} />}
         {section === "outfits" && (
           <OutfitsSection
             items={items}
@@ -94,19 +80,23 @@ export function Overview({
             archiveGeneration={archiveGeneration}
           />
         )}
-        {section === "pieces" && (
-          <OverviewPieces
-            items={items}
-            loading={loading}
-            error={error}
-            selectedItemId={selectedItemId}
-            onOpenItem={onOpenItem}
-            onItemsUpdated={onItemsUpdated}
-            onSelectionChange={onSelectionChange}
-          />
-        )}
         <CheatSheetsArea items={items} premiumAllowed={premiumAllowed} provider={provider} active={section === "sheets"} onSaved={() => onSectionChange?.("sheets")} />
       </div>
+    </main>
+  );
+}
+
+/**
+ * Wardrobe › Pieces (N1): the view for tidying up, moved here from Overview and
+ * unchanged inside (search, evidence filters, selection and tags). App draws
+ * the Gallery | Pieces tabs above it.
+ */
+export function WardrobePieces({ onSelectionChange, ...props }) {
+  // Leaving Pieces ends its selection: the top bar must not stay hidden for it.
+  useEffect(() => () => onSelectionChange?.(0), [onSelectionChange]);
+  return (
+    <main className="overview-page overview-page--embedded">
+      <OverviewPieces {...props} onSelectionChange={onSelectionChange} />
     </main>
   );
 }

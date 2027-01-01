@@ -1,8 +1,10 @@
 import { Fragment } from "react";
+import { useIsPhone } from "../hooks/useIsPhone.js";
+import { PageActionButtons, hasShownActions, usePageActionsValue } from "./page-actions.jsx";
 
 /**
  * Standard page layout shell shared by every top-level view
- * (Wardrobe, Inspo, Wishlist).
+ * (Wardrobe, Inspo, Travel).
  *
  * Renders:
  *   <main.gallery-pane>
@@ -18,7 +20,9 @@ import { Fragment } from "react";
  * count           number – Item count shown in the top-left label.
  * noun            string – Singular noun (e.g. "piece", "outfit", "pin").
  * nounPlural      string – Plural override. Defaults to noun + "s".
- * actions         node   – CTAs rendered in the top-right of the meta row.
+ * actions         node   – CTAs rendered in the top-right of the meta row. Without it, on a
+ *                           phone, the row shows the actions the page declares with
+ *                           <PageActions> (on desktop they are in the page header).
  * categories      array  – [{ id, label }] for the filter nav. Omit to hide nav. An entry
  *                           may carry `dividerBefore: true` to open a new group of pills.
  * activeCategory  string – Currently active category id.
@@ -42,6 +46,8 @@ export function PageShell({
   navExtra,
   children,
 }) {
+  const isPhone = useIsPhone();
+  const declared = usePageActionsValue();
   const plural = nounPlural ?? `${noun}s`;
   const countLabel = `${count} ${count === 1 ? noun : plural}`;
 
@@ -50,7 +56,11 @@ export function PageShell({
       <header className="gallery-header">
         <div className="gallery-meta-row">
           <p className="piece-count">{countLabel}</p>
-          {actions}
+          {actions ?? (isPhone && hasShownActions(declared) && (
+            <div className="overview-panel-head__actions">
+              <PageActionButtons actions={declared} variant="row" />
+            </div>
+          ))}
         </div>
 
         {categories && (

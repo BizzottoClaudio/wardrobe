@@ -15,6 +15,7 @@ import { ModeledHero } from "./components/ModeledHero.jsx";
 import { PanelActions } from "./components/PanelActions.jsx";
 import { EditableTitle } from "./components/EditableTitle.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
+import { PageActions } from "./components/page-actions.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { useWornToday } from "./hooks/useWornToday.js";
 import { updateBrowserSet, useBrowserState } from "./browser-state.js";
@@ -505,8 +506,8 @@ function SuggestionNudges({ items, colorProfile, onOpenColorQuiz }) {
   );
 }
 
-// The Outfits section of Overview (see overview.jsx). Its header row owns
-// + Outfit and Suggest outfit; the top bar keeps the shared import + Mirror.
+// The Outfits page (see overview.jsx). It declares + Outfit and Suggest outfit
+// with <PageActions>; the page header draws them (N1).
 // showBuilder opens the shared PiecePicker (through OutfitPicker), and
 // builderOutfit is the outfit being edited, or null for a new one. All of it
 // is local: an archive change remounts the whole app shell, which resets it.
@@ -628,36 +629,17 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
   const viewingOutfit = outfits.find((outfit) => outfit.id === viewingOutfitId) || null;
 
   return (
-    <section className="outfits-section" aria-labelledby="outfits-section-title">
-      <header className="overview-panel-head">
-        <h2 id="outfits-section-title">Outfits{!loading && <> <span>{outfits.length}</span></>}</h2>
-        <div className="overview-panel-head__actions">
-          {/* Explicit aria-label: the label span is display:none at phone width. */}
-          <button
-            type="button"
-            className="top-action top-action--secondary ai-action"
-            onClick={openSuggestions}
-            disabled={items.length < 5}
-            aria-haspopup="dialog"
-            aria-label="Suggest outfit"
-          >
-            <Lightbulb size={17} weight="bold" aria-hidden="true" />
-            <span className="top-action__label">Suggest outfit</span>
-            <span className="ai-action-beam-mask" aria-hidden="true">
-              <span className="ai-action-beam" />
-            </span>
-          </button>
-          <button
-            type="button"
-            className="overview-panel-head__add"
-            onClick={openNewOutfit}
-            disabled={!items.length}
-            aria-haspopup="dialog"
-            title={items.length ? undefined : "Add pieces to your wardrobe first"}
-            aria-label={items.length ? "New outfit" : "New outfit, Add pieces to your wardrobe first"}
-          ><Plus size={16} weight="bold" aria-hidden="true" /> Outfit</button>
-        </div>
-      </header>
+    <section className="outfits-section" aria-label="Outfits">
+      {/* N1: the title (with this count) and these actions are the page header's. */}
+      <PageActions
+        count={loading ? undefined : outfits.length}
+        secondary={[{ id: "suggest-outfit", label: "Suggest outfit", icon: Lightbulb, ai: true, haspopup: "dialog", disabled: items.length < 5, onActivate: openSuggestions }]}
+        primary={{
+          id: "new-outfit", label: "Outfit", icon: Plus, haspopup: "dialog", onActivate: openNewOutfit, disabled: !items.length,
+          hint: items.length ? undefined : "Add pieces to your wardrobe first",
+          ariaLabel: items.length ? "New outfit" : "New outfit, Add pieces to your wardrobe first",
+        }}
+      />
 
       <SuggestionNudges items={items} colorProfile={colorProfile} onOpenColorQuiz={onOpenColorQuiz} />
 

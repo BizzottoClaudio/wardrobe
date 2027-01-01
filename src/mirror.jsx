@@ -163,10 +163,20 @@ const VERDICT_LABEL = (critique) => {
   return critique.issues.length === 1 ? "1 thing to adjust" : `${critique.issues.length} things to adjust`;
 };
 
-export function Mirror({ items }) {
+/**
+ * @param {object} props
+ * @param {object[]} props.items
+ * @param {boolean} [props.hideTrigger]  No chip of its own: on desktop the sidebar's
+ *   Tools open it (N1), through `openRef`.
+ * @param {{current: ((from?: HTMLElement) => void)|null}} [props.openRef]  Set to a
+ *   function that opens the panel, growing out of `from` (default: the chip).
+ */
+export function Mirror({ items, hideTrigger = false, openRef }) {
   const inputRef = useRef(null);
   const closeButtonRef = useRef(null);
   const triggerRef = useRef(null);
+  // What the panel grows out of: the chip, or the sidebar entry that opened it.
+  const originRef = useRef(null);
   const panelRef = useRef(null);
   const identityRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -183,7 +193,22 @@ export function Mirror({ items }) {
   // Measured just before opening, so the panel grows out of the chip rather
   // than out of a corner. See usePopoverOrigin for why it can't be measured
   // from the panel's own rect while it's closed.
-  const anchorToTrigger = usePopoverOrigin(triggerRef, panelRef, identityRef);
+  const anchorToTrigger = usePopoverOrigin(originRef, panelRef, identityRef);
+  const openFrom = (from) => {
+    originRef.current = from ?? triggerRef.current;
+    anchorToTrigger();
+    setOpen(true);
+  };
+  if (openRef) openRef.current = openFrom;
+  // Opened from the sidebar, closing gives focus back to its entry.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) { wasOpen.current = true; return; }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    const origin = originRef.current;
+    if (origin && origin !== triggerRef.current && origin.isConnected) origin.focus({ preventScroll: true });
+  }, [open]);
   const status = useStatusLine(loading);
   // PROTOTYPE hook — null unless ?mirrorVariant= is in the URL, and always null
   // in a production build. Remove with src/prototypes/mirror.
@@ -231,19 +256,21 @@ export function Mirror({ items }) {
         onChange={(event) => { choosePhoto(event.target.files?.[0]); event.target.value = ""; }}
       />
 
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`top-action top-action--secondary ai-action${open ? " is-morphing" : ""}`}
-        onClick={() => { anchorToTrigger(); setOpen(true); }}
-        aria-label="How do I look?"
-      >
-        <MagicWand size={17} weight="bold" />
-        <span className="top-action__label">How do I look?</span>
-        <span className="ai-action-beam-mask" aria-hidden="true">
-          <span className="ai-action-beam" />
-        </span>
-      </button>
+      {!hideTrigger && (
+        <button
+          ref={triggerRef}
+          type="button"
+          className={`top-action top-action--secondary ai-action${open ? " is-morphing" : ""}`}
+          onClick={() => openFrom(triggerRef.current)}
+          aria-label="How do I look?"
+        >
+          <MagicWand size={17} weight="bold" />
+          <span className="top-action__label">How do I look?</span>
+          <span className="ai-action-beam-mask" aria-hidden="true">
+            <span className="ai-action-beam" />
+          </span>
+        </button>
+      )}
 
       <div className="mirror-popover-backdrop" data-open={open} onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}>
         <section ref={panelRef} className="mirror-popover" role="dialog" aria-modal="true" aria-labelledby="mirror-title">

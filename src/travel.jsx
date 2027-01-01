@@ -19,6 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EditableTitle } from "./components/EditableTitle.jsx";
 import { PageShell } from "./components/PageShell.jsx";
+import { PageActions } from "./components/page-actions.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { PiecePicker } from "./components/PiecePicker.jsx";
 import { OptimizedImage } from "./OptimizedImage.jsx";
@@ -162,7 +163,9 @@ export function Travel({ items, retiredItems, archiveGeneration, onOpenItem, onR
 
   const newButton = <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" weight="bold" />New suitcase</Button>;
   return (
-    <PageShell count={suitcases.length} noun="suitcase" actions={suitcases.length > 0 && newButton}>
+    <PageShell count={suitcases.length} noun="suitcase">
+      {/* N1: New suitcase is the page's primary, in the page header (the empty state keeps its own). */}
+      <PageActions count={suitcases.length} countInTitle={false} primary={suitcases.length > 0 ? { id: "new-suitcase", label: "New suitcase", icon: Plus, haspopup: "dialog", onActivate: () => setCreating(true) } : undefined} />
       {suitcases.length ? (
         <ul data-slot="suitcase-list" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-5 px-(--page-x) pt-8 pb-24 phone:pt-5 phone:pb-[calc(var(--nav-inset)+1.5rem)]">
           {resolved.map((entry) => (

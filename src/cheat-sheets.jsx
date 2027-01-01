@@ -13,6 +13,7 @@ import { cheatSheetSourceFingerprint, renderCheatSheet } from "./cheat-sheet-ren
 import { CHEAT_SHEET_LAYOUT_VERSION, CHEAT_SHEET_MAX_PIECE_SCALE, CHEAT_SHEET_MIN_PIECE_SCALE, CHEAT_SHEET_PIECE_SCALE_STEP, normalizeCheatSheetScale } from "../shared/cheat-sheet-layout.mjs";
 import { CHEAT_SHEET_DESCRIPTION_LIMIT, CHEAT_SHEET_PROMPT_LIMIT, DEFAULT_CHEAT_SHEET_BEAUTIFY_PROMPT } from "../shared/cheat-sheet-prompt.mjs";
 import { OptimizedImage } from "./OptimizedImage.jsx";
+import { PageActions } from "./components/page-actions.jsx";
 import "./cheat-sheets.css";
 
 const sortSheets = (sheets) => [...sheets].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
@@ -91,20 +92,17 @@ const CREATE_BLOCKED_HINT = "Add pieces to your wardrobe first";
 
 function SheetCollection({ sheets, loading, error, canCreate, onNew, onOpen, onEdit, openingId }) {
   return (
-    <section className="cheat-collection" aria-labelledby="cheat-collection-title">
-      <header className="cheat-collection__header overview-panel-head">
-        <h2 id="cheat-collection-title">Cheat sheets <span>{sheets.length}</span></h2>
-        {/* Keep cheat-new-button: saved/closeEditor fall back to it for focus. */}
-        <button
-          type="button"
-          className="cheat-new-button overview-panel-head__add"
-          onClick={onNew}
-          aria-haspopup="dialog"
-          disabled={!canCreate}
-          title={canCreate ? undefined : CREATE_BLOCKED_HINT}
-          aria-label={canCreate ? "New cheat sheet" : `New cheat sheet, ${CREATE_BLOCKED_HINT}`}
-        ><Plus size={16} weight="bold" aria-hidden="true" /> Cheat sheet</button>
-      </header>
+    <section className="cheat-collection" aria-label="Cheat sheets">
+      {/* N1: the title (with this count) and + Cheat sheet are the page header's.
+          Keep cheat-new-button: saved/closeEditor fall back to it for focus. */}
+      <PageActions
+        count={loading ? undefined : sheets.length}
+        primary={{
+          id: "new-cheat-sheet", label: "Cheat sheet", icon: Plus, className: "cheat-new-button", haspopup: "dialog", onActivate: onNew, disabled: !canCreate,
+          hint: canCreate ? undefined : CREATE_BLOCKED_HINT,
+          ariaLabel: canCreate ? "New cheat sheet" : `New cheat sheet, ${CREATE_BLOCKED_HINT}`,
+        }}
+      />
       {error && <p className="cheat-message cheat-message--error" role="alert">{error}</p>}
       {loading ? <p className="cheat-collection__empty">Loading cheat sheets…</p> : sheets.length ? (
         <div className="cheat-collection__grid">{sortSheets(sheets).map((sheet) => <SheetCard key={sheet.id} sheet={sheet} opening={openingId === sheet.id} onOpen={(event) => onOpen(sheet, event)} onEdit={(event) => onEdit(sheet, event)} />)}</div>

@@ -4,6 +4,8 @@
   margin: 0 auto;
   padding: 28px var(--page-x) 100px;
 }
+/* Wardrobe › Pieces: the Gallery | Pieces tabs above already open the page. */
+.overview-page--embedded { padding-top: 20px; }
 
 /* Shell header: the section tabs (the title is in the app's page header). */
 .overview-header {
@@ -13,7 +15,9 @@
   margin-bottom: 24px;
 }
 
-/* One header row for every section: title + count left, actions right. */
+/* The phone's first row of Outfits and Cheat sheets: count left, the page's
+   actions right (N1; on desktop they are in the page header). __add is also
+   the labelled primary a page declares on a phone, wherever it is drawn. */
 .overview-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
 .overview-panel-head h2 { margin: 0; color: var(--ink); font-size: 25px; font-weight: 500; letter-spacing: -.03em; }
 .overview-panel-head h2 > span { margin-left: 8px; color: var(--ink-muted); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -32,6 +36,7 @@
   margin-bottom: 28px;
 }
 
+/* View tabs: Wardrobe's Gallery | Pieces, and the phone's Outfits | Cheat sheets. */
 .overview-subnav {
   grid-column: 1 / -1;
   display: flex;
@@ -280,9 +285,10 @@
 
 @media (max-width: 860px) {
   .overview-page { padding: 20px var(--page-x) calc(var(--nav-inset) + 24px); }
+  .overview-page--embedded { padding-top: 14px; }
   .overview-header { margin-bottom: 20px; }
   .overview-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin: 0 0 24px; }
-  .overview-panel-head { align-items: flex-start; gap: 12px; }
+  .overview-panel-head { align-items: center; gap: 12px; margin-bottom: 18px; }
   .overview-panel-head h2 { font-size: 22px; }
   .overview-panel-head__add { font-size: 12px; padding-inline: 12px; }
   .overview-search { order: 0; height: 46px; }
