@@ -1,8 +1,8 @@
-/* N12 · Garment sheet: stage, ⋯ and ✕, ways to wear it, detail rows, tag and colour
-   editors, outfits with this piece, save bar. Inventory: wardrobe §6.
+/* N12 · Garment sheet: stage, ⋯ and ✕, ways to wear it, category and colour tiles,
+   tags, colour editor, outfits with this piece, save bar. Inventory: wardrobe §6.
 
    The panel is a new sheet (float-2, N04), so the relief starts again on it:
-   sheet → recessed stage → raised buttons; rows and tags stay flat. The ⋯ menu, the
+   sheet → recessed stage → raised buttons and tiles; tags stay flat. The ⋯ menu, the
    generate pill and the composer are shared-photo.css; "Add a way to wear it" is
    add-variant.css. The dashed edge is kept for "Add" only. */
 @layer skin.areas {
@@ -113,98 +113,87 @@
     outline-offset: 2px;
   }
 
-  /* ─── Details: flat rows with a divider ──────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.detail-row),
-  [data-skin="neumorphic"] :where(.detail-row__editor) { border-bottom-color: var(--line); }
-  /* The outfits below open with a line of their own. */
-  [data-skin="neumorphic"] :where(.detail-rows > :last-child) { border-bottom-color: transparent; }
-  @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.detail-row):hover :where(.detail-row__label) { color: var(--ink-soft); }
-    [data-skin="neumorphic"] :where(.detail-row):hover :where(.detail-row__caret) { color: var(--brand); }
+  /* ─── Details: two raised tiles, the tags flat underneath (C3) ───────────── */
+  /* Category and colour are controls: raised paper, pressed while held, sunk while the
+     colour editor they open is showing (D7). */
+  [data-skin="neumorphic"] :where(.detail-tile) {
+    border-color: transparent;
+    border-radius: var(--r-lg);
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    transition: var(--neu-move);
   }
-  [data-skin="neumorphic"] :where(.detail-row):active :where(.detail-row__label),
-  [data-skin="neumorphic"] :where(.detail-row):active :where(.detail-row__caret) { color: var(--brand); }
-  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__label),
-  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__caret) { color: var(--brand); }
-  [data-skin="neumorphic"] :where(.detail-row)[aria-expanded="true"] :where(.detail-row__label) { font-weight: 600; }
-  [data-skin="neumorphic"] :where(.detail-row):focus-visible,
-  [data-skin="neumorphic"] :where(.detail-row):has(:where(.detail-row__select):focus-visible) {
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.detail-tile):hover { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.detail-tile):hover :where(.detail-tile__label),
+    [data-skin="neumorphic"] :where(.detail-tile):hover :where(.detail-tile__caret) { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.detail-tile):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.98);
+  }
+  [data-skin="neumorphic"] :where(.detail-tile)[aria-expanded="true"] {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+  }
+  [data-skin="neumorphic"] :where(.detail-tile)[aria-expanded="true"] :where(.detail-tile__label) {
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where(.detail-tile):focus-visible,
+  [data-skin="neumorphic"] :where(.detail-tile):has(:where(.detail-tile__select):focus-visible) {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
-  /* The row draws its own caret. */
-  @supports (appearance: base-select) {
-    [data-skin="neumorphic"] :where(.detail-row__select)::picker-icon { display: none; }
+  /* The drawing sits in a small recess, like the garment on its stage. */
+  [data-skin="neumorphic"] :where(.detail-tile__art) {
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
   }
   /* The colour is the datum: at most a neutral 1px ring around it (R16). A real border,
-     so a near-white dot keeps its edge where shadows are not drawn. */
-  [data-skin="neumorphic"] :where(.detail-swatch__dot) {
+     so a near-white swatch keeps its edge where shadows are not drawn. */
+  [data-skin="neumorphic"] :where(.detail-tile__swatch) {
     border: 1px solid var(--neu-edge);
     box-shadow: 0 0 transparent;
   }
+  [data-skin="neumorphic"] :where(.detail-tile__label) { color: var(--ink-muted); }
+  [data-skin="neumorphic"] :where(.detail-tile__value) { color: var(--ink); }
 
-  /* Tags are labels, not buttons: flat. */
-  [data-skin="neumorphic"] :where(.detail-row__tag),
+  /* Tags are labels, not buttons: flat. "Add a tag" is the dashed edge of "Add". */
   [data-skin="neumorphic"] :where(.editable-tag) {
     border-color: var(--line);
     background: var(--neu-well);
     color: var(--ink-soft);
   }
-
-  /* ─── Tag field: one recess for input and button ─────────────────────────── */
-  /* They share a joint, so the row carries edge, ground and shadow, the children none. */
-  [data-skin="neumorphic"] :where(.tag-input-row) {
-    border: 1px solid var(--neu-edge);
-    border-radius: var(--r-sm);
-    background: var(--neu-well);
-    box-shadow: var(--neu-inset-1);
-  }
-  [data-skin="neumorphic"] :where(.tag-input-row input) {
-    border-color: transparent;
+  [data-skin="neumorphic"] :where(.detail-tag-add) {
+    border-color: var(--neu-edge);
     background: transparent;
     color: var(--ink-soft);
-    box-shadow: 0 0 transparent;
-  }
-  [data-skin="neumorphic"] :where(.tag-input-row input)::placeholder { color: var(--ink-muted); opacity: 1; }
-  [data-skin="neumorphic"] :where(.tag-input-row input):focus {
-    border-color: transparent;
-    box-shadow: 0 0 transparent;
-    outline-color: transparent;
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.tag-input-row):hover { border-color: var(--ink-muted); }
-  }
-  [data-skin="neumorphic"] :where(.tag-input-row):has(:where(input):focus) {
-    border-color: var(--neu-mark);
-    outline: var(--neu-focus-outline);
-    outline-offset: 2px;
-  }
-  [data-skin="neumorphic"] :where(.tag-input-row button) {
-    flex: none;
-    border-color: transparent;
-    border-left-color: var(--line);
-    background: transparent;
-    color: var(--ink-soft);
-    transition: var(--neu-move);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.tag-input-row button):hover:not(:disabled) {
-      border-color: transparent;
-      border-left-color: var(--line);
-      background: transparent;
+    [data-skin="neumorphic"] :where(.detail-tag-add):hover {
+      border-color: var(--neu-mark);
       color: var(--brand);
     }
   }
-  [data-skin="neumorphic"] :where(.tag-input-row button):active:not(:disabled) {
-    color: var(--brand);
-    box-shadow: var(--neu-pressed);
-    transform: none;
-  }
-  [data-skin="neumorphic"] :where(.tag-input-row button):disabled { color: var(--neu-ink-disabled); }
-  [data-skin="neumorphic"] :where(.tag-input-row button):not(:disabled):focus-visible {
+  [data-skin="neumorphic"] :where(.detail-tag-add):focus-visible {
     outline: var(--neu-focus-outline);
-    outline-offset: -3px;
+    outline-offset: 2px;
   }
+  /* The new tag's field: one recess, as every field. */
+  [data-skin="neumorphic"] :where(.detail-tag-input) {
+    border: 1px solid var(--neu-mark);
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.detail-tag-input)::placeholder { color: var(--ink-muted); opacity: 1; }
+  [data-skin="neumorphic"] :where(.detail-hex) { color: var(--ink-muted); }
 
   /* ─── Colours ────────────────────────────────────────────────────────────── */
   /* Native colour input: a raised paper frame, the swatch flat inside it. */
@@ -384,6 +373,7 @@
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.viewer-toolbar__button):active,
+    [data-skin="neumorphic"] :where(.detail-tile):active,
     [data-skin="neumorphic"] :where(.palette button):active,
     [data-skin="neumorphic"] :where(.sample-button):active,
     [data-skin="neumorphic"] :where(.add-secondary-button):active,
@@ -403,9 +393,12 @@
     [data-skin="neumorphic"] :where(button.variant-strip__add .variant-strip__art) { box-shadow: 0 0 transparent; }
     [data-skin="neumorphic"] :where(.save-bar__discard) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
     [data-skin="neumorphic"] :where(.palette button),
-    [data-skin="neumorphic"] :where(.detail-swatch__dot) { border-color: var(--ink); }
-    [data-skin="neumorphic"] :where(.detail-row__label),
+    [data-skin="neumorphic"] :where(.detail-tile__swatch) { border-color: var(--ink); }
+    [data-skin="neumorphic"] :where(.detail-tile__label),
     [data-skin="neumorphic"] :where(.item-meta) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.detail-tile) { box-shadow: var(--neu-raised-2), inset 0 0 0 1px var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.detail-tile)[aria-expanded="true"] { box-shadow: var(--neu-selected), inset 0 0 0 1px var(--ink); }
+    [data-skin="neumorphic"] :where(.detail-tile__art) { box-shadow: inset 0 0 0 1px var(--line); }
   }
 
   /* Forced colours: every shadow is gone, real borders carry the shapes. Swatches are
@@ -454,18 +447,21 @@
       outline: 2px solid Highlight;
       outline-offset: -3px;
     }
-    [data-skin="neumorphic"] :where(.detail-rows > :last-child) { border-bottom-color: Canvas; }
-    [data-skin="neumorphic"] :where(.detail-row__tag),
     [data-skin="neumorphic"] :where(.editable-tag) { border-color: CanvasText; }
-    [data-skin="neumorphic"] :where(.detail-swatch__dot) {
+    [data-skin="neumorphic"] :where(.detail-tile) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.detail-tile)[aria-expanded="true"] {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
+    }
+    [data-skin="neumorphic"] :where(.detail-tile__art) { border: 1px solid GrayText; }
+    [data-skin="neumorphic"] :where(.detail-tile__swatch) {
       forced-color-adjust: none;
       border: 1px solid CanvasText;
       box-shadow: 0 0 transparent;
     }
-    [data-skin="neumorphic"] :where(.tag-input-row) { border-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.tag-input-row button) { border-left-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.tag-input-row button):disabled { color: GrayText; }
-    [data-skin="neumorphic"] :where(.tag-input-row):has(:where(input):focus) {
+    [data-skin="neumorphic"] :where(.detail-tag-add) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.detail-tag-input) {
       border-color: Highlight;
       outline-color: Highlight;
     }
@@ -488,11 +484,12 @@
     [data-skin="neumorphic"] :where(.sample-button):focus-visible,
     [data-skin="neumorphic"] :where(.add-secondary-button):focus-visible,
     [data-skin="neumorphic"] :where(.color-slot-heading button):focus-visible,
-    [data-skin="neumorphic"] :where(.tag-input-row button):focus-visible,
+    [data-skin="neumorphic"] :where(.detail-tag-add):focus-visible,
     [data-skin="neumorphic"] :where(.save-bar__discard):focus-visible,
     [data-skin="neumorphic"] :where(.save-bar__save):focus-visible,
     [data-skin="neumorphic"] :where(.variant-strip__tile):focus-visible :where(.variant-strip__art),
     [data-skin="neumorphic"] :where(.item-outfits__card):focus-visible :where(.item-outfits__art),
-    [data-skin="neumorphic"] :where(.detail-row):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.detail-tile):focus-visible,
+    [data-skin="neumorphic"] :where(.detail-tile):has(:where(.detail-tile__select):focus-visible) { outline-color: Highlight; }
   }
 }

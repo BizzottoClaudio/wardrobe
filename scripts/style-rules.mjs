@@ -22,40 +22,11 @@
 import { PART_TO_REGION, REGION_SURFACE, REGION_TO_PART, REGION_TO_PARTS, accessoryKind } from "../shared/garments.mjs";
 import { MATERIAL_WEATHER, MIRROR_RULE_MAP, inferMaterial, rulesForRegister } from "../shared/style-catalogue.mjs";
 import { findJudgmentLanguage } from "../shared/prompt-guardrails.mjs";
+import { COLOR_NAMES, COLOR_TABLE, classifyColor, hexToHsl, hueDistance } from "../shared/colors.mjs";
 
-// ---------------------------------------------------------------------------
-// Color vocabulary
-// ---------------------------------------------------------------------------
-
-export const COLOR_TABLE = {
-  // Neutrals — combine reliably with anything, don't count toward the color budget.
-  black: { neutral: true, hue: null },
-  white: { neutral: true, hue: null },
-  grey: { neutral: true, hue: null },
-  charcoal: { neutral: true, hue: null },
-  navy: { neutral: true, hue: null },
-  brown: { neutral: true, hue: null },
-  tan: { neutral: true, hue: null },
-  beige: { neutral: true, hue: null },
-  cream: { neutral: true, hue: null },
-  taupe: { neutral: true, hue: null },
-  khaki: { neutral: true, hue: null },
-  // Chromatic — placed on the 0-360° color wheel, count toward the color budget.
-  red: { neutral: false, hue: 0 },
-  burgundy: { neutral: false, hue: 350 },
-  orange: { neutral: false, hue: 30 },
-  rust: { neutral: false, hue: 20 },
-  yellow: { neutral: false, hue: 55 },
-  olive: { neutral: false, hue: 70 },
-  green: { neutral: false, hue: 120 },
-  teal: { neutral: false, hue: 175 },
-  blue: { neutral: false, hue: 220 },
-  "sky-blue": { neutral: false, hue: 200 },
-  purple: { neutral: false, hue: 275 },
-  pink: { neutral: false, hue: 330 },
-};
-
-export const COLOR_NAMES = Object.keys(COLOR_TABLE);
+// The colour vocabulary and classifyColor live in shared/colors.mjs, so the browser
+// names a colour with the same code; re-exported for the callers that import them here.
+export { COLOR_NAMES, COLOR_TABLE, classifyColor };
 
 // Perception region vocabulary <-> wardrobe part vocabulary (shared/garments.mjs).
 export { REGION_TO_PART, REGION_TO_PARTS, PART_TO_REGION };
@@ -67,77 +38,6 @@ export { REGION_TO_PART, REGION_TO_PARTS, PART_TO_REGION };
 // swap their dress is the biggest change the critique can propose.
 const REGION_PRIORITY = ["accessory", "footwear", "lowerbody", "outerwear", "upperbody", "fullbody"];
 const PART_LABEL = { upperbody: "top", outerwear: "jacket", lowerbody: "bottoms", accessory: "accessory", footwear: "shoes", fullbody: "dress", legwear: "socks" };
-
-function hexToHsl(hex) {
-  const clean = String(hex || "").replace("#", "");
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  // Chroma (0-1): the raw spread between the strongest and weakest channel.
-  // Stable across the whole lightness range, unlike HSL saturation below.
-  const chroma = max - min;
-  // HSL saturation divides by (1 - |2L-1|), which shrinks toward zero as
-  // lightness approaches 0 or 1 — so tiny RGB noise in near-white/near-black
-  // colors gets amplified into a large, meaningless saturation reading (a
-  // near-white fabric can compute north of 20% "saturated"). Only used below
-  // for hue-band decisions in the middle of the lightness range, never for
-  // the neutral/chromatic call itself — chroma owns that.
-  const s = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * l - 1));
-  let h = 0;
-  if (chroma !== 0) {
-    if (max === r) h = 60 * (((g - b) / chroma) % 6);
-    else if (max === g) h = 60 * ((b - r) / chroma + 2);
-    else h = 60 * ((r - g) / chroma + 4);
-  }
-  if (h < 0) h += 360;
-  return { h, s, l, chroma };
-}
-
-function hueDistance(a, b) {
-  const d = Math.abs(a - b) % 360;
-  return d > 180 ? 360 - d : d;
-}
-
-function nearestChromaticName(hue) {
-  let best = null;
-  let bestDist = Infinity;
-  for (const [name, entry] of Object.entries(COLOR_TABLE)) {
-    if (entry.neutral) continue;
-    const dist = hueDistance(hue, entry.hue);
-    if (dist < bestDist) { bestDist = dist; best = name; }
-  }
-  return best;
-}
-
-// Classifies a wardrobe item's hex color into the same vocabulary the vision
-// perception step uses, applying the neutral overrides real style guides use
-// (a saturated dark blue reads as "navy," a muted warm hue reads as brown/
-// tan/beige) — this is the exact override that was missing from
-// suggestions-api.mjs's old hue-only check, which is what let it misclassify
-// navy/brown as clashing.
-export function classifyColor(hex) {
-  const { h, s, l, chroma } = hexToHsl(hex);
-  if (chroma < 0.07) {
-    const name = l < 0.15 ? "black" : l > 0.9 ? "white" : "grey";
-    return { name, neutral: true, hue: null };
-  }
-  let name = nearestChromaticName(h);
-  if ((name === "blue" || name === "sky-blue") && l <= 0.32) {
-    name = "navy";
-  } else if ((name === "orange" || name === "rust" || name === "yellow") && h >= 15 && h <= 60 && s <= 0.6) {
-    // One continuous warm-neutral band across the orange->yellow hue range
-    // (brown/tan/beige are the same underlying earth tone at different
-    // lightness) instead of two disconnected pockets with an arbitrary
-    // cliff between them — that gap was exactly why a plain khaki ("corduroy
-    // trousers", l=0.56) fell through as raw chromatic "orange".
-    name = l <= 0.4 ? "brown" : l <= 0.62 ? "tan" : "beige";
-  }
-  const entry = COLOR_TABLE[name];
-  return { name, neutral: entry.neutral, hue: entry.hue };
-}
 
 // Looks up a color name already in our fixed vocabulary (as returned by the
 // vision perception step). Unrecognized names fail safe as neutral rather than

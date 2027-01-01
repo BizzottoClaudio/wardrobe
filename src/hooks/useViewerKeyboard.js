@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { isSelectListKey } from "./usePopover.js";
 import { useViewerOpenClass } from "./useViewerOpenClass.js";
 
@@ -25,12 +25,18 @@ import { useViewerOpenClass } from "./useViewerOpenClass.js";
  */
 export function useViewerKeyboard(onClose, closeRef, enabled = true) {
   useViewerOpenClass(enabled);
+  // The latest onClose, read when Escape arrives. Callers pass a new function on
+  // every edit (an item panel that blocks closing while dirty) or every render (an
+  // inline arrow); with it in the effect below, each of those re-ran the autofocus
+  // and pulled focus out of the field being typed in onto the close button.
+  const onCloseRef = useRef(onClose);
+  useLayoutEffect(() => { onCloseRef.current = onClose; });
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const onKeyDown = (event) => { if (event.key === "Escape" && !isSelectListKey(event)) onClose({ instant: true }); };
+    const onKeyDown = (event) => { if (event.key === "Escape" && !isSelectListKey(event)) onCloseRef.current({ instant: true }); };
     document.addEventListener("keydown", onKeyDown);
     closeRef?.current?.focus({ preventScroll: true });
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose, closeRef, enabled]);
+  }, [closeRef, enabled]);
 }
