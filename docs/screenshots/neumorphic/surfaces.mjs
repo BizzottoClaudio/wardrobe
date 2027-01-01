@@ -181,11 +181,11 @@ export const SURFACES = [
   }),
   s("overview-pieces-search", "overview", async (p, c) => { await overviewTab(p, c, "Pieces"); await p.focus("input[type=search], .overview-search input"); await p.type("zzz"); await p.wait(c.settle(1000)); }),
   // Inspo
-  s("inspo", "inspo", (p, c) => open(p, c, "Inspo")),   // "All": wishlist pieces
+  s("inspo", "inspo", (p, c) => open(p, c, "Inspo")),   // one page: Looks (full-bleed photos) on top, Wishlist below
   s("inspo-empty", "inspo", (p, c) => open(p, c, "Inspo", { server: "empty" }), { server: "empty" }),
-  s("inspo-sources", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.button(/^Sources/)); await p.wait(c.settle(1200)); }),   // pins: full-bleed photos
-  s("inspo-pin-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.button(/^Sources/)); await p.wait(c.settle(1200)); await p.click(".gallery-item:has(.gallery-item__art--photo)"); await p.wait(c.settle(1600)); }),
-  s("inspo-wishlist-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".gallery-item", "Cream trench coat")); await p.wait(c.settle(1600)); }),
+  s("inspo-wishlist", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.scrollIntoView(".inspo-section--wishlist"); await p.wait(c.settle(1200)); }),   // each wish with the look it came from
+  s("inspo-pin-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(".gallery-item:has(.gallery-item__art--photo)"); await p.wait(c.settle(1600)); }),
+  s("inspo-wishlist-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".inspo-wish__open", "Cream trench coat")); await p.wait(c.settle(1600)); }),
   // Travel
   s("travel", "travel", (p, c) => open(p, c, "Travel")),
   s("travel-empty", "travel", (p, c) => open(p, c, "Travel", { server: "empty" }), { server: "empty" }),

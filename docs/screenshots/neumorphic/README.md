@@ -95,7 +95,7 @@ Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che n
 | picker | `outfit-new`, `outfit-new-selected` |
 | cheat | `overview-cheat-sheets`, `-empty`, `cheat-sheet-new` (**l'editor**: capi scelti, Next, titolo scritto, anteprima composta), `cheat-sheet-view` (foglio salvato a schermo intero) |
 | overview | `overview-pieces`, `-empty`, `-selection`, `-search` (fuoco, nessun risultato) |
-| inspo | `inspo` (All: wishlist), `inspo-empty`, `inspo-sources` (pin a pieno riquadro), `inspo-pin-viewer`, `inspo-wishlist-viewer` |
+| inspo | `inspo` (una pagina: look sopra, wishlist sotto), `inspo-empty`, `inspo-wishlist` (scorsa fino alla wishlist, ogni desiderio con la sua foto), `inspo-pin-viewer`, `inspo-wishlist-viewer` |
 | travel | `travel`, `travel-empty`, `travel-new`, `travel-suitcase`, `travel-suitcase-packed`, `travel-suitcase-empty`, `travel-suitcase-actions`, `travel-suitcase-confirm-delete`, `travel-suitcase-picker`, `travel-suitcase-piece` |
 | settings, backup | `settings-ai`, `settings-appearance`, `settings-local-backup` |
 | onboarding | `onboarding-welcome`, `-provider`, `-keys`, `-photos` |
