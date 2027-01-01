@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, DotsThree, Info, PencilSimple, Plus, Suitcase, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, Check, DotsThree, Info, PencilSimple, Plus, Suitcase, Trash } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -22,6 +22,7 @@ import { PageShell } from "./components/PageShell.jsx";
 import { PageActions } from "./components/page-actions.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { PiecePicker } from "./components/PiecePicker.jsx";
+import { useIsPhone } from "./hooks/useIsPhone.js";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { suitcaseStoreFor } from "./suitcase-store.js";
 import { SUITCASE_MAX_PIECES, SUITCASE_TITLE_LIMIT, groupByCategory, resolveSuitcase, suitcaseDiff } from "../shared/suitcases.mjs";
@@ -287,7 +288,7 @@ function NewSuitcaseDialog({ open, onOpenChange, onCreate }) {
 
 const goneMessage = (count) => count === 1 ? "1 piece is no longer in your wardrobe" : `${count} pieces are no longer in your wardrobe`;
 
-function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, onOpenItem, onBack }) {
+export function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, onOpenItem, onBack }) {
   const { id, title } = suitcase;
   // `shown` is what matched when the filter was chosen: a piece ticked since
   // then stays where it is, so a mis-tap is undone in place.
@@ -298,6 +299,9 @@ function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, onOpenI
   // Frozen when the picker opens: saving sends the difference from this.
   const [picking, setPicking] = useState(null);
   const backRef = useRef(null);
+  // T2: on the phone the pieces are tiles with a big photo, two per row, so the
+  // piece in your hand is found by its look; a desktop keeps the rows and headings.
+  const isPhone = useIsPhone();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -307,6 +311,18 @@ function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, onOpenI
 
   const active = FILTERS.find((entry) => entry.id === filter.id);
   const visible = pieces.filter((piece) => active.matches(piece) || filter.shown?.has(piece.item.id));
+  const groups = groupByCategory(visible);
+  const Piece = isPhone ? PieceTile : PieceRow;
+  const renderPiece = (piece) => (
+    <Piece
+      key={piece.item.id}
+      item={piece.item}
+      packed={piece.packed}
+      error={store.tickError(id, piece.item.id)}
+      onToggle={(next) => store.setPacked(id, piece.item.id, next)}
+      onOpen={() => onOpenItem(piece.item.id, null)}
+    />
+  );
   const chooseFilter = (filterId) => {
     const next = FILTERS.find((entry) => entry.id === filterId) || active;
     setFilter({ id: next.id, shown: new Set(pieces.filter(next.matches).map((piece) => piece.item.id)) });
@@ -385,20 +401,19 @@ function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, onOpenI
         )}
         {pieces.length > 0 && !visible.length && <PageStatus empty emptyMessage={active.empty} className="mx-0" />}
 
-        {groupByCategory(visible).map((group) => (
+        {isPhone ? (
+          // Tiles: one continuous grid, no headings, so a screen holds six pieces.
+          // Still in category order, so pieces of a kind stay side by side.
+          visible.length > 0 && (
+            <ul data-slot="suitcase-pieces" data-layout="tiles" aria-label="Pieces" className="m-0 grid list-none grid-cols-2 gap-3 p-0">
+              {groups.flatMap((group) => group.pieces).map(renderPiece)}
+            </ul>
+          )
+        ) : groups.map((group) => (
           <section key={group.id} aria-labelledby={`suitcase-group-${group.id}`} className="grid gap-3">
             <h3 id={`suitcase-group-${group.id}`} data-slot="suitcase-group" className="text-sm font-semibold text-foreground">{group.label}</h3>
-            <ul data-slot="suitcase-pieces" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3 p-0">
-              {group.pieces.map((piece) => (
-                <PieceRow
-                  key={piece.item.id}
-                  item={piece.item}
-                  packed={piece.packed}
-                  error={store.tickError(id, piece.item.id)}
-                  onToggle={(next) => store.setPacked(id, piece.item.id, next)}
-                  onOpen={() => onOpenItem(piece.item.id, null)}
-                />
-              ))}
+            <ul data-slot="suitcase-pieces" data-layout="rows" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3 p-0">
+              {group.pieces.map(renderPiece)}
             </ul>
           </section>
         ))}
@@ -450,6 +465,61 @@ function PieceRow({ item, packed, error, onToggle, onOpen }) {
           <span className="min-w-0 flex-1">Not saved: {error.message}</span>
           <Button variant="destructive" size="sm" onClick={() => onToggle(error.packed)}>Retry</Button>
         </p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * A piece on the phone: the whole tile puts it in the bag or takes it out, the
+ * "i" in the corner opens its sheet. A checkbox to assistive tech, like the row,
+ * and a native button, so Enter and Space both toggle it. Packed shows with a
+ * tick and a pressed-in tile, not with colour alone.
+ */
+export function PieceTile({ item, packed, error, onToggle, onOpen }) {
+  const name = item.name || "Untitled piece";
+  const status = STATUS_LABEL[item.status];
+  return (
+    <li className="relative grid min-w-0 content-start gap-2">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={packed}
+        data-slot="suitcase-tile"
+        title={name}
+        className={cn(
+          "relative grid w-full min-w-0 cursor-pointer justify-items-center gap-2 rounded-xl bg-card px-3 pt-3.5 pb-3 text-center shadow-xs outline-none select-none [-webkit-tap-highlight-color:transparent]",
+          "transition-[background-color,transform] duration-(--dur-press) ease-out active:scale-[.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+          "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "aria-checked:bg-muted aria-checked:shadow-none aria-checked:inset-ring-2 aria-checked:inset-ring-primary",
+          // Forced colours drop the shadows and rings: an edge for every tile, a thicker one when packed.
+          "forced-colors:border forced-colors:border-[CanvasText] forced-colors:aria-checked:border-[3px] forced-colors:aria-checked:border-[Highlight]",
+        )}
+        onClick={() => onToggle(!packed)}
+      >
+        <span
+          aria-hidden="true"
+          data-slot="suitcase-tile-check"
+          className={cn(
+            "absolute top-2.5 left-2.5 grid size-6 place-items-center rounded-full forced-colors:border forced-colors:border-[CanvasText]",
+            packed ? "bg-primary text-primary-foreground" : "bg-card inset-ring-[1.5px] inset-ring-foreground/30",
+          )}
+        >
+          {packed && <Check weight="bold" className="size-3.5" />}
+        </span>
+        <Thumbnail item={item} className="h-28 w-full max-w-32 bg-transparent" sizes="128px" />
+        <span className="grid w-full min-w-0 justify-items-center gap-1">
+          <span data-slot="suitcase-tile-name" className={cn("block w-full truncate text-[13px] leading-snug font-semibold", packed ? "text-primary" : "text-foreground")}>{name}</span>
+          {status && <Badge variant="secondary">{status}</Badge>}
+        </span>
+      </button>
+      {/* A sibling laid over the corner: a button inside the tile's button is invalid. */}
+      <Button variant="ghost" size="icon" className="absolute top-0 right-0 size-11 text-muted-foreground" aria-label={`Open ${name}`} onClick={onOpen}><Info aria-hidden="true" className="size-5" /></Button>
+      {error && (
+        <div role="alert" className="grid gap-1.5 text-xs text-destructive">
+          <span className="wrap-anywhere">Not saved: {error.message}</span>
+          <Button variant="destructive" size="sm" className="h-11 w-full" onClick={() => onToggle(error.packed)}>Retry</Button>
+        </div>
       )}
     </li>
   );
