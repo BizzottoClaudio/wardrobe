@@ -1,17 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { DownloadSimple, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
+import { Camera, CaretDown, DownloadSimple, FileZip, Sparkle, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
 import {
-  EXPORT_CHOICES, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, photoImportAction, presentLocalBackupError,
+  EXPORT_CHOICES, LOCAL_BACKUP_ERROR_COPY, formatArchiveSummary, formatBackupBytes, formatImportDate, importGroupLabel, importGroupReason, photoImportAction, presentLocalBackupError,
 } from "./local-backup.js";
 import { TransferBar } from "./transfer-progress.jsx";
 import "./local-backup.css";
+
+/** The picture of each export choice: the one file, the camera's photos, the generated ones. */
+const CHOICE_ICONS = { all: FileZip, originals: Camera, generated: Sparkle };
 
 function ExportResult({ exported }) {
   if (!exported) return null;
   return (
     <p className="local-backup-success">
-      Download avviato: {formatArchiveSummary(exported)} in un file di {formatBackupBytes(exported.zipBytes)}
-      {exported.settings ? " con le impostazioni" : ""}. L’avanzamento è quello del browser; il file si riapre con «Importa».
+      Download started: {formatArchiveSummary(exported)} in a {formatBackupBytes(exported.zipBytes)} file
+      {exported.settings ? ", with the AI settings" : ""}. The browser shows the progress; open the file again with “Restore from a file”.
     </p>
   );
 }
@@ -22,15 +25,29 @@ function ExportError({ error }) {
     <div className="local-backup-alert">
       <p>{error.message}</p>
       {error.problems.length > 0 && (
-        <ul className="local-backup-problems" aria-label="Problemi dell’archivio">
+        <ul className="local-backup-problems" aria-label="Archive problems">
           {error.problems.map((problem) => <li key={problem}>{problem}</li>)}
         </ul>
       )}
-      {error.moreProblems > 0 && <p className="local-backup-more">…e altri {error.moreProblems}.</p>}
+      {error.moreProblems > 0 && <p className="local-backup-more">…and {error.moreProblems} more.</p>}
     </div>
   );
 }
 
+/** One line that opens on a note: technical details stay closed until looked for. */
+function Disclosure({ summary, children }) {
+  return (
+    <details className="local-backup-disclosure">
+      <summary>
+        <span>{summary}</span>
+        <CaretDown size={13} className="local-backup-disclosure__caret" aria-hidden="true" />
+      </summary>
+      <div className="local-backup-disclosure__body">{children}</div>
+    </details>
+  );
+}
+
+/** The export: three tiles to compare at a glance, the AI settings, one Export button. */
 function ExportCard({ controller, snapshot }) {
   const id = useId();
   const [content, setContent] = useState("all");
@@ -41,88 +58,108 @@ function ExportCard({ controller, snapshot }) {
   const running = status?.export.running === true;
   const busy = snapshot.busy === "export";
   const disabled = busy || maintenance || running || !status;
+  const summary = status?.archive ? formatArchiveSummary(status.archive) : status ? "size not available" : "reading the archive…";
 
   return (
-    <section className="local-backup-card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>Esporta</h3>
-      <p>Un file <code>.zip</code> che si reimporta su questo computer o su un’altra installazione di Wardrobe.</p>
-      <p className="local-backup-summary">
-        {status?.archive ? <>Archivio attuale: <strong>{formatArchiveSummary(status.archive)}</strong></> : status ? "Dimensione dell’archivio non disponibile." : "Leggo l’archivio…"}
-      </p>
-      <fieldset className="local-backup-choice" disabled={busy}>
-        <legend className="sr-only">Cosa esportare</legend>
-        {EXPORT_CHOICES.map((choice) => (
-          <label key={choice.id} className="local-backup-option">
-            <input type="radio" name={`${id}-content`} value={choice.id} checked={content === choice.id} onChange={() => setContent(choice.id)} />
-            <span><strong>{choice.label}</strong><small>{choice.hint}</small></span>
-          </label>
-        ))}
+    <section className="local-backup-export" aria-labelledby={`${id}-title`}>
+      <header className="local-backup-intro">
+        <h2 id={`${id}-title`}>Export</h2>
+        <p>One <code>.zip</code> file to keep wherever you like <span className="local-backup-summary">· {summary}</span></p>
+      </header>
+      <fieldset className="local-backup-tiles" disabled={busy}>
+        <legend className="sr-only">What to export</legend>
+        {EXPORT_CHOICES.map((choice) => {
+          const Icon = CHOICE_ICONS[choice.id];
+          const checked = content === choice.id;
+          return (
+            <label key={choice.id} className="local-backup-tile" data-checked={checked || undefined}>
+              <input
+                type="radio"
+                className="sr-only"
+                name={`${id}-content`}
+                value={choice.id}
+                checked={checked}
+                aria-labelledby={`${id}-${choice.id}-label`}
+                aria-describedby={`${id}-${choice.id}-hint`}
+                onChange={() => setContent(choice.id)}
+              />
+              <Icon size={24} weight={checked ? "fill" : "regular"} className="local-backup-tile__icon" aria-hidden="true" />
+              <strong id={`${id}-${choice.id}-label`}>{choice.label}</strong>
+              <small id={`${id}-${choice.id}-hint`}>{choice.hint}</small>
+            </label>
+          );
+        })}
       </fieldset>
-      {all && (
-        <>
+      <div className="local-backup-export-row">
+        {all && (
           <label className="local-backup-option">
             <input type="checkbox" checked={settings} disabled={busy} onChange={(event) => setSettings(event.target.checked)} />
-            <span>Includi le impostazioni AI (provider e modelli)</span>
+            <span>Include AI settings <span className="local-backup-aside">never your keys</span></span>
           </label>
-          <p className="local-backup-hint">
-            Le chiavi API non vengono mai scaricate dal browser. Per includerle usa{" "}
-            <code>npm run export-data -- --to &lt;file.zip&gt; --secrets</code> oppure l’app desktop.
-          </p>
-        </>
-      )}
-      <p className="local-backup-hint" id={`${id}-notes`}>
-        I capi ancora in revisione nell’importazione restano fuori. Copia il file anche fuori da questo computer: se si rompe
-        il disco, un backup sullo stesso disco non serve.
-      </p>
+        )}
+        <div className="local-backup-actions">
+          <button
+            type="button"
+            className="primary-button"
+            disabled={disabled}
+            aria-busy={busy}
+            aria-describedby={maintenance ? `${id}-maintenance` : undefined}
+            onClick={() => void controller.exportBackup({ content, settings: all && settings })}
+          >
+            {busy ? <SpinnerGap size={14} className="local-backup-spinner" aria-hidden="true" /> : <DownloadSimple size={14} aria-hidden="true" />}
+            {busy ? "Preparing the file…" : "Export"}
+          </button>
+        </div>
+      </div>
       {maintenance && (
         <p className="local-backup-working" id={`${id}-maintenance`}>
-          L’archivio è in manutenzione (ripristino in corso): l’export si sblocca appena finisce.
+          The archive is under maintenance (a restore is running): export unlocks as soon as it finishes.
         </p>
       )}
-      {running && !busy && !maintenance && <p className="local-backup-working">C’è un export in corso: aspetta che il download finisca.</p>}
-      <div className="local-backup-actions">
-        <button
-          type="button"
-          className="primary-button"
-          disabled={disabled}
-          aria-busy={busy}
-          aria-describedby={maintenance ? `${id}-maintenance` : `${id}-notes`}
-          onClick={() => void controller.exportBackup({ content, settings: all && settings })}
-        >
-          {busy ? <SpinnerGap size={14} className="local-backup-spinner" aria-hidden="true" /> : <DownloadSimple size={14} aria-hidden="true" />}
-          {busy ? "Preparo il file…" : "Esporta"}
-        </button>
-      </div>
+      {running && !busy && !maintenance && <p className="local-backup-working">An export is running: wait for the download to finish.</p>}
       <div className="local-backup-outcome" aria-live="polite" role="status">
         <ExportResult exported={snapshot.exported} />
         <ExportError error={snapshot.exportError} />
+      </div>
+      <div className="local-backup-disclosures">
+        <Disclosure summary="What is left out, and where to keep the file">
+          <p>Garments still in review in an import are left out. API keys are never downloaded through the browser: the AI settings bring the provider and the models only.</p>
+          <p>Keep a copy away from this computer too: if the disk breaks, a backup on the same disk does not help.</p>
+        </Disclosure>
+        <Disclosure summary="Command line">
+          <p>To include the API keys, encrypted with a passphrase: <code>npm run export-data -- --to &lt;file.zip&gt; --secrets</code>, or the desktop app.</p>
+          <p>
+            With the server stopped you can also import with <code>node scripts/server.mjs import-data --from &lt;file.zip&gt; --to data --replace</code>.
+            Every step is in <code>docs/local-backup-operations.md</code>.
+          </p>
+        </Disclosure>
       </div>
     </section>
   );
 }
 
 const STAGE_LABELS = {
-  uploading: "Il server riceve il file…",
-  extracting: "Estraggo e verifico i file del backup…",
-  verifying: "Verifico l’archivio del backup…",
-  swapping: "Importo nell’archivio…",
-  applying_settings: "Applico le impostazioni…",
+  uploading: "The server is receiving the file…",
+  extracting: "Extracting and checking the backup’s files…",
+  verifying: "Checking the backup’s archive…",
+  swapping: "Importing into the archive…",
+  applying_settings: "Applying the settings…",
 };
 
 const DECISION_COPY = {
-  to_empty: "Su questo computer non ci sono dati: l’archivio del backup prenderà il loro posto.",
-  equivalent: "Il backup contiene gli stessi capi, outfit e foto di questo computer.",
-  different: "Il backup e questo computer contengono archivi diversi.",
-  local_invalid: "L’archivio su questo computer è danneggiato o incompleto: il backup lo sostituirà.",
+  to_empty: "There is no data on this computer: the backup’s archive will take its place.",
+  equivalent: "The backup holds the same pieces, outfits and photos as this computer.",
+  different: "The backup and this computer hold different archives.",
+  local_invalid: "The archive on this computer is damaged or incomplete: the backup will replace it.",
 };
 
 /** What a photo-only file would do here, when it is not the plain "add and replace". */
 function photoDecisionCopy(preview) {
-  if (preview.decision === "local_invalid") return "L’archivio su questo computer non si può leggere: importa prima un export completo.";
-  if (preview.decision !== "photos_nothing") return "I capi, gli outfit e i tag di questo computer non cambiano.";
+  if (preview.decision === "local_invalid") return "The archive on this computer cannot be read: import a complete export first.";
+  if (preview.decision !== "photos_nothing") return "The pieces, outfits and tags on this computer do not change.";
   return preview.local.populated
-    ? "Niente da importare: le foto di questo file sono già qui, oppure nessun capo le usa."
-    : "Questo file contiene solo foto: importa prima un export completo.";
+    ? "Nothing to import: the photos in this file are already here, or no piece uses them."
+    : "This file holds photos only: import a complete export first.";
 }
 
 /** The preview of a photo-only file: counts instead of a whole archive to replace. */
@@ -133,25 +170,25 @@ function PhotoPreview({ controller, snapshot, current }) {
   const photos = preview.photos;
   return (
     <div className="local-backup-preview" role="group" aria-labelledby={`${id}-title`}>
-      <strong id={`${id}-title`}>{preview.backup.content === "originals" ? "Anteprima: solo foto originali" : "Anteprima: solo foto generate e modificate"}</strong>
+      <strong id={`${id}-title`}>{preview.backup.content === "originals" ? "Preview: original photos only" : "Preview: generated and edited photos only"}</strong>
       <dl className="local-backup-facts">
-        <div><dt>Creato</dt><dd>{formatImportDate(preview.backup.createdAt) || "—"} · Wardrobe {preview.backup.appVersion} ({preview.backup.source})</dd></div>
-        <div><dt>Nel file</dt><dd>{formatArchiveSummary(preview.backup)}</dd></div>
+        <div><dt>Created</dt><dd>{formatImportDate(preview.backup.createdAt) || "—"} · Wardrobe {preview.backup.appVersion} ({preview.backup.source})</dd></div>
+        <div><dt>In the file</dt><dd>{formatArchiveSummary(preview.backup)}</dd></div>
         {photos && preview.local.populated && (
           <>
-            <div><dt>Da aggiungere</dt><dd>{photos.add}</dd></div>
-            <div><dt>Da sostituire</dt><dd>{photos.replace}{photos.replace > 0 ? " (le versioni attuali vengono conservate)" : ""}</dd></div>
-            <div><dt>Già presenti</dt><dd>{photos.same}</dd></div>
-            {photos.unlinked > 0 && <div><dt>Non usate da nessun capo</dt><dd>{photos.unlinked} (non si importano)</dd></div>}
+            <div><dt>To add</dt><dd>{photos.add}</dd></div>
+            <div><dt>To replace</dt><dd>{photos.replace}{photos.replace > 0 ? " (the current versions are kept)" : ""}</dd></div>
+            <div><dt>Already here</dt><dd>{photos.same}</dd></div>
+            {photos.unlinked > 0 && <div><dt>Used by no piece</dt><dd>{photos.unlinked} (not imported)</dd></div>}
           </>
         )}
       </dl>
       <p>{photoDecisionCopy(preview)}</p>
       {preview.blockers.map((code) => <p key={code} className="local-backup-alert" role="status">{BLOCKER_COPY[code] || code}</p>)}
       <div className="local-backup-actions">
-        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => void controller.cancelImport()}>Annulla</button>
+        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => void controller.cancelImport()}>Cancel</button>
         <button type="button" className="primary-button" disabled={Boolean(busy) || preview.decision !== "photos" || preview.blockers.length > 0} aria-busy={busy === "confirm"} onClick={() => void controller.confirmImport({ replaceConfirmed: false, groups: [], passphrase: null })}>
-          {busy === "confirm" ? "Avvio l’import…" : photoImportAction(photos ?? {})}
+          {busy === "confirm" ? "Starting the import…" : photoImportAction(photos ?? {})}
         </button>
       </div>
     </div>
@@ -163,25 +200,25 @@ function PhotoOutcome({ photos }) {
   return (
     <>
       <p>
-        Foto importate: {photos.added} aggiunte, {photos.replaced} sostituite, {photos.same} già presenti
-        {photos.unlinked > 0 ? `, ${photos.unlinked} non usate da nessun capo e quindi lasciate fuori` : ""}.
+        Photos imported: {photos.added} added, {photos.replaced} replaced, {photos.same} already here
+        {photos.unlinked > 0 ? `, ${photos.unlinked} used by no piece and so left out` : ""}.
       </p>
-      {photos.replacedCopies && <p>Le versioni di prima sono nella cartella dei dati, in <code>.local-backup/{photos.replacedCopies}</code>: elimina la cartella quando non ti serve più.</p>}
+      {photos.replacedCopies && <p>The previous versions are in the data folder, in <code>.local-backup/{photos.replacedCopies}</code>: delete the folder when you no longer need it.</p>}
     </>
   );
 }
 
 const BLOCKER_COPY = {
-  import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare il backup.",
-  archive_maintenance: "L’archivio è in manutenzione: riprova tra poco.",
-  recovery_required: "Un’operazione precedente sull’archivio non si è chiusa correttamente: riavvia Wardrobe.",
+  import_jobs_pending: "Some garment imports are still in review: finish or cancel them before restoring the backup.",
+  archive_maintenance: "The archive is under maintenance: try again in a moment.",
+  recovery_required: "An earlier operation on the archive did not close properly: restart Wardrobe.",
 };
 
 const AI_MODE_LABELS = { prod: "PROD", test: "TEST" };
 
 function Progress({ label, loaded = null, total = null }) {
   const known = Number.isFinite(loaded) && Number.isFinite(total) && total > 0;
-  const bytes = known ? `${formatBackupBytes(loaded)} di ${formatBackupBytes(total)}` : null;
+  const bytes = known ? `${formatBackupBytes(loaded)} of ${formatBackupBytes(total)}` : null;
   return (
     <TransferBar
       label={label}
@@ -223,11 +260,11 @@ function ImportPreview({ controller, snapshot, current }) {
 
   return (
     <div className="local-backup-preview" role="group" aria-labelledby={`${id}-title`}>
-      <strong id={`${id}-title`}>Anteprima del backup</strong>
+      <strong id={`${id}-title`}>Backup preview</strong>
       <dl className="local-backup-facts">
-        <div><dt>Creato</dt><dd>{formatImportDate(preview.backup.createdAt) || "—"} · Wardrobe {preview.backup.appVersion} ({preview.backup.source})</dd></div>
-        <div><dt>Nel backup</dt><dd>{formatArchiveSummary(preview.backup)}{preview.backup.aiMode ? ` · modalità AI ${AI_MODE_LABELS[preview.backup.aiMode] || preview.backup.aiMode}` : ""}</dd></div>
-        <div><dt>Su questo computer</dt><dd>{preview.local.populated ? formatArchiveSummary(preview.local) : "nessun dato"}</dd></div>
+        <div><dt>Created</dt><dd>{formatImportDate(preview.backup.createdAt) || "—"} · Wardrobe {preview.backup.appVersion} ({preview.backup.source})</dd></div>
+        <div><dt>In the backup</dt><dd>{formatArchiveSummary(preview.backup)}{preview.backup.aiMode ? ` · AI mode ${AI_MODE_LABELS[preview.backup.aiMode] || preview.backup.aiMode}` : ""}</dd></div>
+        <div><dt>On this computer</dt><dd>{preview.local.populated ? formatArchiveSummary(preview.local) : "no data"}</dd></div>
       </dl>
       <p>{DECISION_COPY[preview.decision] || DECISION_COPY.different}</p>
 
@@ -235,26 +272,26 @@ function ImportPreview({ controller, snapshot, current }) {
 
       {preview.settings && (
         <fieldset className="local-backup-settings" disabled={Boolean(busy)}>
-          <legend>Impostazioni contenute nel backup</legend>
-          <p className="local-backup-hint">Scegli quali applicare a questa installazione (vengono scritte nel file <code>.env</code> dopo l’import).</p>
+          <legend>Settings in the backup</legend>
+          <p className="local-backup-hint">Choose which ones to apply here (they are written to the <code>.env</code> file after the import).</p>
           {backupGroups.map((group) => (
             <div key={group.id} className="local-backup-group">
               <label className="local-backup-option">
                 <input type="checkbox" checked={chosen.includes(group.id)} disabled={!group.available} onChange={(event) => toggle(group.id, event.target.checked)} />
                 <span>
                   {importGroupLabel(group.id)}
-                  {group.blockedReason ? <em className="local-backup-blocked"> — non applicabile: {importGroupReason(group.blockedReason)}</em> : null}
+                  {group.blockedReason ? <em className="local-backup-blocked"> — cannot be applied: {importGroupReason(group.blockedReason)}</em> : null}
                 </span>
               </label>
               <ul className="local-backup-values">
                 {Object.entries(group.config).map(([key, value]) => <li key={key}><code>{key}</code> = <code>{value}</code></li>)}
-                {group.secretNames.map((name) => <li key={name}><code>{name}</code> (segreto, cifrato)</li>)}
+                {group.secretNames.map((name) => <li key={name}><code>{name}</code> (secret, encrypted)</li>)}
               </ul>
             </div>
           ))}
           {needsPassphrase && (
             <label className="local-backup-passphrase" htmlFor={`${id}-passphrase`}>
-              <span>Passphrase dei segreti</span>
+              <span>Secrets passphrase</span>
               <input id={`${id}-passphrase`} type="password" autoComplete="off" spellCheck={false} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} />
             </label>
           )}
@@ -265,30 +302,30 @@ function ImportPreview({ controller, snapshot, current }) {
         <label className="local-backup-option">
           <input type="checkbox" checked={replace} disabled={Boolean(busy)} onChange={(event) => setReplace(event.target.checked)} />
           <span>
-            Sostituisci tutto l’archivio su questo computer ({formatArchiveSummary(preview.local)}) con il backup. Wardrobe conserva una copia
-            dell’archivio attuale accanto alla cartella dei dati (o al suo interno, se lì non può): l’esito dell’import dice dove, o se non è stato possibile.
+            Replace the whole archive on this computer ({formatArchiveSummary(preview.local)}) with the backup. Wardrobe keeps a copy
+            of the current archive next to the data folder (or inside it, when it cannot): the import’s outcome says where, or that it was not possible.
           </span>
         </label>
       )}
 
       <div className="local-backup-actions">
-        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => void controller.cancelImport()}>Annulla</button>
+        <button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={() => void controller.cancelImport()}>Cancel</button>
         <button type="button" className="primary-button" disabled={blocked} aria-busy={busy === "confirm"} onClick={() => void submit()}>
-          {busy === "confirm" ? "Avvio l’import…" : "Importa il backup"}
+          {busy === "confirm" ? "Starting the import…" : "Import the backup"}
         </button>
       </div>
     </div>
   );
 }
 
-/** "Riprova il ripristino": the recovery a restart would run, on demand. */
+/** "Retry recovery": the recovery a restart would run, on demand. */
 function RecoverButton({ controller, snapshot }) {
   const busy = snapshot.importBusy === "recover";
   return (
     <div className="local-backup-actions">
       <button type="button" className="primary-button" disabled={Boolean(snapshot.importBusy)} aria-busy={busy} onClick={() => void controller.recoverImport()}>
         {busy && <SpinnerGap size={14} className="local-backup-spinner" aria-hidden="true" />}
-        {busy ? "Ripristino in corso…" : "Riprova il ripristino"}
+        {busy ? "Recovering…" : "Retry recovery"}
       </button>
     </div>
   );
@@ -297,14 +334,21 @@ function RecoverButton({ controller, snapshot }) {
 /** Where the archive replaced by a committed import was kept, or that it could not be. */
 function PreviousArchiveNote({ previous }) {
   if (!previous) return null;
-  if (!previous.kept) return <p>Non è stato possibile conservare una copia dell’archivio precedente.</p>;
+  if (!previous.kept) return <p>A copy of the previous archive could not be kept.</p>;
   return previous.location === "inside_data"
-    ? <p>L’archivio precedente è conservato nella cartella dei dati, in <code>.local-backup/{previous.name}</code>: elimina la cartella quando non ti serve più.</p>
-    : <p>L’archivio precedente è conservato accanto alla cartella dei dati, in <code>{previous.name}</code>: elimina la cartella quando non ti serve più.</p>;
+    ? <p>The previous archive is kept in the data folder, in <code>.local-backup/{previous.name}</code>: delete the folder when you no longer need it.</p>
+    : <p>The previous archive is kept next to the data folder, in <code>{previous.name}</code>: delete the folder when you no longer need it.</p>;
 }
 
 /** A failure before anything moved, or a swap rolled back in place, whose coordination state could not be read or closed. */
-const COORDINATION_FAILED = "L’import non è riuscito e l’archivio su questo computer non è cambiato: lo stato di coordinamento dell’archivio non si è potuto leggere o chiudere correttamente. Se si ripete, riavvia Wardrobe.";
+const COORDINATION_FAILED = "The import failed and the archive on this computer has not changed, but the archive’s coordination state could not be read or closed properly. If it happens again, restart Wardrobe.";
+const IMPORT_FAILED = "The import failed. The archive on this computer has not changed.";
+
+/** The failure of an import as the status reports it: the panel's copy for a known code. */
+function importFailureCopy(error) {
+  if (error?.code === "recovery_required") return COORDINATION_FAILED;
+  return LOCAL_BACKUP_ERROR_COPY[error?.code] || IMPORT_FAILED;
+}
 
 function ImportOutcome({ controller, snapshot, current }) {
   const result = current.result;
@@ -313,12 +357,12 @@ function ImportOutcome({ controller, snapshot, current }) {
     return (
       <div className="local-backup-alert" role="status">
         <p>
-          L’import si è interrotto e Wardrobe non è riuscito a dimostrare il ritorno all’archivio di prima. I file
-          dell’import restano da parte come prova e le modifiche all’archivio sono bloccate finché il ripristino non si chiude.
+          The import stopped and Wardrobe could not prove the return to the previous archive. The import’s files are
+          kept aside as evidence, and changes to the archive are blocked until the recovery closes.
         </p>
         <p>
-          Chiudi i programmi che possono tenere aperti file nella cartella dei dati (antivirus, visualizzatori di immagini,
-          OneDrive o Dropbox), controlla lo spazio libero su disco, poi riprova. Anche un riavvio di Wardrobe ritenta il ripristino.
+          Close the programs that may hold files in the data folder open (antivirus, image viewers, OneDrive or Dropbox),
+          check the free disk space, then try again. Restarting Wardrobe retries the recovery too.
         </p>
         <RecoverButton controller={controller} snapshot={snapshot} />
       </div>
@@ -327,12 +371,12 @@ function ImportOutcome({ controller, snapshot, current }) {
   if (current.stage === "failed" && !result) {
     return (
       <div className="local-backup-alert" role="status">
-        <p>{current.error?.code === "recovery_required" ? COORDINATION_FAILED : current.error?.message || "L’import non è riuscito. L’archivio su questo computer non è cambiato."}</p>
-        {current.error?.photos && <p>Entrate {current.error.photos.added + current.error.photos.replaced} foto su {current.error.photos.total}.</p>}
+        <p>{importFailureCopy(current.error)}</p>
+        {current.error?.photos && <p>{current.error.photos.added + current.error.photos.replaced} of {current.error.photos.total} photos went in.</p>}
         {Array.isArray(current.error?.errors) && current.error.errors.length > 0 && (
           <ul className="local-backup-problems">{current.error.errors.slice(0, 20).map((line) => <li key={line}>{line}</li>)}</ul>
         )}
-        <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Chiudi</button></div>
+        <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Close</button></div>
       </div>
     );
   }
@@ -340,27 +384,28 @@ function ImportOutcome({ controller, snapshot, current }) {
   return (
     <div className={committed ? "local-backup-success" : "local-backup-alert"} role="status">
       {committed && result.photos ? <PhotoOutcome photos={result.photos} /> : committed
-        ? <p>Backup importato{result.backup ? `: ${formatArchiveSummary(result.backup)}` : ""}{result.completedAt ? ` · ${formatImportDate(result.completedAt)}` : ""}.</p>
-        : <p>L’import si è interrotto ed è stato annullato: l’archivio su questo computer è quello di prima.</p>}
-      {result?.recoveredAfterCrash && <p>L’import non si era chiuso correttamente: Wardrobe l’ha concluso con il ripristino automatico.</p>}
+        ? <p>Backup imported{result.backup ? `: ${formatArchiveSummary(result.backup)}` : ""}{result.completedAt ? ` · ${formatImportDate(result.completedAt)}` : ""}.</p>
+        : <p>The import stopped and was rolled back: the archive on this computer is the one from before.</p>}
+      {result?.recoveredAfterCrash && <p>The import had not closed properly: Wardrobe finished it with the automatic recovery.</p>}
       {committed && <PreviousArchiveNote previous={result.previousArchive} />}
       {settings && (
         <ul className="local-backup-values">
-          {settings.applied.map((group) => <li key={`a-${group}`}>{importGroupLabel(group)}: applicate</li>)}
-          {settings.skipped.map((item) => <li key={`s-${item.group}`}>{importGroupLabel(item.group)}: non applicate ({importGroupReason(item.reason)})</li>)}
-          {settings.shadowed.length > 0 && <li>Restano in uso i valori dell’ambiente del processo per: {settings.shadowed.join(", ")}</li>}
+          {settings.applied.map((group) => <li key={`a-${group}`}>{importGroupLabel(group)}: applied</li>)}
+          {settings.skipped.map((item) => <li key={`s-${item.group}`}>{importGroupLabel(item.group)}: not applied ({importGroupReason(item.reason)})</li>)}
+          {settings.shadowed.length > 0 && <li>The values from the process environment stay in use for: {settings.shadowed.join(", ")}</li>}
         </ul>
       )}
-      <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Chiudi</button></div>
+      <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Close</button></div>
     </div>
   );
 }
 
 /**
- * "Importa": the web import (docs/local-backup-feature-06.md).
- * File → upload with progress → server-side extraction and verification →
- * preview → confirmation → swap → outcome. The command line import stays
- * documented for a stopped server.
+ * "Restore from a file": the web import (docs/local-backup-feature-06.md), a
+ * row always in view under the export. File → upload with progress →
+ * server-side extraction and verification → preview → confirmation → swap →
+ * outcome, all inside the row. The command line import stays documented for
+ * a stopped server.
  */
 export function LocalBackupRestoreCard({ controller, snapshot }) {
   const id = useId();
@@ -372,6 +417,8 @@ export function LocalBackupRestoreCard({ controller, snapshot }) {
   const maintenance = status?.maintenance.active === true;
   const working = current && ["uploading", "extracting", "verifying", "swapping", "applying_settings"].includes(current.stage);
   const canUpload = !current || !["uploading", "extracting", "verifying", "ready", "swapping", "applying_settings", "recovery_required"].includes(current.stage);
+  const choosing = canUpload && !uploading;
+  const locked = maintenance || Boolean(snapshot.importBusy) || !status;
   // An upload refused because a journal is still on disk (a swap whose cleanup failed): the same retry.
   const uploadNeedsRecovery = snapshot.importError?.code === "recovery_required" && (!current || ["complete", "failed"].includes(current.stage));
 
@@ -385,49 +432,70 @@ export function LocalBackupRestoreCard({ controller, snapshot }) {
   };
 
   return (
-    <section className="local-backup-card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>Importa</h3>
-      <p>
-        Un export completo <strong>sostituisce tutto l’archivio</strong> di questa installazione. Un file di sole foto
-        aggiunge quelle mancanti e sostituisce quelle diverse, senza toccare capi, outfit e tag. Prima vedi un’anteprima e confermi.
-      </p>
+    <section className="local-backup-restore" aria-labelledby={`${id}-title`}>
+      <div className="local-backup-restore__row">
+        <UploadSimple size={22} className="local-backup-restore__icon" aria-hidden="true" />
+        <div className="local-backup-restore__text">
+          <h3 id={`${id}-title`}>Restore from a file</h3>
+          <p id={`${id}-hint`}>You see a preview before anything changes</p>
+        </div>
+        {choosing && (
+          <>
+            <input
+              ref={inputRef}
+              id={`${id}-file`}
+              className="sr-only"
+              type="file"
+              accept=".zip,application/zip"
+              tabIndex={-1}
+              aria-hidden="true"
+              disabled={locked}
+              onChange={(event) => setFile(event.target.files?.[0] || null)}
+            />
+            <button type="button" className="secondary-button local-backup-restore__choose" disabled={locked} aria-describedby={`${id}-hint`} onClick={() => inputRef.current?.click()}>
+              {file ? "Choose another…" : "Choose file…"}
+            </button>
+          </>
+        )}
+      </div>
 
-      {canUpload && !uploading && (
-        <div className="local-backup-file">
-          <input
-            ref={inputRef}
-            id={`${id}-file`}
-            type="file"
-            accept=".zip,application/zip"
-            disabled={maintenance || Boolean(snapshot.importBusy) || !status}
-            onChange={(event) => setFile(event.target.files?.[0] || null)}
-          />
+      {choosing && file && (
+        <div className="local-backup-chosen">
+          <p className="local-backup-file-name">
+            <FileZip size={16} aria-hidden="true" />
+            <span>{file.name}</span>
+            <span className="local-backup-aside">{formatBackupBytes(file.size)}</span>
+          </p>
+          <p className="local-backup-hint">
+            A complete export <strong>replaces the whole archive</strong> on this computer. A photo-only file adds the missing photos and
+            replaces the different ones, without touching pieces, outfits or tags.
+          </p>
           <div className="local-backup-actions">
-            <button type="button" className="primary-button" disabled={!file || maintenance || Boolean(snapshot.importBusy) || !status} onClick={() => void send()}>
+            <button type="button" className="primary-button" disabled={locked} onClick={() => void send()}>
               <UploadSimple size={14} aria-hidden="true" />
-              Carica il backup
+              Upload and preview
             </button>
           </div>
         </div>
       )}
       {uploading && (
-        <>
-          <Progress label="Caricamento del backup" loaded={snapshot.uploadProgress?.loaded ?? null} total={snapshot.uploadProgress?.total ?? null} />
-          <p className="local-backup-hint">Tieni aperta questa pagina finché il caricamento non finisce.</p>
-        </>
+        <div className="local-backup-flow">
+          <Progress label="Uploading the backup" loaded={snapshot.uploadProgress?.loaded ?? null} total={snapshot.uploadProgress?.total ?? null} />
+          <p className="local-backup-hint">Keep this page open until the upload finishes.</p>
+        </div>
       )}
       {working && !uploading && (
-        <>
+        <div className="local-backup-flow">
           <Progress
-            label={STAGE_LABELS[current.stage] || "Import in corso…"}
+            label={STAGE_LABELS[current.stage] || "Importing…"}
             loaded={current.transfer?.bytes ? current.transfer.doneBytes : null}
             total={current.transfer?.bytes || null}
           />
           {["uploading", "extracting", "verifying"].includes(current.stage) && (
-            <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Annulla</button></div>
+            <div className="local-backup-actions"><button type="button" className="secondary-button" disabled={Boolean(snapshot.importBusy)} onClick={() => void controller.cancelImport()}>Cancel</button></div>
           )}
-          {["swapping", "applying_settings"].includes(current.stage) && <p className="local-backup-hint">Non chiudere Wardrobe: l’operazione dura pochi istanti.</p>}
-        </>
+          {["swapping", "applying_settings"].includes(current.stage) && <p className="local-backup-hint">Don’t close Wardrobe: this takes a few moments.</p>}
+        </div>
       )}
       {current?.stage === "ready" && current.preview && ((current.preview.backup.content ?? "all") === "all" ? <ImportPreview key={current.preview.actionToken} controller={controller} snapshot={snapshot} current={current} /> : <PhotoPreview controller={controller} snapshot={snapshot} current={current} />)}
       {current?.stage === "ready" && current.error && <ImportError error={current.error} />}
@@ -436,10 +504,6 @@ export function LocalBackupRestoreCard({ controller, snapshot }) {
         <ImportError error={snapshot.importError} />
       </div>
       {uploadNeedsRecovery && <RecoverButton controller={controller} snapshot={snapshot} />}
-      <p className="local-backup-hint">
-        A server fermo puoi anche usare <code>node scripts/server.mjs import-data --from &lt;file.zip&gt; --to data --replace</code>:
-        tutti i passaggi sono in <code>docs/local-backup-operations.md</code>.
-      </p>
     </section>
   );
 }
@@ -449,18 +513,17 @@ export function LocalBackupSettings({ controller, snapshot }) {
   // The controller outlives the tab: messages already read do not come back.
   useEffect(() => () => controller.clearMessages(), [controller]);
   return (
-    <div className="local-backup" lang="it">
-      <header className="local-backup-intro">
-        <h2>Esporta e importa</h2>
-        <p>Una copia completa del guardaroba in un singolo file, da tenere dove vuoi.</p>
-      </header>
+    <div className="local-backup">
       {snapshot.statusError && <p className="local-backup-alert" role="status">{snapshot.statusError}</p>}
       {status?.managed ? (
-        <p className="local-backup-success">
-          Nell’app desktop si esporta e si importa dal pannello di controllo: icona di Wardrobe nella barra dei menu o
-          nell’area di notifica › Settings… › Storage, con «Export…» e «Import backup file…». Da lì puoi includere
-          anche le chiavi API, protette da una passphrase.
-        </p>
+        <section className="local-backup-managed" aria-label="Export and import">
+          <header className="local-backup-intro"><h2>Export and import</h2></header>
+          <p className="local-backup-success">
+            In the desktop app you export and import from the control panel: the Wardrobe icon in the menu bar or the
+            notification area › Settings… › Storage, with “Export…” and “Import backup file…”. From there you can also include
+            the API keys, protected by a passphrase.
+          </p>
+        </section>
       ) : (
         <>
           <ExportCard controller={controller} snapshot={snapshot} />

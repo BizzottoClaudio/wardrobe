@@ -76,7 +76,7 @@ export function SettingsPanel({ controller, snapshot, tab, onTabChange, onClose,
         {tab === "ai" && <AiSettings setup={aiSetup} onSetupChange={onAiSetupChange} onModeChange={onAiModeChange} />}
       </div>
 
-      <div id="settings-panel-local" role="tabpanel" aria-labelledby="settings-tab-local" hidden={tab !== "local"} lang="it">
+      <div id="settings-panel-local" role="tabpanel" aria-labelledby="settings-tab-local" hidden={tab !== "local"}>
         {tab === "local" && <LocalBackupSettings controller={controller} snapshot={snapshot} />}
       </div>
 

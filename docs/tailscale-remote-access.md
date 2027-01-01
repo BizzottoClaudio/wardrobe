@@ -37,7 +37,7 @@ The address has the form `https://<machine>.<tailnet>.ts.net/`, for example `htt
 | Browse the wardrobe, pieces, outfits, Overview, Inspo, Mirror, My Colors | Yes |
 | Import a photo (also from the camera roll), generate images, create outfits | Yes |
 | Gemini TEST/PROD switch | Yes. The computer sees the change after a reload: the mode is stored by the server. |
-| Settings › Esporta e importa | With `npm run start`, yes. In the desktop app, no: exports and imports are in its Settings window on the computer. |
+| Settings › Export and import | With `npm run start`, yes. In the desktop app, no: exports and imports are in its Settings window on the computer. |
 | API keys, provider, port, data folder, any other setting | No. They exist only in the desktop app's Settings window on the computer. In Wardrobe › Settings › AI the phone sees the same read-only state the desktop shows. |
 
 Your preferences (the server-side browser state) are shared: a filter or sort chosen on the phone is the same on the computer.

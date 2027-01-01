@@ -1,16 +1,96 @@
 @layer legacy {
-/* Settings › Esporta e importa (local-backup.jsx). */
+/* Settings › Export and import (local-backup.jsx): the export's three choices as
+   tiles, the technical notes closed, the import a row always in view at the bottom. */
 
-.local-backup { display: grid; gap: 24px; }
+.local-backup { display: grid; gap: 20px; container-type: inline-size; }
 .local-backup h2 { margin: 0; font-size: 17px; line-height: 1.1; letter-spacing: -.04em; }
 .local-backup code { font-size: 11.5px; overflow-wrap: anywhere; }
 .local-backup-intro { display: grid; gap: 6px; }
 .local-backup-intro > p { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.5; }
+.local-backup-summary { color: var(--ink-muted); }
+.local-backup-aside { margin-left: 6px; color: var(--ink-muted); font-size: 12px; }
 
-.local-backup-card { display: grid; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper-raised); }
-.local-backup-card h3 { margin: 0; font-size: 14px; line-height: 1.25; letter-spacing: -.025em; }
-.local-backup-card > p { margin: 0; font-size: 13px; line-height: 1.5; }
-.local-backup-summary { color: var(--ink-soft); }
+/* ── Export ───────────────────────────────────────────────────────────── */
+.local-backup-export { display: grid; gap: 16px; min-width: 0; }
+
+.local-backup-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.local-backup-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper-raised);
+  cursor: pointer;
+  transition: border-color var(--dur-pop) var(--ease-out), background-color var(--dur-pop) var(--ease-out);
+}
+.local-backup-tile strong { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.local-backup-tile small { color: var(--ink-muted); font-size: 12px; line-height: 1.4; }
+.local-backup-tile__icon { color: var(--ink-muted); }
+.local-backup-tile[data-checked] { border-color: var(--ink); background: var(--surface-stage); box-shadow: inset 0 0 0 1px var(--ink); }
+.local-backup-tile[data-checked] .local-backup-tile__icon { color: var(--brand); }
+.local-backup-tile:has(input:focus-visible) { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.local-backup-tiles:disabled .local-backup-tile { cursor: default; opacity: .7; }
+@media (hover: hover) and (pointer: fine) {
+  .local-backup-tiles:not(:disabled) .local-backup-tile:not([data-checked]):hover { border-color: var(--ink-muted); }
+}
+/* A narrow panel: one choice per line, the picture on the left. */
+@container (max-width: 480px) {
+  .local-backup-tiles { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .local-backup-tile { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 12px 14px; }
+  .local-backup-tile__icon { grid-row: span 2; align-self: center; }
+}
+
+.local-backup-export-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.local-backup-export-row > .local-backup-actions { margin-left: auto; }
+
+/* Technical notes: one line each, open only when looked for. */
+.local-backup-disclosures { display: grid; }
+.local-backup-disclosure { border-top: 1px solid var(--line); }
+.local-backup-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+.local-backup-disclosure summary::-webkit-details-marker { display: none; }
+.local-backup-disclosure summary > span { flex: 1; min-width: 0; }
+.local-backup-disclosure summary:focus-visible { border-radius: var(--r-sm, 4px); outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.local-backup-disclosure[open] summary { color: var(--ink); }
+.local-backup-disclosure__caret { flex: none; transition: transform var(--dur-pop) var(--ease-out); }
+.local-backup-disclosure[open] .local-backup-disclosure__caret { transform: rotate(180deg); }
+.local-backup-disclosure__body { display: grid; gap: 8px; padding: 0 0 14px; color: var(--ink-soft); font-size: 12.5px; line-height: 1.5; }
+.local-backup-disclosure__body p { margin: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .local-backup-disclosure summary:hover { color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .local-backup-tile,
+  .local-backup-disclosure__caret { transition: none; }
+}
+
+/* ── Import: a row always in view; the whole flow opens inside it ─────── */
+.local-backup-restore { display: grid; gap: 14px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-stage); }
+.local-backup-restore__row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.local-backup-restore__icon { flex: none; color: var(--brand); }
+.local-backup-restore__text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.local-backup-restore h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.025em; }
+.local-backup-restore__text p { margin: 0; color: var(--ink-muted); font-size: 12.5px; line-height: 1.4; }
+.local-backup-restore__choose { flex: none; min-height: 37px; }
+.local-backup-chosen,
+.local-backup-flow { display: grid; gap: 10px; min-width: 0; }
+.local-backup-file-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 13px; }
+.local-backup-file-name svg { flex: none; color: var(--ink-muted); }
+.local-backup-file-name > span:first-of-type { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.local-backup-file-name .local-backup-aside { flex: none; margin: 0; }
 
 /* Messages. `working` says what a running action is doing right now. */
 .local-backup .local-backup-hint { margin: 0; color: var(--ink-muted); font-size: 12px; line-height: 1.45; }
@@ -44,19 +124,13 @@
 .local-backup-option input { flex: none; margin: 2px 0 0; accent-color: var(--ink); }
 .local-backup-option:has(input:disabled) { cursor: default; opacity: .7; }
 
-.local-backup-option span:has(small) { display: grid; gap: 1px; }
-.local-backup-option strong { font-weight: 600; }
-.local-backup-option small { color: var(--ink-muted); font-size: 12px; line-height: 1.45; }
-.local-backup-choice { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .local-backup-outcome { display: grid; gap: 8px; }
 .local-backup-outcome:empty { display: none; }
 .local-backup-problems { display: grid; gap: 3px; margin: 0; padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }
 .local-backup-more { font-size: 12px; }
 
-/* Import. */
-.local-backup-file { display: grid; gap: 10px; }
-.local-backup-file input[type="file"] { font-size: 13px; max-width: 100%; }
+/* Import preview. */
 .local-backup-preview { display: grid; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper-raised); }
 .local-backup-preview > p { margin: 0; font-size: 13px; line-height: 1.5; }
 .local-backup-facts { display: grid; gap: 6px; margin: 0; font-size: 13px; }

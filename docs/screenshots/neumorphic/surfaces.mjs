@@ -41,6 +41,20 @@ export const FAKES = {
       styleDna: "Quiet, warm neutrals with one dark anchor.", pinCount: 3, minPins: 3,
     } };
   } }],
+  // Settings › Export and import: an uploaded backup waiting for confirmation (over a
+  // populated archive, with AI settings and keys), an import left in recovery_required,
+  // and the desktop app's managed mode. Status only: nothing is confirmed.
+  "backup-preview": [{ match: /\/api\/local-backup\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, import: {
+    importId: "bench-import", stage: "ready", transfer: null, error: null, result: null,
+    preview: {
+      actionToken: "bench-token", decision: "different", blockers: [],
+      backup: { content: "all", createdAt: "2026-12-20T18:42:00Z", appVersion: "0.5.0", source: "web", files: 412, bytes: 238_000_000, aiMode: "prod" },
+      local: { populated: true, files: 82, bytes: 1_100_000 },
+      settings: { groups: [{ id: "ai", available: true, blockedReason: null, config: { AI_PROVIDER: "openrouter", OPENROUTER_VISION_MODEL: "openai/gpt-5.4-mini" }, secretNames: ["OPENROUTER_API_KEY"] }] },
+    },
+  } }) }],
+  "backup-recovery": [{ match: /\/api\/local-backup\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, import: { importId: null, stage: "recovery_required", transfer: null, preview: null, result: null, error: { code: "recovery_required" } } }) }],
+  "backup-managed": [{ match: /\/api\/local-backup\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, managed: true }) }],
 };
 
 // ---------------------------------------------------------------------------
@@ -203,7 +217,16 @@ export const SURFACES = [
   // Settings
   s("settings-ai", "settings", (p, c) => settings(p, c)),
   s("settings-appearance", "settings", (p, c) => settings(p, c, "Appearance")),
-  s("settings-local-backup", "backup", (p, c) => settings(p, c, "Esporta e importa")),
+  s("settings-local-backup", "backup", (p, c) => settings(p, c, "Export and import")),
+  s("settings-local-backup-notes", "backup", async (p, c) => {
+    await settings(p, c, "Export and import");
+    await p.click(p.css(".local-backup-tile", "Original photos"));
+    for (const summary of ["What is left out", "Command line"]) await p.click(p.css(".local-backup-disclosure summary", summary));
+    await p.wait(c.settle(600));
+  }),
+  s("settings-local-backup-preview", "backup", async (p, c) => { await settings(p, c, "Export and import"); await p.scrollIntoView(".local-backup-preview"); await p.wait(c.settle(400)); }, { fakes: ["backup-preview"] }),
+  s("settings-local-backup-recovery", "backup", async (p, c) => { await settings(p, c, "Export and import"); await p.scrollIntoView(".local-backup-restore"); await p.wait(c.settle(400)); }, { fakes: ["backup-recovery"] }),
+  s("settings-local-backup-managed", "backup", (p, c) => settings(p, c, "Export and import"), { fakes: ["backup-managed"] }),
   // Onboarding
   s("onboarding-welcome", "onboarding", (p, c) => onboarding(p, c)),
   s("onboarding-provider", "onboarding", (p, c) => onboarding(p, c, ["Get started"])),

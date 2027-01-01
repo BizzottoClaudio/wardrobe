@@ -97,7 +97,7 @@ Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che n
 | overview | `overview-pieces`, `-empty`, `-selection`, `-search` (fuoco, nessun risultato) |
 | inspo | `inspo` (All: wishlist), `inspo-empty`, `inspo-sources` (pin a pieno riquadro), `inspo-pin-viewer`, `inspo-wishlist-viewer` |
 | travel | `travel`, `travel-empty`, `travel-new`, `travel-suitcase`, `travel-suitcase-packed`, `travel-suitcase-empty`, `travel-suitcase-actions`, `travel-suitcase-confirm-delete`, `travel-suitcase-picker`, `travel-suitcase-piece` |
-| settings, backup | `settings-ai`, `settings-appearance`, `settings-local-backup` |
+| settings, backup | `settings-ai`, `settings-appearance`, `settings-local-backup`, `-notes` (Original photos scelto, le due note aperte), `-preview` (anteprima di un backup, risposta finta di stato), `-recovery` (`recovery_required`), `-managed` (app desktop) |
 | onboarding | `onboarding-welcome`, `-provider`, `-keys`, `-photos` |
 
 Non catturate: l'ultimo passo della procedura guidata (con chiave e foto la procedura non si apre), revisione di un import reale, Mirror con risultato, generazioni in corso dal vivo, stati intermedi di animazioni e gesture, finestre di Settings che richiedono flussi reali (OAuth, test di connessione, anteprime di ripristino, import di un backup locale), manutenzione dell'archivio, offline, app desktop.
