@@ -1,22 +1,59 @@
 /* N10 · Export and import, inside Settings. Inventory: inventory-shell.md §7.
+   R2 (docs/tinder-ui): the export's choices as tiles, the import a row at the bottom.
 
    Relief alternates level by level, never twice in a row:
-     panel › card (raised-1) › import preview (inset-2)
-           › settings fieldset (raised-1) › passphrase field (inset-1)
-   Messages are flat: they are read, not pressed.
+     panel › export tile (raised-1; the chosen one sinks, like a selected tab)
+     panel › import row (inset-2) › import preview (raised-1)
+           › settings fieldset (flat, a hairline) › passphrase field (inset-1)
+   Messages and the technical notes are flat: they are read, not pressed.
    Buttons belong to shared-controls.css. */
 @layer skin.areas {
-  /* ── Cards on the panel ────────────────────────────────────────────────── */
-  [data-skin="neumorphic"] :where(.local-backup-card) {
+  /* ── Export tiles: raised to be pressed; the chosen one sinks, with a lit lower edge ── */
+  [data-skin="neumorphic"] :where(.local-backup-tile) {
     border-color: transparent;
     background: var(--neu-face) border-box;
     box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
   }
-  /* The import preview sits inside a raised card, so it sinks. */
-  [data-skin="neumorphic"] :where(.local-backup-preview) {
+  [data-skin="neumorphic"] :where(.local-backup-tile[data-checked]) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+  }
+  [data-skin="neumorphic"] :where(.local-backup-tile[data-checked] strong) { color: var(--ink); }
+  [data-skin="neumorphic"] :where(.local-backup-tile[data-checked] .local-backup-tile__icon) { color: var(--brand); }
+  [data-skin="neumorphic"] :where(.local-backup-tile):active { box-shadow: var(--neu-pressed); }
+  @media (hover: hover) and (pointer: fine) {
+    /* Hover: an instant colour change on the picture, never a shadow in motion. */
+    [data-skin="neumorphic"] :where(.local-backup-tiles:not(:disabled) .local-backup-tile:not([data-checked]):hover .local-backup-tile__icon) { color: var(--brand); }
+  }
+  [data-skin="neumorphic"] :where(.local-backup-tile):has(input:focus-visible) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.local-backup-tiles:disabled .local-backup-tile) {
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+    opacity: 1;
+  }
+
+  /* ── Technical notes: flat lines ─────────────────────────────────────── */
+  [data-skin="neumorphic"] :where(.local-backup-disclosure summary):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.local-backup-disclosure[open] summary) { color: var(--brand); font-weight: 600; }
+
+  /* ── The import row sinks into the panel; its preview rises again ──── */
+  [data-skin="neumorphic"] :where(.local-backup-restore) {
     border-color: transparent;
     background: var(--neu-well);
     box-shadow: var(--neu-inset-2);
+  }
+  [data-skin="neumorphic"] :where(.local-backup-preview) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
   }
 
   /* ── Messages: flat, a real edge. Error is its colour, its edge and the text;
@@ -88,16 +125,6 @@
       border-width: 0 2px 2px 0;
       transform: rotate(45deg);
     }
-    [data-skin="neumorphic"] :where(.local-backup-choice input) { border-radius: 50%; }
-    [data-skin="neumorphic"] :where(.local-backup-choice input):checked::after {
-      inset: 3.5px;
-      width: auto;
-      height: auto;
-      border-width: 0;
-      border-radius: 50%;
-      background: var(--neu-panel);
-      transform: none;
-    }
     [data-skin="neumorphic"] :where(.local-backup-option input):active:not(:disabled) { box-shadow: var(--neu-pressed); }
     [data-skin="neumorphic"] :where(.local-backup-option input):checked:active:not(:disabled) { box-shadow: var(--neu-brand-pressed); }
     [data-skin="neumorphic"] :where(.local-backup-option input):disabled {
@@ -107,7 +134,6 @@
     }
     /* Locked but on: the mark still has to be read. */
     [data-skin="neumorphic"] :where(.local-backup-option input):disabled:checked::after { border-color: var(--neu-ink-disabled); }
-    [data-skin="neumorphic"] :where(.local-backup-choice input):disabled:checked::after { background: var(--neu-ink-disabled); }
     @media (hover: hover) and (pointer: fine) {
       [data-skin="neumorphic"] :where(.local-backup-option input):hover:not(:disabled):not(:checked) { border-color: var(--ink-muted); }
     }
@@ -122,46 +148,11 @@
   }
   [data-skin="neumorphic"] :where(.local-backup-blocked) { color: var(--ink-muted); }
 
-  /* ── File input: a flat secondary (D16), in the app's font like the name beside it ─ */
-  [data-skin="neumorphic"] :where(.local-backup-file input) { font-family: inherit; }
-  [data-skin="neumorphic"] :where(.local-backup-file input):focus-visible {
-    outline: var(--neu-focus-outline);
-    outline-offset: 2px;
-    border-radius: var(--r-sm);
-  }
-  [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button {
-    margin: 0 10px 0 0;
-    padding: 9px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--r-full);
-    background: transparent;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    box-shadow: var(--neu-flat);
-    cursor: pointer;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.local-backup-file input:not(:disabled))::file-selector-button:hover { color: var(--brand); }
-  }
-  [data-skin="neumorphic"] :where(.local-backup-file input:not(:disabled))::file-selector-button:active {
-    background: var(--neu-well);
-    box-shadow: var(--neu-pressed);
-  }
-  [data-skin="neumorphic"] :where(.local-backup-file input:disabled) { color: var(--neu-ink-disabled); }
-  [data-skin="neumorphic"] :where(.local-backup-file input:disabled)::file-selector-button {
-    background: transparent;
-    color: var(--neu-ink-disabled);
-    box-shadow: var(--neu-disabled);
-    cursor: not-allowed;
-  }
-
-  /* ── Settings found in a backup: fourth level, raised again ────────────── */
+  /* ── Settings found in a backup: inside the raised preview, flat with a hairline ── */
   [data-skin="neumorphic"] :where(.local-backup-settings) {
-    border-color: transparent;
-    background: var(--neu-face) border-box;
-    box-shadow: var(--neu-raised-1);
+    border-color: var(--line);
+    background: transparent;
+    box-shadow: 0 0 transparent;
   }
   /* Floated, the legend is an ordinary line inside the card: left on the edge it would
      cut the raised border in two. */
@@ -175,7 +166,8 @@
 @layer skin.a11y {
   /* The tokens turn relief into 1px edges, but the insets go: give the wells an edge. */
   @media (prefers-contrast: more) {
-    [data-skin="neumorphic"] :where(.local-backup-preview),
+    [data-skin="neumorphic"] :where(.local-backup-restore),
+    [data-skin="neumorphic"] :where(.local-backup-tile[data-checked]),
     [data-skin="neumorphic"] :where(.local-backup-success) { border-color: var(--neu-edge); }
     /* Locked, not gone: a dashed edge, like a disabled button. The mark keeps its ink. */
     [data-skin="neumorphic"] :where(.local-backup-option input):disabled {
@@ -186,13 +178,13 @@
 
   /* No shadow survives: every edge is a border, every choice a Highlight. */
   @media (forced-colors: active) {
-    [data-skin="neumorphic"] :where(.local-backup-card),
+    [data-skin="neumorphic"] :where(.local-backup-tile),
+    [data-skin="neumorphic"] :where(.local-backup-restore),
     [data-skin="neumorphic"] :where(.local-backup-preview),
     [data-skin="neumorphic"] :where(.local-backup-settings) { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.local-backup-tile[data-checked]) { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -3px; }
     [data-skin="neumorphic"] :where(.local-backup-passphrase input) { border-color: ButtonText; }
     [data-skin="neumorphic"] :where(.local-backup-passphrase input:disabled) { border-color: GrayText; }
     [data-skin="neumorphic"] :where(.local-backup-passphrase input):focus { border-color: Highlight; outline-color: Highlight; }
-    [data-skin="neumorphic"] :where(.local-backup-file input)::file-selector-button { border-color: ButtonText; }
-    [data-skin="neumorphic"] :where(.local-backup-file input:disabled)::file-selector-button { border-color: GrayText; }
   }
 }

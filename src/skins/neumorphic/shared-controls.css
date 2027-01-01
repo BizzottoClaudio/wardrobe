@@ -16,9 +16,9 @@
     background: transparent;
     box-shadow: var(--neu-flat);
   }
-  /* D16: inside a raised card, flat too (never raised inside raised). Pressed, disabled and
+  /* D16: inside a raised card (the import preview), flat too (never raised inside raised). Pressed, disabled and
      focus keep the rules below, which win on specificity. */
-  [data-skin="neumorphic"] :where(.local-backup-card .secondary-button) {
+  [data-skin="neumorphic"] :where(.local-backup-preview .secondary-button) {
     background: transparent;
     box-shadow: var(--neu-flat);
   }
@@ -34,7 +34,7 @@
   }
   /* D20: inside a raised card the primary keeps its fill and loses the outer relief. Pressed,
      disabled and focus keep the rules below. */
-  [data-skin="neumorphic"] :where(.local-backup-card .primary-button) { box-shadow: var(--neu-brand-flat); }
+  [data-skin="neumorphic"] :where(.local-backup-preview .primary-button) { box-shadow: var(--neu-brand-flat); }
   /* "+ Outfit" has no border today: a transparent one, so forced colours can draw it. */
   [data-skin="neumorphic"] :where(.overview-panel-head__add) { border: 1px solid transparent; }
 
@@ -57,7 +57,7 @@
       box-shadow: var(--neu-brand-raised);
     }
     /* D20: no relief on hover either. */
-    [data-skin="neumorphic"] :where(.local-backup-card .primary-button):hover:not(:disabled) { box-shadow: var(--neu-brand-flat); }
+    [data-skin="neumorphic"] :where(.local-backup-preview .primary-button):hover:not(:disabled) { box-shadow: var(--neu-brand-flat); }
     [data-skin="neumorphic"] :where(.delete-button):hover:not(:disabled) { background: var(--neu-well); }
   }
 

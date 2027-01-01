@@ -162,9 +162,9 @@ function WelcomeStep({ onNext, managed = false, onOpenBackup }) {
           ? <li>The archive lives on this computer; you can export it to a file at any time. AI keys stay in the Wardrobe desktop app.</li>
           : <li>The archive lives in <code>data/</code>; you can export it to a file at any time. AI keys stay in the local <code>.env</code>.</li>}
       </ul>
-      <p className="onboarding-restore" lang="it">
-        <button type="button" className="secondary-button" onClick={onOpenBackup}>Ho già un backup</button>
-        <span>Importa il file esportato da un altro computer. Non serve una chiave AI.</span>
+      <p className="onboarding-restore">
+        <button type="button" className="secondary-button" onClick={onOpenBackup}>I already have a backup</button>
+        <span>Import the file you exported on another computer. No AI key needed.</span>
       </p>
       <div className="onboarding-actions">
         <span className="action-spacer" />

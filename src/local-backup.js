@@ -1,5 +1,5 @@
 /**
- * Local backup controller (Settings › Esporta e importa): dependency-light and
+ * Local backup controller (Settings › Export and import): dependency-light and
  * importable by Node tests; `local-backup.jsx` is a thin React view on top.
  *
  * It reads `GET /api/local-backup/status` and runs the export: a check
@@ -40,41 +40,50 @@ const IMPORT_POLL_MS = 1_000;
 const MAX_BACKOFF_MS = 5 * 60_000;
 const MAX_LISTED_PROBLEMS = 20;
 
-export const LOCAL_BACKUP_STATUS_ERROR = "Non riesco a leggere lo stato del backup locale. Riprova tra poco.";
+export const LOCAL_BACKUP_STATUS_ERROR = "Couldn’t read the backup status. Try again in a moment.";
 
-/** Messages for the codes the export can answer (the server sends the same text; these are the fallback). */
+/**
+ * What the panel says for each code the export and the import can answer.
+ * The server sends its own (Italian) text too, for the CLI and the desktop
+ * app; the panel always shows these, which carry no values either.
+ */
 export const LOCAL_BACKUP_ERROR_COPY = Object.freeze({
-  invalid_request: "Richiesta non valida.",
-  archive_invalid: "L’archivio locale non è valido: correggi i problemi elencati prima di esportarlo.",
-  backup_unportable_path: "Alcuni file dell’archivio hanno nomi che non si possono copiare su tutti i sistemi: rinominali e riprova.",
-  backup_too_large: "L’archivio contiene troppi file per un backup (al massimo 50.000).",
-  settings_invalid: "Alcune impostazioni non sono valide.",
-  archive_changed: "L’archivio è cambiato durante l’operazione: riprova.",
-  archive_maintenance: "L’archivio è in manutenzione (ripristino in corso): riprova tra poco.",
-  export_running: "C’è già un export in corso: aspetta che il download finisca.",
-  managed_by_desktop: "Nell’app desktop il backup locale si gestisce dal pannello di controllo › Storage.",
-  recovery_required: "Un’operazione precedente sull’archivio non si è chiusa correttamente: riavvia Wardrobe.",
-  cross_origin_request: "Richiesta rifiutata: proviene da un altro sito.",
-  internal_error: "Errore interno durante il backup locale.",
-  server_unreachable: "Non riesco a raggiungere il server di Wardrobe.",
-  backup_invalid: "Il file non è un backup Wardrobe valido o è danneggiato.",
-  backup_unsupported: "Questo backup è stato creato da una versione più recente di Wardrobe o usa un formato non supportato.",
-  passphrase_required: "Serve la passphrase dei segreti per applicare le chiavi scelte.",
-  passphrase_invalid: "Passphrase errata.",
-  export_empty: "Non ci sono foto di questo tipo. Le foto originali si conservano per i capi importati dall’8 ottobre 2026.",
-  photos_nothing: "In questo file non ci sono foto da aggiungere al guardaroba.",
-  photos_partial: "Non tutte le foto sono state aggiunte. Riprova con lo stesso file: quelle già aggiunte vengono saltate.",
-  insufficient_space: "Spazio su disco insufficiente per importare questo backup.",
-  import_running: "C’è già un import in corso.",
-  import_jobs_pending: "Ci sono import di capi in revisione: completali o annullali prima di ripristinare un backup.",
-  legacy_cloud_restore_pending: "C’è un ripristino cloud interrotto: completalo con la versione precedente di Wardrobe, poi aggiorna.",
-  local_changed_after_preview: "I dati locali sono cambiati dopo l’anteprima: controlla la nuova anteprima e conferma di nuovo.",
-  sync_conflict: "Questa anteprima non è più valida: controlla quella nuova e riprova.",
-  cancelled: "Operazione annullata.",
-  upload_failed: "Il caricamento del file non è riuscito. Riprova.",
+  invalid_request: "The request was not valid.",
+  archive_invalid: "The wardrobe archive on this computer is not valid: fix the problems listed below before exporting it.",
+  backup_unportable_path: "Some files in the archive have names that cannot be copied to every system: rename them and try again.",
+  backup_too_large: "The archive holds too many files for a backup (50,000 at most).",
+  settings_invalid: "Some settings are not valid.",
+  archive_changed: "The archive changed during the operation: try again.",
+  archive_maintenance: "The archive is under maintenance (a restore is running): try again in a moment.",
+  export_running: "An export is already running: wait for the download to finish.",
+  managed_by_desktop: "In the desktop app, export and import from the control panel › Storage.",
+  recovery_required: "An earlier operation on the archive did not close properly: restart Wardrobe.",
+  cross_origin_request: "Request refused: it came from another site.",
+  method_not_allowed: "The request was not valid.",
+  not_found: "The request was not valid.",
+  internal_error: "Something went wrong with the local backup.",
+  server_unreachable: "Couldn’t reach the Wardrobe server.",
+  backup_invalid: "This file is not a valid Wardrobe backup, or it is damaged.",
+  backup_unsupported: "This backup was made by a newer version of Wardrobe, or uses a format this version does not support.",
+  passphrase_required: "The secrets passphrase is needed to apply the chosen keys.",
+  passphrase_invalid: "Wrong passphrase.",
+  passphrase_weak: "The passphrase must be 12 to 1024 characters long.",
+  export_empty: "There are no photos of this kind. Original photos are kept for pieces imported since 8 October 2026.",
+  photos_nothing: "This file has no photos to add to the wardrobe.",
+  photos_partial: "Not every photo was added. Try again with the same file: the ones already added are skipped.",
+  insufficient_space: "Not enough disk space to import this backup.",
+  target_exists: "The destination already exists.",
+  target_populated: "The destination folder already holds an archive.",
+  import_running: "An import is already running.",
+  import_jobs_pending: "Some garment imports are still in review: finish or cancel them before restoring a backup.",
+  legacy_cloud_restore_pending: "A cloud restore was interrupted: finish it with the previous version of Wardrobe, then update.",
+  local_changed_after_preview: "The data on this computer changed after the preview: check the new preview and confirm again.",
+  sync_conflict: "This preview is no longer valid: check the new one and try again.",
+  cancelled: "Cancelled.",
+  upload_failed: "The file could not be uploaded. Try again.",
 });
 
-const FALLBACK_ERROR = "Non riesco a preparare il backup. Riprova tra poco.";
+const FALLBACK_ERROR = "Couldn’t prepare the backup. Try again in a moment.";
 
 function isRecord(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 
@@ -83,13 +92,12 @@ const strings = (value, limit = MAX_LISTED_PROBLEMS) => (Array.isArray(value) ? 
 /**
  * `{ code, message, retryable, problems }` from a server error body (or
  * anything thrown). `problems` lists the archive problems (`errors`) or the
- * unportable paths (`paths`, "percorso (motivo)"), at most 20.
+ * unportable paths (`paths`, "path (reason)"), at most 20. The message is
+ * the panel's own for a known code (the server's text is for the CLI).
  */
 export function presentLocalBackupError(error) {
   const code = typeof error?.code === "string" ? error.code : "unknown";
-  const message = LOCAL_BACKUP_ERROR_COPY[code]
-    ? (typeof error?.message === "string" && error.message ? error.message : LOCAL_BACKUP_ERROR_COPY[code])
-    : FALLBACK_ERROR;
+  const message = LOCAL_BACKUP_ERROR_COPY[code] || FALLBACK_ERROR;
   const problems = [
     ...strings(error?.errors),
     ...(Array.isArray(error?.paths)
@@ -100,25 +108,25 @@ export function presentLocalBackupError(error) {
   return { code, message, retryable: error?.retryable === true, problems, moreProblems: Math.max(0, total - problems.length) };
 }
 
-const NUMBER = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
+const NUMBER = new Intl.NumberFormat("en-US", { useGrouping: "always" });
 
-/** Decimal bytes in Italian (10^6 = MB), "2,1 GB". */
+/** Decimal bytes (10^6 = MB), "2.1 GB". */
 export function formatBackupBytes(value) {
   const bytes = Number(value);
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 byte";
-  if (bytes < 1_000) return `${NUMBER.format(bytes)} byte`;
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 bytes";
+  if (bytes < 1_000) return `${NUMBER.format(bytes)} ${bytes === 1 ? "byte" : "bytes"}`;
   const units = ["kB", "MB", "GB", "TB"];
   let size = bytes / 1_000;
   let unit = 0;
   while (size >= 1_000 && unit < units.length - 1) { size /= 1_000; unit += 1; }
-  return `${new Intl.NumberFormat("it-IT", { maximumFractionDigits: size >= 100 ? 0 : 1, useGrouping: "always" }).format(size)} ${units[unit]}`;
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: size >= 100 ? 0 : 1, useGrouping: "always" }).format(size)} ${units[unit]}`;
 }
 
-/** "3.120 file · 2,1 GB". */
+/** "3,120 files · 2.1 GB". */
 export function formatArchiveSummary(archive) {
   if (!isRecord(archive)) return "";
   const files = Math.max(0, Number(archive.files) || 0);
-  return `${NUMBER.format(files)} file · ${formatBackupBytes(archive.bytes)}`;
+  return `${NUMBER.format(files)} ${files === 1 ? "file" : "files"} · ${formatBackupBytes(archive.bytes)}`;
 }
 
 /** The download URL; secrets are never requested (the server refuses them). */
@@ -128,44 +136,46 @@ export function localBackupDownloadUrl({ settings = false, content = "all" } = {
 
 /** What can be exported, as the server names it (`EXPORT_CONTENTS`). */
 export const EXPORT_CHOICES = Object.freeze([
-  { id: "all", label: "Tutto", hint: "Capi, tag, outfit, cheat sheet, ispirazioni e tutte le foto. Serve questo per ripristinare il guardaroba." },
-  { id: "originals", label: "Solo foto originali", hint: "Le foto che hai caricato e quelle di riferimento." },
-  { id: "generated", label: "Solo foto generate e modificate", hint: "Scontorni, foto indossate, outfit, cheat sheet e ispirazioni." },
+  { id: "all", label: "Everything", hint: "Pieces, tags, outfits, cheat sheets, inspo and all the photos. The only one that restores your wardrobe." },
+  { id: "originals", label: "Original photos", hint: "Only the photos you uploaded, and the reference photos." },
+  { id: "generated", label: "Generated photos", hint: "Only cutouts, model photos, outfits, cheat sheets and inspo." },
 ]);
 
-/** The confirmation of a photo-only import, from the preview's counts: "Aggiungi 12 foto e sostituiscine 3". */
+const photos = (count) => `${NUMBER.format(count)} ${count === 1 ? "photo" : "photos"}`;
+
+/** The confirmation of a photo-only import, from the preview's counts: "Add 12 photos and replace 3". */
 export function photoImportAction({ add = 0, replace = 0 } = {}) {
-  if (add && replace) return `Aggiungi ${NUMBER.format(add)} foto e sostituiscine ${NUMBER.format(replace)}`;
-  if (replace) return `Sostituisci ${NUMBER.format(replace)} foto`;
-  return add ? `Aggiungi ${NUMBER.format(add)} foto` : "Importa le foto";
+  if (add && replace) return `Add ${photos(add)} and replace ${NUMBER.format(replace)}`;
+  if (replace) return `Replace ${photos(replace)}`;
+  return add ? `Add ${photos(add)}` : "Import the photos";
 }
 
 /** The settings groups of a backup, in the labels of the import card. */
 export const IMPORT_GROUP_LABELS = Object.freeze({
-  ai: "Impostazioni AI (provider, modelli e chiavi)",
+  ai: "AI settings (provider, models and keys)",
 });
 
 /** Why a group cannot be applied (or was skipped). */
 export const IMPORT_GROUP_REASONS = Object.freeze({
-  invalid: "contiene valori non validi",
-  empty: "non contiene valori",
-  interrupted: "l’import si è interrotto prima di applicarle",
-  write_failed: "il file .env non si è potuto scrivere",
+  invalid: "it holds values that are not valid",
+  empty: "it holds no values",
+  interrupted: "the import stopped before applying them",
+  write_failed: "the .env file could not be written",
 });
 
 export function importGroupLabel(id) {
-  return id === "*" ? "Tutte le impostazioni scelte" : IMPORT_GROUP_LABELS[id] || id;
+  return id === "*" ? "All the chosen settings" : IMPORT_GROUP_LABELS[id] || id;
 }
 
 export function importGroupReason(reason) {
   return IMPORT_GROUP_REASONS[reason] || reason;
 }
 
-/** "2 dic 2026, 10:15" from an ISO date (empty when invalid). */
+/** "Dec 2, 2026, 10:15 AM" from an ISO date (empty when invalid). */
 export function formatImportDate(iso) {
   const time = Date.parse(iso || "");
   if (!Number.isFinite(time)) return "";
-  return new Intl.DateTimeFormat("it-IT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(time));
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(time));
 }
 
 function presentStatus(raw) {
@@ -357,7 +367,7 @@ export function createLocalBackupController({
   }
 
   /**
-   * The "Scarica backup" button: check, then start the browser download.
+   * The "Export" button: check, then start the browser download.
    * Resolves `true` when the download started.
    */
   async function exportBackup({ settings = false, content = "all" } = {}) {
@@ -468,7 +478,7 @@ export function createLocalBackupController({
   }
 
   /**
-   * "Riprova il ripristino": the server runs the recovery a restart would run
+   * "Retry recovery": the server runs the recovery a restart would run
    * and answers once it has finished. A connection lost meanwhile is not a
    * failure (the recovery goes on server-side): the status tells the outcome.
    */

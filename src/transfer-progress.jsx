@@ -9,8 +9,9 @@ import { Progress } from "@/components/ui/progress";
  * `aria-valuenow`, and the bar slides.
  *
  * `valueText` becomes `aria-valuetext`. Without it a determinate bar reads its
- * percentage (as `<progress>` did) and an indeterminate one has none: Base UI's
- * English "indeterminate progress" never reaches the Italian panels.
+ * percentage (as `<progress>` did) and an indeterminate one has none, rather
+ * than Base UI's generic "indeterminate progress": the line under the bar
+ * already says what is happening.
  */
 export function ProgressBar({ label, value = null, max = 1, valueText, className, ...props }) {
   return (

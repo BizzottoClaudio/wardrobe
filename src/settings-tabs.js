@@ -4,6 +4,6 @@
  */
 export const SETTINGS_TABS = [
   { id: "ai", label: "AI" },
-  { id: "local", label: "Esporta e importa" },
+  { id: "local", label: "Export and import" },
   { id: "appearance", label: "Appearance", sidebar: false },
 ];

@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createLocalBackupController } from "../local-backup.js";
 
 /**
- * The controller behind Settings › Esporta e importa. SettingsModal keeps it
+ * The controller behind Settings › Export and import. SettingsModal keeps it
  * running while the window is closed: an import, once confirmed, runs on the
  * server, and the rest of the app has to wait for it wherever the user is.
  * `onArchiveChanged` reloads the app's data after an import;

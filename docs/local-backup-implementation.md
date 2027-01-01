@@ -236,6 +236,7 @@ Ordine vincolante. Ogni feature è un commit (o pochi commit coerenti) e annota 
 - Gli inventari si confrontano come mappa `percorso → { size, sha256 }`, non come JSON ordinato, quando arrivano da un'altra macchina (l'ordinamento di `localeCompare` dipende dalla versione di ICU).
 - Nessun segreto, passphrase o valore decifrato in log, risposte HTTP, messaggi d'errore, stdout/stderr o stato su disco: test con valori sentinella e cattura di `console.*`.
 - Lingua: web UI in italiano dentro i pannelli (`lang="it"`), etichette delle schede in inglese come le attuali ("AI", "Cloud backup" → "Local backup"); control panel desktop in inglese; commenti e identificatori in inglese.
+  - **Superata da R2** ([docs/tinder-ui/DECISIONI.md](tinder-ui/DECISIONI.md), gennaio 2027): la scheda **Export and import** e tutto il flusso web di esportazione e importazione sono in inglese come il resto dell'app. I messaggi di `LOCAL_BACKUP_ERRORS` restano italiani per la CLI e l'app desktop (che li traduce da sé); il pannello web mostra i propri testi inglesi per codice (`LOCAL_BACKUP_ERROR_COPY`).
 - Ogni dipendenza nuova è nominata, con versione esatta, nel documento della feature che la introduce. Nessun push.
 
 ## Verifiche decisive di accettazione

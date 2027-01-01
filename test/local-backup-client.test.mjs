@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  CANCEL_ROUTE, CHECK_ROUTE, CONFIRM_ROUTE, createLocalBackupController, formatArchiveSummary, formatBackupBytes, LOCAL_BACKUP_STATUS_ERROR,
-  localBackupDownloadUrl, photoImportAction, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
+  CANCEL_ROUTE, CHECK_ROUTE, CONFIRM_ROUTE, createLocalBackupController, EXPORT_CHOICES, formatArchiveSummary, formatBackupBytes, formatImportDate,
+  IMPORT_GROUP_LABELS, IMPORT_GROUP_REASONS, LOCAL_BACKUP_ERROR_COPY, LOCAL_BACKUP_STATUS_ERROR, localBackupDownloadUrl, photoImportAction, presentLocalBackupError, RECOVER_ROUTE, STATUS_ROUTE, UPLOAD_ROUTE,
 } from "../src/local-backup.js";
+import { LOCAL_BACKUP_ERRORS } from "../scripts/local-backup-format.mjs";
 
 const STATUS = { managed: false, archive: { files: 3120, bytes: 2_147_483_648 }, export: { running: false }, import: null, maintenance: { active: false } };
 const CHECK = { ok: true, files: 3120, bytes: 2_147_483_648, zipBytes: 2_148_000_000, settings: null, warnings: [] };
@@ -37,16 +38,39 @@ function controllerFor(server, extra = {}) {
   return { controller, downloads, timers };
 }
 
-test("formatting: Italian numbers and decimal units", () => {
-  assert.equal(formatArchiveSummary({ files: 3120, bytes: 2_100_000_000 }), "3.120 file · 2,1 GB");
-  assert.equal(formatBackupBytes(0), "0 byte");
-  assert.equal(formatBackupBytes(999), "999 byte");
-  assert.equal(formatBackupBytes(1_500), "1,5 kB");
+test("formatting: English numbers and decimal units", () => {
+  assert.equal(formatArchiveSummary({ files: 3120, bytes: 2_100_000_000 }), "3,120 files · 2.1 GB");
+  assert.equal(formatArchiveSummary({ files: 1, bytes: 1 }), "1 file · 1 byte");
+  assert.equal(formatBackupBytes(0), "0 bytes");
+  assert.equal(formatBackupBytes(999), "999 bytes");
+  assert.equal(formatBackupBytes(1_500), "1.5 kB");
   assert.equal(formatBackupBytes(312_000_000), "312 MB");
   assert.equal(formatArchiveSummary(null), "");
   assert.equal(localBackupDownloadUrl({ settings: true }), "/api/local-backup/export/download?settings=1");
   assert.equal(localBackupDownloadUrl({ content: "originals" }), "/api/local-backup/export/download?content=originals");
   assert.equal(localBackupDownloadUrl(), "/api/local-backup/export/download?settings=0");
+});
+
+test("the panel speaks English: every code the server answers over HTTP has its own copy", () => {
+  const httpCodes = Object.entries(LOCAL_BACKUP_ERRORS).filter(([, entry]) => entry.status !== null).map(([code]) => code);
+  for (const code of httpCodes) assert.ok(LOCAL_BACKUP_ERROR_COPY[code], `${code} has English copy`);
+  const copy = [
+    LOCAL_BACKUP_STATUS_ERROR, ...Object.values(LOCAL_BACKUP_ERROR_COPY), ...Object.values(IMPORT_GROUP_LABELS), ...Object.values(IMPORT_GROUP_REASONS),
+    ...EXPORT_CHOICES.flatMap((choice) => [choice.label, choice.hint]),
+  ];
+  for (const text of copy) assert.doesNotMatch(text, /[àèéìòù]|\b(il|della|non|Riprova|archivio)\b/, `not Italian: ${text}`);
+  assert.deepEqual(EXPORT_CHOICES.map((choice) => [choice.id, choice.label]), [["all", "Everything"], ["originals", "Original photos"], ["generated", "Generated photos"]]);
+  assert.equal(formatImportDate("2026-12-02T10:15:00Z").includes("2026"), true);
+  assert.equal(formatImportDate("not a date"), "");
+});
+
+test("a known code shows the panel's copy whatever the server wrote; an unknown one a generic line", () => {
+  const known = presentLocalBackupError({ code: "backup_invalid", message: "Il file non è un backup Wardrobe valido o è danneggiato.", errors: ["missing entry: backup.json"] });
+  assert.equal(known.message, "This file is not a valid Wardrobe backup, or it is damaged.");
+  assert.deepEqual(known.problems, ["missing entry: backup.json"]);
+  const unknown = presentLocalBackupError({ code: "something_new", message: "Qualcosa di nuovo." });
+  assert.equal(unknown.code, "something_new");
+  assert.doesNotMatch(unknown.message, /Qualcosa/);
 });
 
 test("a successful check starts the browser download with the chosen settings", async () => {
@@ -74,9 +98,11 @@ test("a successful check starts the browser download with the chosen settings", 
 });
 
 test("the confirmation of a photo-only import says what it does", () => {
-  assert.equal(photoImportAction({ add: 12, replace: 3 }), "Aggiungi 12 foto e sostituiscine 3");
-  assert.equal(photoImportAction({ add: 1200, replace: 0 }), "Aggiungi 1.200 foto");
-  assert.equal(photoImportAction({ add: 0, replace: 2 }), "Sostituisci 2 foto");
+  assert.equal(photoImportAction({ add: 12, replace: 3 }), "Add 12 photos and replace 3");
+  assert.equal(photoImportAction({ add: 1200, replace: 0 }), "Add 1,200 photos");
+  assert.equal(photoImportAction({ add: 1, replace: 0 }), "Add 1 photo");
+  assert.equal(photoImportAction({ add: 0, replace: 2 }), "Replace 2 photos");
+  assert.equal(photoImportAction({}), "Import the photos");
 });
 
 test("a photo export asks for its content only, without settings", async () => {
@@ -102,7 +128,7 @@ test("a failed check shows the message and the archive problems and downloads no
   assert.deepEqual(downloads, []);
   const error = controller.getSnapshot().exportError;
   assert.equal(error.code, "archive_invalid");
-  assert.equal(error.message, "L'archivio locale non è valido.");
+  assert.equal(error.message, LOCAL_BACKUP_ERROR_COPY.archive_invalid, "the panel's English copy, not the server's Italian text");
   assert.equal(error.problems.length, 20);
   assert.equal(error.problems[0], errors[0]);
   assert.equal(error.moreProblems, 5);
@@ -279,7 +305,7 @@ test("import: refused upload and wrong passphrase are shown; cancel sends the im
   assert.equal(await controller.uploadBackup({ name: "b.zip", size: 1 }), false, "no new upload while a preview is open");
   assert.equal(await controller.confirmImport({ replaceConfirmed: true, groups: ["ai"], passphrase: "nope nope nope" }), false);
   assert.equal(controller.getSnapshot().importError.code, "passphrase_invalid");
-  assert.equal(controller.getSnapshot().importError.message, "Passphrase errata.");
+  assert.equal(controller.getSnapshot().importError.message, "Wrong passphrase.");
   assert.equal(await controller.cancelImport(), true);
   assert.deepEqual(JSON.parse(server.calls.find((call) => call.path === CANCEL_ROUTE).body), { importId: "imp-2" });
   controller.stop();
@@ -317,7 +343,7 @@ test("recoverImport posts an empty body, shows a refusal and treats a lost conne
   assert.ok(busy.includes("recover"));
   assert.equal(controller.getSnapshot().importBusy, null);
   assert.equal(controller.getSnapshot().importError.code, "recovery_required");
-  assert.equal(controller.getSnapshot().importError.message, "Ripristino non riuscito.");
+  assert.equal(controller.getSnapshot().importError.message, LOCAL_BACKUP_ERROR_COPY.recovery_required);
 
   // The connection drops while the server recovers: not an error, the status tells.
   answer = () => { throw new TypeError("network"); };
