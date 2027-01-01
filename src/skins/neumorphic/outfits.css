@@ -1,4 +1,6 @@
 /* N16 · Outfits: the outfit card, its sheet, "Wore it", the nudge banner.
+   O1: four cards to a row, pieces gathered on the card's face, name, last wear and "Wore it"
+   under it, on the page.
    (The bare .outfit-stack at rest and the .viewer shell are in shared-panel.css.)
 
    The card is one raised card, like a garment's (D6): the flat-lay stands straight on its
@@ -51,20 +53,16 @@
     backdrop-filter: none;
   }
 
-  /* ─── "Wore it": over the art or a photo, so a solid face that floats (R12) ─── */
-  /* Its opacity and transform are the hover reveal: left alone, but for the press. */
+  /* ─── "Wore it": beside the name, on the page, so a small raised secondary (D19) ─── */
   [data-skin="neumorphic"] :where(.outfit-worn-btn) {
     border: 1px solid transparent;
-    background: var(--neu-panel);
+    background: var(--neu-face) border-box;
     color: var(--ink-soft);
-    /* The short float: --neu-float-1 reaches 44px, half a phone card. */
-    box-shadow: var(--neu-float-0);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    box-shadow: var(--neu-raised-1);
   }
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.outfit-worn-btn):hover:not(:disabled) {
-      background: var(--neu-panel);
+      background: var(--neu-face) border-box;
       color: var(--brand);
     }
   }
@@ -79,6 +77,7 @@
   }
   /* Not ready yet (the wear log is still loading). */
   [data-skin="neumorphic"] :where(.outfit-worn-btn):disabled {
+    opacity: 1;
     color: var(--neu-ink-disabled);
     box-shadow: var(--neu-disabled);
     cursor: default;
@@ -169,8 +168,7 @@
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.outfit-card-art) {
       border-color: CanvasText;
-      /* The card keeps its ground: a white garment must not land on white Canvas, and the
-         name stands on a fade of the paper colour. */
+      /* The card keeps its ground: a white garment must not land on white Canvas. */
       forced-color-adjust: none;
       background: var(--neu-well);
       box-shadow: 0 0 transparent;   /* not dropped once the adjustment is off */

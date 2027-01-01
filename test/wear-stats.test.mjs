@@ -6,6 +6,7 @@ import {
   UNWORN_OWNERSHIP_FLOOR_DAYS,
   SIGNAL_TYPES,
   deriveDeclutter,
+  deriveOutfitWear,
   deriveWearStats,
 } from "../scripts/preferences.mjs";
 
@@ -163,4 +164,68 @@ test("an empty log derives empty wear facts without inventing a verdict", () => 
   assert.equal(result.unlocked, false);
   assert.equal(result.loggedDays, 0);
   assert.deepEqual(result.candidates, []);
+});
+
+// ---------------------------------------------------------------------------
+// When an outfit was last worn
+// ---------------------------------------------------------------------------
+
+const outfitOf = (id, itemIds) => ({ id, name: id, itemIds });
+
+test("an outfit is last worn on the latest wear of exactly its garments", () => {
+  const outfits = [outfitOf("commute", ["navy-tee", "olive-pants"])];
+  const signals = [wear(["olive-pants", "navy-tee"], 9), wear(["navy-tee", "olive-pants"], 2), wear(["navy-tee", "olive-pants"], 2)];
+  const { byOutfit } = deriveWearStats(signals, { items: wardrobe, outfits });
+  assert.equal(byOutfit.commute.lastWornAt, daysAgo(2));
+  assert.equal(byOutfit.commute.wearCount, 2, "two taps on the same day are one wearing");
+});
+
+test("wearing some of an outfit's garments, or more of them, is not wearing the outfit", () => {
+  const outfits = [outfitOf("commute", ["navy-tee", "olive-pants"])];
+  const signals = [wear(["navy-tee"], 1), wear(["navy-tee", "olive-pants", "red-jacket"], 3)];
+  const { byOutfit, byItem } = deriveWearStats(signals, { items: wardrobe, outfits });
+  assert.deepEqual(byOutfit.commute, { lastWornAt: null, wearCount: 0 });
+  assert.equal(byItem["navy-tee"].wearCount, 2, "the pieces still count their own wears");
+});
+
+test("a never-worn outfit says so, and an empty log invents nothing", () => {
+  const outfits = [outfitOf("commute", ["navy-tee", "olive-pants"])];
+  assert.deepEqual(deriveOutfitWear([], { items: wardrobe, outfits }), { commute: { lastWornAt: null, wearCount: 0 } });
+});
+
+test("a wear logged after a piece left the wardrobe still finds its outfit", () => {
+  // "Wore it" logs only the pieces still in the wardrobe (outfits.jsx wearOutfit).
+  const outfits = [outfitOf("commute", ["navy-tee", "olive-pants", "sold-scarf"])];
+  const signals = [wear(["navy-tee", "olive-pants", "sold-scarf"], 40), wear(["navy-tee", "olive-pants"], 4)];
+  const { byOutfit } = deriveWearStats(signals, { items: wardrobe, outfits });
+  assert.equal(byOutfit.commute.lastWornAt, daysAgo(4));
+  assert.equal(byOutfit.commute.wearCount, 2, "the wear before the sale matches the full set");
+});
+
+test("a mirror photo, which names no garment, never dates an outfit", () => {
+  const outfits = [outfitOf("commute", ["navy-tee"])];
+  const { byOutfit } = deriveWearStats([{ type: "mirror_submitted", at: daysAgo(1) }], { items: wardrobe, outfits });
+  assert.equal(byOutfit.commute.lastWornAt, null);
+});
+
+test("outfits with the same garments share their wears; v2 outfits answer by pieces", () => {
+  const outfits = [
+    outfitOf("a", ["navy-tee", "olive-pants"]),
+    { id: "b", name: "b", pieces: [{ itemId: "olive-pants", variantId: "v1" }, { itemId: "navy-tee", variantId: "v2" }] },
+  ];
+  const { byOutfit } = deriveWearStats([wear(["navy-tee", "olive-pants"], 5)], { items: wardrobe, outfits });
+  assert.equal(byOutfit.a.lastWornAt, daysAgo(5));
+  assert.equal(byOutfit.b.lastWornAt, daysAgo(5), "identity is the set of garments, not an outfit id");
+});
+
+test("old logs keep working: signals without itemIds, or with pieces only, are read safely", () => {
+  const outfits = [outfitOf("commute", ["navy-tee", "olive-pants"])];
+  const signals = [
+    { type: "outfit_worn", at: daysAgo(1) },
+    { type: "outfit_worn", at: "not a date", itemIds: ["navy-tee", "olive-pants"] },
+    { type: "outfit_worn", at: daysAgo(6), pieces: [{ itemId: "navy-tee" }, { itemId: "olive-pants" }] },
+    { type: "outfit_saved", at: daysAgo(0), itemIds: ["navy-tee", "olive-pants"] },
+  ];
+  const { byOutfit } = deriveWearStats(signals, { items: wardrobe, outfits });
+  assert.deepEqual(byOutfit.commute, { lastWornAt: daysAgo(6), wearCount: 1 }, "saving is an intention, not a wear");
 });

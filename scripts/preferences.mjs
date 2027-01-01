@@ -216,6 +216,15 @@ export function derivePreferences(signals = [], { items = [], outfits = [], now 
 const ITEM_WEAR_TYPES = new Set(["outfit_worn"]);
 
 /**
+ * An outfit wear is a whole combination put on together. Kept apart from
+ * ITEM_WEAR_TYPES on purpose: a wear of a single garment (the planned
+ * "Wear today" on one piece) belongs in ITEM_WEAR_TYPES, so it counts for that
+ * piece, and must never be added here — wearing the navy tee alone is not
+ * wearing the outfit the navy tee is part of.
+ */
+const OUTFIT_WEAR_TYPES = new Set(["outfit_worn"]);
+
+/**
  * A dated wear only proves the user dressed and logged it that day. A mirror
  * submission qualifies: it is a photo of what is actually on the body. It can
  * never say WHICH garments — perception describes what it sees in the photo and
@@ -272,7 +281,7 @@ function ageInDays(value, now) {
 /**
  * Per-item wear facts, rolled from the raw log exactly like everything else here.
  *
- * @returns {{byItem: Record<string, {lastWornAt: string|null, wearCount: number, confidence: "worn"|"styled"|"untouched"}>, loggedDays: number}}
+ * @returns {{byItem: Record<string, {lastWornAt: string|null, wearCount: number, confidence: "worn"|"styled"|"untouched"}>, byOutfit: Record<string, {lastWornAt: string|null, wearCount: number}>, loggedDays: number}}
  */
 export function deriveWearStats(signals = [], { items = [], outfits = [] } = {}) {
   const days = new Set();
@@ -320,7 +329,67 @@ export function deriveWearStats(signals = [], { items = [], outfits = [] } = {})
     };
   }
 
-  return { byItem, loggedDays: days.size };
+  return { byItem, byOutfit: deriveOutfitWear(signals, { items, outfits }), loggedDays: days.size };
+}
+
+/** The identity of a wear: its garments, as a set. Order and repeats never matter. */
+function garmentSetKey(itemIds) {
+  return [...new Set(itemIds)].sort().join(",");
+}
+
+/**
+ * When each saved outfit was last worn, and on how many days.
+ *
+ * The log does not carry an outfit id — a wear names its garments — so a wear
+ * belongs to every outfit with exactly that set of garments (the same identity
+ * deriveWearStats dedupes on). "Wore it" logs only the pieces still in the
+ * wardrobe, so an outfit also answers to its set minus the pieces that left
+ * it: a wear logged after a piece was sold still finds its outfit, and one
+ * logged before still matches the full set. An outfit edited to different
+ * garments is a different combination, and starts again from "never worn".
+ *
+ * @param {Array} signals - raw append-only log
+ * @param {{items?: Array|null, outfits?: Array}} context - items: the wardrobe
+ *   the user still dresses from; null skips the "minus the pieces that left" key.
+ * @returns {Record<string, {lastWornAt: string|null, wearCount: number}>}
+ */
+export function deriveOutfitWear(signals = [], { items = null, outfits = [] } = {}) {
+  const active = Array.isArray(items) ? new Set(items.map((item) => item.id)) : null;
+  const lastByKey = new Map();
+  const daysByKey = new Map();
+
+  for (const signal of signals) {
+    if (!signal || !OUTFIT_WEAR_TYPES.has(signal.type)) continue;
+    const day = calendarDay(signal.at);
+    const itemIds = itemIdsFrom(signal);
+    if (!day || !itemIds.length) continue;
+    const key = garmentSetKey(itemIds);
+    if (!daysByKey.has(key)) daysByKey.set(key, new Set());
+    daysByKey.get(key).add(day);
+    const previous = lastByKey.get(key);
+    if (!previous || new Date(signal.at) > new Date(previous)) lastByKey.set(key, signal.at);
+  }
+
+  const byOutfit = {};
+  for (const outfit of outfits) {
+    if (!outfit || typeof outfit.id !== "string") continue;
+    const itemIds = itemIdsFrom(outfit);
+    const keys = new Set([garmentSetKey(itemIds)]);
+    if (active) {
+      const remaining = itemIds.filter((id) => active.has(id));
+      if (remaining.length) keys.add(garmentSetKey(remaining));
+    }
+    let lastWornAt = null;
+    const days = new Set();
+    for (const key of keys) {
+      if (!key) continue;
+      for (const day of daysByKey.get(key) || []) days.add(day);
+      const at = lastByKey.get(key);
+      if (at && (!lastWornAt || new Date(at) > new Date(lastWornAt))) lastWornAt = at;
+    }
+    byOutfit[outfit.id] = { lastWornAt, wearCount: days.size };
+  }
+  return byOutfit;
 }
 
 /**

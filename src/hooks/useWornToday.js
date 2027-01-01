@@ -16,15 +16,18 @@ export function useWornToday() {
     ? new Set(browserState.state.wornToday.ids)
     : new Set(), [browserState.state?.wornToday]);
 
+  // Resolves true once this call logged the wear, false otherwise (never rejects).
   const logWear = useCallback(async (outfit) => {
-    if (!browserState.ready || !outfit?.itemIds?.length || pending.current.has(outfit.id)) return;
-    if (browserState.state?.wornToday.day === today() && browserState.state.wornToday.ids.includes(outfit.id)) return;
+    if (!browserState.ready || !outfit?.itemIds?.length || pending.current.has(outfit.id)) return false;
+    if (browserState.state?.wornToday.day === today() && browserState.state.wornToday.ids.includes(outfit.id)) return false;
     pending.current.add(outfit.id);
     setError("");
     try {
       await updateWornTodayMembership(outfit.id, today(), true, { itemIds: outfit.itemIds, name: outfit.name });
+      return true;
     } catch (requestError) {
       setError(requestError.message);
+      return false;
     } finally {
       pending.current.delete(outfit.id);
     }

@@ -164,8 +164,8 @@ export async function loadWearProfile(dataDir) {
     // give-away pile has been decided on, and offering it up for the same
     // decision a second time is the app failing to remember what it was told.
     const items = library.filter((item) => !item.status || item.status === "active");
-    const { byItem } = deriveWearStats(store.signals, { items, outfits });
-    return { byItem, ...deriveDeclutter(store.signals, { items, outfits }) };
+    const { byItem, byOutfit } = deriveWearStats(store.signals, { items, outfits });
+    return { byItem, byOutfit, ...deriveDeclutter(store.signals, { items, outfits }) };
   } catch {
     return null;
   }
@@ -215,7 +215,7 @@ export function preferencesApi(options = {}) {
 
       if (url.pathname === "/api/preferences/wear" && req.method === "GET") {
         const wear = await loadWearProfile(dataDir);
-        if (!wear) return json(res, 200, { byItem: {}, unlocked: false, loggedDays: 0, daysNeeded: 0, candidates: [], provisional: [] });
+        if (!wear) return json(res, 200, { byItem: {}, byOutfit: {}, unlocked: false, loggedDays: 0, daysNeeded: 0, candidates: [], provisional: [] });
         return json(res, 200, wear);
       }
 

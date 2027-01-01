@@ -17,11 +17,13 @@ import { EditableTitle } from "./components/EditableTitle.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { useWornToday } from "./hooks/useWornToday.js";
+import { useOutfitWear } from "./hooks/useOutfitWear.js";
+import { lastWornLabel } from "../shared/last-worn.mjs";
 import { updateBrowserSet, useBrowserState } from "./browser-state.js";
 import "./outfits.css";
 import "./suggestions.css";
 
-// Fixed spots (per body part) where a hovered card scatters its composing
+// Fixed spots (per body part) where the outfit viewer scatters its composing
 // pieces. Mirrors the flat-lay layout from the OutfitStack zones
 // (see components/OutfitStack.jsx).
 const HOVER_SLOTS = {
@@ -104,9 +106,8 @@ function hoverSlot(part, indexAmongPart, outfitId, itemId) {
   return slot;
 }
 
-// Shared by both the hover-reveal (over a photo) and always-on (no photo
-// yet) scatter layouts below — same slots, same per-piece element, just a
-// different wrapper class controlling whether it starts hidden or visible.
+// The outfit viewer's flat-lay (OutfitFlatLay below). The cards in the list
+// gather their pieces instead (OutfitGathered).
 function scatteredPieces(outfitId, pieces) {
   if (pieces.length === 1) {
     const item = pieces[0];
@@ -134,17 +135,51 @@ function scatteredPieces(outfitId, pieces) {
   });
 }
 
-// Scattered garment cutouts revealed on hover, layered over a faded hero photo.
-function OutfitHoverPieces({ outfitId, pieces }) {
-  return <div className="outfit-card-hover-pieces">{scatteredPieces(outfitId, pieces)}</div>;
+// The outfit card lays its pieces out the way you would on the bed: gathered,
+// not scattered. The anchor (a dress, a coat, else the top) stands tall on the
+// left; the rest queue beside it in worn order, top of the body first. A card
+// four to a row has no room for the viewer's scatter: there the pieces would
+// float apart in empty space and shrink to nothing.
+const ANCHOR_ORDER = ["dress", "jumpsuit", "wholebody_up", "upperbody", "bodysuit", "lowerbody", "skirt", "shorts", "shoes", "socks", "accessories_up"];
+const WORN_ORDER = ["accessories_up", "wholebody_up", "upperbody", "bodysuit", "dress", "jumpsuit", "lowerbody", "skirt", "shorts", "socks", "shoes"];
+
+function rankIn(order, part) {
+  const index = order.indexOf(part);
+  return index < 0 ? order.length : index;
 }
 
-// Same scattered flat-lay, but the permanent content for outfits with no
-// modeled photo yet — there's nothing to reveal pieces *over*, so they're
-// visible from the start. The card still lifts and the pieces still get a
-// hover flourish (see .outfit-card-flatlay in outfits.css), so hovering an
-// unphotographed outfit feels like the same family of interaction, not a
-// dead card next to lively ones.
+function gatherPieces(pieces) {
+  if (!pieces.length) return { anchor: null, rest: [] };
+  // Array#sort is stable, so pieces of the same part keep the outfit's order.
+  const anchor = [...pieces].sort((a, b) => rankIn(ANCHOR_ORDER, a.part) - rankIn(ANCHOR_ORDER, b.part))[0];
+  const rest = pieces.filter((piece) => piece !== anchor).sort((a, b) => rankIn(WORN_ORDER, a.part) - rankIn(WORN_ORDER, b.part));
+  return { anchor, rest };
+}
+
+function OutfitGathered({ pieces }) {
+  const { anchor, rest } = gatherPieces(pieces);
+  if (!anchor) return null;
+  // One column beside the anchor up to three pieces, then two, then three:
+  // OUTFIT_MAX_PIECES is 12, and a single column of eleven would be slivers.
+  const columns = rest.length > 6 ? 3 : rest.length > 3 ? 2 : 1;
+  const rows = Math.max(1, Math.ceil(rest.length / columns));
+  return (
+    <div
+      className="outfit-gathered"
+      data-solo={rest.length ? undefined : ""}
+      style={{ "--gather-cols": columns, "--gather-rows": rows }}
+    >
+      {[anchor, ...rest].map((item, index) => (
+        <span key={`${item.id}:${item.variantId || ""}:${index}`} className={`outfit-gathered__piece${index ? "" : " is-anchor"}`} data-part={item.part || undefined}>
+          <OptimizedImage src={item.thumbnail || item.image} alt="" sizes={index ? "90px" : "160px"} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// The scattered flat-lay, drawn by the outfit viewer when there is no modeled
+// photo to show.
 function OutfitFlatLay({ outfitId, pieces }) {
   return <div className="outfit-card-flatlay">{scatteredPieces(outfitId, pieces)}</div>;
 }
@@ -222,53 +257,63 @@ function OutfitPicker({ items, outfit, onCancel, onSave }) {
   );
 }
 
-function OutfitCard({ outfit, itemMap, onOpen, wornToday, wearReady, onWear }) {
+function OutfitCard({ outfit, itemMap, onOpen, wornToday, wearReady, onWear, lastWornAt, lastWornKnown }) {
   const pieces = resolveOutfitPieces(outfit, itemMap);
   const hasModeledImage = Boolean(outfit.modeledImage);
   const processing = outfit.modeledStatus === "processing";
+  const wornId = `outfit-worn-${outfit.id}`;
+  // Today's checkmark is instant and cross-browser; the log catches up on the
+  // next load. Until the log has answered, say nothing rather than "Never worn".
+  const wornLabel = wornToday ? "Worn today" : lastWornKnown ? lastWornLabel(lastWornAt) : "";
 
   // The card is one big button, so the wear control cannot live inside it —
   // nested buttons are invalid and the inner one would never receive a click.
-  // It sits alongside as a real button and is positioned over the art by CSS.
+  // It sits alongside as a real button, placed by CSS beside the name, under
+  // the art: never over the photo, where on a phone it used to cover the face.
   return (
     <div className="outfit-card-wrap">
-    <button type="button" className="outfit-card" onClick={(event) => onOpen(outfit.id, event.currentTarget)} aria-label={`View ${outfit.name}`}>
-      <div className={`outfit-card-art${processing ? " is-processing" : ""}`}>
-        {hasModeledImage ? (
-          <>
-            <div className="outfit-card-hero">
-              <OptimizedImage src={outfit.modeledImage} alt={`${outfit.name} worn by a model`} sizes="(max-width: 520px) 44vw, 300px" />
+      <button
+        type="button"
+        className="outfit-card"
+        onClick={(event) => onOpen(outfit.id, event.currentTarget)}
+        aria-label={`View ${outfit.name}`}
+        aria-describedby={wornLabel ? wornId : undefined}
+      >
+        <div className={`outfit-card-art${processing ? " is-processing" : ""}`}>
+          {hasModeledImage ? (
+            <>
+              <div className="outfit-card-hero">
+                <OptimizedImage src={outfit.modeledImage} alt="" sizes="(max-width: 640px) 46vw, 240px" />
+              </div>
+              {!!pieces.length && <div className="outfit-card-hover-pieces"><OutfitGathered pieces={pieces} /></div>}
+            </>
+          ) : pieces.length ? (
+            <OutfitGathered pieces={pieces} />
+          ) : (
+            <OutfitStack items={pieces} />
+          )}
+          {processing && (
+            <div className="outfit-card-processing">
+              <p className="outfit-card-status"><SpinnerGap size={13} className="outfit-card-spinner" aria-hidden="true" /> Making the photo…</p>
             </div>
-            {!!pieces.length && <OutfitHoverPieces outfitId={outfit.id} pieces={pieces} />}
-          </>
-        ) : pieces.length ? (
-          <OutfitFlatLay outfitId={outfit.id} pieces={pieces} />
-        ) : (
-          <OutfitStack items={pieces} />
-        )}
-        {processing && (
-          <div className="outfit-card-processing">
-            <p className="outfit-card-status"><SpinnerGap size={13} className="outfit-card-spinner" aria-hidden="true" /> Generating model photo…</p>
-          </div>
-        )}
-        {/* Hidden from assistive tech: the card's aria-label already names it. */}
-        <span className="outfit-card-caption" aria-hidden="true">
+          )}
+        </div>
+        <span className="outfit-card-meta">
           <span className="outfit-card-name">{outfit.name}</span>
+          <span className="outfit-card-worn" id={wornId}>{wornLabel || "\u00a0"}</span>
         </span>
-      </div>
-    </button>
-    <button
-      type="button"
-      className={`outfit-worn-btn${wornToday ? " is-worn" : ""}`}
-      onClick={() => wearReady && !wornToday && onWear(outfit)}
-      disabled={!wearReady || wornToday}
-      aria-pressed={wornToday}
-      aria-label={wornToday ? `${outfit.name}: logged as worn today` : `Log ${outfit.name} as worn today`}
-      title={wornToday ? "Worn today" : "I wore this today"}
-    >
-      <CheckCircle size={16} weight={wornToday ? "fill" : "regular"} aria-hidden="true" />
-      <span className="outfit-worn-btn__label">{wornToday ? "Worn" : "Wore it"}</span>
-    </button>
+      </button>
+      <button
+        type="button"
+        className={`outfit-worn-btn${wornToday ? " is-worn" : ""}`}
+        onClick={() => wearReady && !wornToday && onWear(outfit)}
+        disabled={!wearReady || wornToday}
+        aria-pressed={wornToday}
+        aria-label={wornToday ? `${outfit.name}: logged as worn today` : `Wore ${outfit.name} today`}
+        title={wornToday ? "Worn today" : "Wore it today"}
+      >
+        <CheckCircle size={18} weight={wornToday ? "fill" : "regular"} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -518,6 +563,7 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [builderOutfit, setBuilderOutfit] = useState(null);
   const { isWornToday, logWear, error: wearError, ready: wearReady } = useWornToday();
+  const outfitWear = useOutfitWear(archiveGeneration);
   const [viewingOutfitId, setViewingOutfitId] = useState(null);
   const [openedFrom, setOpenedFrom] = useState(null);
 
@@ -561,7 +607,9 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
 
   const itemMap = useMemo(() => Object.fromEntries(items.map((item) => [item.id, item])), [items]);
   // The wear signal is per piece; pieces no longer in the wardrobe weren't worn.
-  const wearOutfit = (outfit) => logWear({ ...outfit, itemIds: (outfit.itemIds || []).filter((id) => itemMap[id]) });
+  // A logged wear refreshes "last worn", so the card stays right past midnight.
+  const wearOutfit = (outfit) => logWear({ ...outfit, itemIds: (outfit.itemIds || []).filter((id) => itemMap[id]) })
+    .then((logged) => { if (logged) outfitWear.refresh(); });
 
   const generateOutfitModeled = async (outfit, tier, prompt) => {
     const response = await fetch(`/api/outfits/${outfit.id}/modeled`, {
@@ -683,6 +731,8 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
               wornToday={isWornToday(outfit.id)}
               wearReady={wearReady}
               onWear={wearOutfit}
+              lastWornAt={outfitWear.lastWornAt(outfit.id)}
+              lastWornKnown={outfitWear.known}
             />
           ))}
         </section>
