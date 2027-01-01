@@ -1,6 +1,6 @@
 # Tinder della UI
 
-19 carte per scegliere come migliorare l'interfaccia: ogni carta mette "Oggi" e una o due proposte nello stesso punto. L'app vera non cambia finché le scelte non sono fatte. L'elenco e i motivi sono in [PIANO.md](PIANO.md).
+19 carte per scegliere come migliorare l'interfaccia: ogni carta mette "Oggi" e una o due proposte nello stesso punto. L'app vera non cambia finché le scelte non sono fatte. L'elenco e i motivi sono in [PIANO.md](PIANO.md). **Le scelte sono fatte (2027-01-01): cosa costruire è in [DECISIONI.md](DECISIONI.md)**; la carta G2 è riproposta in [tinder-ui-2-scheda-capo](../tinder-ui-2-scheda-capo/).
 
 Si risponde dal link che dà `avvia`: le risposte si salvano da sole in `risposte.md` e `risposte.json`, qui accanto. `varianti.html` aperto da solo non salva; pesa circa 22 MB e non è versionato, come le copie in `copie/`: si rigenera così, sempre con dati finti (mai un `data/` vero).
 

@@ -1,0 +1,26 @@
+{
+  "id": "tinder-ui-2-scheda-capo-4f5823",
+  "titolo": "Wardrobe: la scheda di un capo",
+  "risposte": "risposte",
+  "creato": "2027-01-01T22:13:15.051Z",
+  "carte": [
+    {
+      "id": "G2b",
+      "modulo": "Guardaroba",
+      "titolo": "Cosa dice la scheda di un capo",
+      "oggi": "Con sei capi per riga, sotto ogni nome c'è \"TOP · IN 2 LOOKS\": la categoria si vede già dalla foto e dal filtro. Le due proposte di prima, sull'ultimo uso e sul pulsante \"lo metto oggi\", non ti erano piaciute.",
+      "varianti": [
+        {
+          "nome": "Solo il nome",
+          "testo": "Sotto la foto resta soltanto il nome. La griglia diventa più calma e guardi i vestiti; categoria, outfit e tutto il resto stanno nel pannello del capo, a un tocco.",
+          "tocca": "Dalla griglia non si vede più in quanti outfit è un capo."
+        },
+        {
+          "nome": "Colore e materiale",
+          "testo": "Al posto della categoria, un pallino con il colore vero, il suo nome e il primo tag, che di solito è il materiale. Distingui subito due capi simili, e sono le stesse parole che scrivi nella ricerca.",
+          "tocca": "Usa il nome del colore che hai già scelto per il pannello del capo. Se un capo non ha tag resta solo il colore."
+        }
+      ]
+    }
+  ]
+}
