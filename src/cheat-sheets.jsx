@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, CornersOut, DownloadSimple, Minus, Plus, Sparkle, SpinnerGap, Trash, X } from "@phosphor-icons/react";
-import { PencilSimple } from "@phosphor-icons/react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { CaretDown, CaretUp, Check, CornersOut, DownloadSimple, PencilSimple, Plus, Sparkle, SpinnerGap, Trash, X } from "@phosphor-icons/react";
 import { api } from "./api.js";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { PiecePicker } from "./components/PiecePicker.jsx";
-import { GenerateButton, useRememberedTier } from "./components/ModelPhotoControls.jsx";
-import { isSelectListKey } from "./hooks/usePopover.js";
+import { useRememberedTier } from "./components/ModelPhotoControls.jsx";
+import { isSelectListKey, moveMenuFocus, useDismissOnOutsidePointer } from "./hooks/usePopover.js";
 import { useIsPhone } from "./hooks/useIsPhone.js";
 import { initialVariantForPiece, variantImage, variantOwnImage } from "../shared/wardrobe-model.mjs";
 import { reconcileSheetPieces } from "../shared/cheat-sheet-pieces.mjs";
 import { cheatSheetSourceFingerprint, renderCheatSheet } from "./cheat-sheet-renderer.js";
-import { CHEAT_SHEET_LAYOUT_VERSION, CHEAT_SHEET_MAX_PIECE_SCALE, CHEAT_SHEET_MIN_PIECE_SCALE, CHEAT_SHEET_PIECE_SCALE_STEP, normalizeCheatSheetScale } from "../shared/cheat-sheet-layout.mjs";
+import { CHEAT_SHEET_LAYOUT_VERSION, normalizeCheatSheetScale } from "../shared/cheat-sheet-layout.mjs";
+import { beautifyLabel, downloadLabel, isCustomPrompt, pieceScaleOptions, pieceScaleValue, sheetPreviewImage, sheetPreviewKind, sheetPreviewRatio } from "./cheat-sheet-editor.js";
 import { CHEAT_SHEET_DESCRIPTION_LIMIT, CHEAT_SHEET_PROMPT_LIMIT, DEFAULT_CHEAT_SHEET_BEAUTIFY_PROMPT } from "../shared/cheat-sheet-prompt.mjs";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import "./cheat-sheets.css";
@@ -230,6 +230,133 @@ function SheetPieceTray({ pieces }) {
   );
 }
 
+// Beautify in the bottom bar: a light split button. The main half saves (when
+// needed) and starts the AI finish; the caret opens the quality and the
+// custom prompt. Save stays the editor's only primary.
+function BeautifySplitButton({ label, busy, busyLabel, disabled, disabledReason, menuDisabled, onBeautify, tier, tiers, onTierChange, premiumAllowed, customPrompt, onCustomize, caretRef }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const menuRef = useRef(null);
+  const menuId = useId();
+  const current = tiers?.find((option) => option.id === tier) || tiers?.[0] || null;
+  const close = useCallback(() => setOpen(false), []);
+  useDismissOnOutsidePointer(open, rootRef, close);
+
+  useEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    (menu?.querySelector('[aria-checked="true"]:not(:disabled)') || menu?.querySelector('[role^="menuitem"]:not(:disabled)'))?.focus({ preventScroll: true });
+  }, [open]);
+
+  useEffect(() => { if (menuDisabled) setOpen(false); }, [menuDisabled]);
+
+  const returnFocus = () => caretRef.current?.focus({ preventScroll: true });
+  const choose = (id) => { onTierChange(id); setOpen(false); returnFocus(); };
+  const customize = () => { setOpen(false); onCustomize(); };
+  const caretLabel = current ? `Beautify options. Quality: ${current.label}${customPrompt ? ", custom prompt" : ""}` : "Beautify options";
+
+  return (
+    <div ref={rootRef} className="cheat-beautify-split">
+      <button type="button" className="cheat-beautify-split__main" disabled={disabled || busy} title={disabled && !busy ? disabledReason : undefined} onClick={() => onBeautify(tier)}>
+        {busy ? <SpinnerGap size={16} className="cheat-spinner" aria-hidden="true" /> : <Sparkle size={16} aria-hidden="true" />}
+        <span>{busy ? busyLabel : label}</span>
+      </button>
+      <span className="cheat-beautify-split__divider" aria-hidden="true" />
+      <button
+        ref={caretRef}
+        type="button"
+        className="cheat-beautify-split__caret"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={caretLabel}
+        title={caretLabel}
+        disabled={menuDisabled}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {current && <span className="cheat-beautify-split__tier">{current.label}</span>}
+        {customPrompt && <span className="cheat-beautify-split__dot" aria-hidden="true" />}
+        {open ? <CaretUp size={12} weight="bold" aria-hidden="true" /> : <CaretDown size={12} weight="bold" aria-hidden="true" />}
+      </button>
+      {open && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          className="tier-menu cheat-beautify-menu"
+          role="menu"
+          aria-label="Beautify options"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setOpen(false);
+              returnFocus();
+              return;
+            }
+            if (event.key === "Tab") { setOpen(false); return; }
+            moveMenuFocus(event, event.currentTarget);
+          }}
+        >
+          {tiers?.length > 0 && <>
+            <p className="tier-menu__title">Quality</p>
+            {tiers.map((option) => {
+              const locked = option.id === "premium" && !premiumAllowed;
+              const checked = option.id === tier;
+              return (
+                <button key={option.id} type="button" role="menuitemradio" aria-checked={checked} disabled={locked} className="tier-menu__option" onClick={() => choose(option.id)}>
+                  <span className="tier-menu__text">
+                    <span>{option.label}</span>
+                    <small>{locked ? "Needs PROD mode" : [option.model, option.note].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  <span className="tier-menu__price">{option.price || ""}</span>
+                  <span className="tier-menu__check" aria-hidden="true">{checked && <Check size={16} weight="bold" />}</span>
+                </button>
+              );
+            })}
+            <span className="cheat-beautify-menu__divider" role="separator" />
+          </>}
+          <button type="button" role="menuitem" className="tier-menu__option cheat-beautify-menu__prompt" onClick={customize}>
+            <span className="tier-menu__text">
+              <span>Customize the prompt…</span>
+              <small>{customPrompt ? "Your own art direction" : "Using the suggested art direction"}</small>
+            </span>
+            <span className="tier-menu__price" />
+            <span className="tier-menu__check" aria-hidden="true"><PencilSimple size={15} /></span>
+          </button>
+          <p className="tier-menu__foot">A themed background and title, with soft light and shadows. Your clothes stay recognizable, and the original is kept. Uses your configured AI provider.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BeautifyPromptDialog({ prompt, onChange, onRestore, onClose, disabled }) {
+  const fieldRef = useRef(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => fieldRef.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const empty = !prompt.trim();
+  return (
+    <div className="cheat-confirm-layer" role="presentation">
+      <div className="cheat-confirm cheat-prompt-dialog" role="dialog" aria-modal="true" aria-labelledby="cheat-prompt-title" aria-describedby="cheat-prompt-copy">
+        <span className="cheat-confirm__eyebrow">Beautify</span>
+        <h2 id="cheat-prompt-title">Art direction</h2>
+        <p id="cheat-prompt-copy">Title, description and the sheet image are included automatically.</p>
+        <label className="cheat-title-field cheat-prompt-dialog__field">
+          <span className="sr-only">Art direction prompt</span>
+          <textarea ref={fieldRef} value={prompt} onChange={(event) => onChange(event.target.value)} maxLength={CHEAT_SHEET_PROMPT_LIMIT} rows={10} disabled={disabled} aria-invalid={empty || undefined} />
+          <small>{empty ? "Write an art direction, or restore the suggested one, to beautify." : `${prompt.length}/${CHEAT_SHEET_PROMPT_LIMIT}`}</small>
+        </label>
+        <div className="cheat-confirm__actions">
+          <button type="button" onClick={onRestore} disabled={disabled}>Restore suggested prompt</button>
+          <button type="button" className="cheat-confirm__keep" onClick={onClose}>Done</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premiumAllowed, provider }) {
   const [savedSheet, setSavedSheet] = useState(entry.sheet || null);
   const [title, setTitle] = useState(entry.sheet?.title || "");
@@ -245,7 +372,6 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
         return item ? [[piece.itemId, { variantId: piece.variantId || initialVariantForPiece(item), scale: normalizeCheatSheetScale(piece.scale) }]] : [];
       }),
   ));
-  const [mobileView, setMobileView] = useState("pieces");
   const [piecePickerOpen, setPiecePickerOpen] = useState(false);
   const [renderVersion, setRenderVersion] = useState(0);
   const [preview, setPreview] = useState(null);
@@ -256,6 +382,8 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [imageRatios, setImageRatios] = useState({});
   const [visualViewport, setVisualViewport] = useState(null);
   const isPhone = useIsPhone();
   const { tier, tiers, chooseTier, tierReady, tierStateError } = useRememberedTier(provider, premiumAllowed);
@@ -265,8 +393,7 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
   const closeConfirmReturnRef = useRef(null);
   const deleteTriggerRef = useRef(null);
   const deleteKeepRef = useRef(null);
-  const mobilePiecesTabRef = useRef(null);
-  const mobilePreviewTabRef = useRef(null);
+  const beautifyCaretRef = useRef(null);
   const fullscreenTriggerRef = useRef(null);
   const hasOpenedFullscreenRef = useRef(false);
   const renderCache = useRef(new Map());
@@ -295,20 +422,14 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
   const showingAi = aiAvailable && previewVersion === "ai";
   const canSave = Boolean(title.trim() && selectedCount && renderReady && !renderIssue && !busy);
   const canDownload = Boolean(!busy && ((dirty && canSave) || savedSheet?.originalImage));
-  const modalOpen = closeConfirm || deleteConfirm;
+  const modalOpen = closeConfirm || deleteConfirm || promptOpen;
   const overlayStyle = visualViewport ? { top: `${visualViewport.offsetTop}px`, height: `${visualViewport.height}px`, bottom: "auto" } : undefined;
   const entryStyle = visualViewport ? { "--cheat-viewport-height": `${visualViewport.height}px` } : undefined;
 
   const restoreCloseConfirmFocus = useCallback(() => {
-    const candidates = [
-      closeConfirmReturnRef.current,
-      isPhone && mobileView === "preview" ? mobilePreviewTabRef.current : null,
-      isPhone ? mobilePiecesTabRef.current : null,
-      titleInputRef.current,
-      closeButtonRef.current,
-    ];
+    const candidates = [closeConfirmReturnRef.current, titleInputRef.current, closeButtonRef.current];
     for (const candidate of candidates) if (focusIfVisible(candidate)) return;
-  }, [isPhone, mobileView]);
+  }, []);
 
   // A frame later, not synchronously: on create, the picker unmounts in the
   // commit that mounts this editor, and its ViewerPanel cleanup queues a frame
@@ -429,13 +550,14 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
     return next;
   });
 
-  const adjustPieceScale = (itemId, direction) => setSelected((current) => {
-    const next = new Map(current);
+  const setPieceScale = (itemId, value) => setSelected((current) => {
     const selection = current.get(itemId);
-    if (!selection || typeof selection === "string") return current;
-    const scale = normalizeCheatSheetScale(selection.scale);
-    const adjustedScale = Math.round((scale + direction * CHEAT_SHEET_PIECE_SCALE_STEP) * 10) / 10;
-    next.set(itemId, { ...selection, scale: Math.max(CHEAT_SHEET_MIN_PIECE_SCALE, Math.min(CHEAT_SHEET_MAX_PIECE_SCALE, adjustedScale)) });
+    if (!selection) return current;
+    const scale = pieceScaleValue(Number(value));
+    const base = typeof selection === "string" ? { variantId: selection, scale: 1 } : selection;
+    if (base.scale === scale) return current;
+    const next = new Map(current);
+    next.set(itemId, { ...base, scale });
     return next;
   });
 
@@ -488,13 +610,18 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
         method: "POST", body: JSON.stringify({ expectedRevision: sheet.revision, prompt: beautifyPrompt.trim(), tier: chosenTier }),
       });
       reportSaved(result.sheet);
-      setMobileView("preview");
     } catch (error) {
       setActionError(error.message || "Could not start the AI finish. Your original is saved.");
     } finally {
       setStartingBeautify(false);
     }
   };
+
+  const openPrompt = () => setPromptOpen(true);
+  const closePrompt = useCallback(() => {
+    setPromptOpen(false);
+    requestAnimationFrame(() => focusIfVisible(beautifyCaretRef.current) || focusIfVisible(titleInputRef.current));
+  }, []);
 
   const requestClose = useCallback(() => {
     if (busy || modalOpen) return false;
@@ -514,6 +641,7 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
         setFullscreenOpen(false);
         return;
       }
+      if (promptOpen) { closePrompt(); return; }
       if (busy) return;
       if (deleteConfirm) { setDeleteConfirm(false); requestAnimationFrame(() => deleteTriggerRef.current?.focus({ preventScroll: true })); return; }
       if (closeConfirm) { setCloseConfirm(false); requestAnimationFrame(restoreCloseConfirmFocus); return; }
@@ -523,7 +651,7 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
     // and stops the event, so Escape over the picker never reaches this.
     document.addEventListener("keydown", onEscape, true);
     return () => document.removeEventListener("keydown", onEscape, true);
-  }, [busy, closeConfirm, deleteConfirm, fullscreenOpen, mobileView, restoreCloseConfirmFocus, requestClose, onClose]);
+  }, [busy, closeConfirm, deleteConfirm, fullscreenOpen, promptOpen, closePrompt, restoreCloseConfirmFocus, requestClose, onClose]);
 
   const confirmDiscard = () => { setCloseConfirm(false); onClose(); };
 
@@ -560,13 +688,21 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
       </div>)}
     </div>
   );
+  const previewKind = sheetPreviewKind({ showingAi, dirty, savedSheet, renderReady, title, preview });
+  const previewRatio = sheetPreviewRatio(previewKind, { savedSheet, preview, imageRatios });
+  const previewImage = sheetPreviewImage(previewKind, savedSheet);
+  const noteImageRatio = (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    const source = previewImage;
+    if (!source || !naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    setImageRatios((current) => (Math.abs((current[source] || 0) - ratio) < 1e-4 ? current : { ...current, [source]: ratio }));
+  };
   const displayPreview = (interactive = true) => {
-    if (showingAi) return <OptimizedImage className="cheat-preview__saved-image" src={savedSheet.aiImage} alt={`${savedSheet.title}, AI finish`} />;
-    if (!dirty && savedSheet?.originalImage) return <OptimizedImage className="cheat-preview__saved-image" src={savedSheet.originalImage} alt={`${savedSheet.title}, saved cheat sheet`} />;
-    if (renderReady || (dirty && title.trim() && preview?.bands?.length)) {
-      return renderPreviewSurface(renderPreviewBands(preview.bands), previewUpdating);
-    }
-    if (savedSheet?.originalImage) return renderPreviewSurface(<div className="cheat-preview__stale"><OptimizedImage className="cheat-preview__saved-image" src={savedSheet.originalImage} alt={`${savedSheet.title}, last saved cheat sheet`} /><span>Last saved version</span></div>, previewUpdating);
+    if (previewKind === "ai") return <OptimizedImage className="cheat-preview__saved-image" src={savedSheet.aiImage} alt={`${savedSheet.title}, AI finish`} onLoad={noteImageRatio} />;
+    if (previewKind === "saved") return <OptimizedImage className="cheat-preview__saved-image" src={savedSheet.originalImage} alt={`${savedSheet.title}, saved cheat sheet`} onLoad={noteImageRatio} />;
+    if (previewKind === "bands") return renderPreviewSurface(renderPreviewBands(preview.bands), previewUpdating);
+    if (previewKind === "stale") return renderPreviewSurface(<div className="cheat-preview__stale"><OptimizedImage className="cheat-preview__saved-image" src={savedSheet.originalImage} alt={`${savedSheet.title}, last saved cheat sheet`} onLoad={noteImageRatio} /><span>Last saved version</span></div>, previewUpdating);
     return (
       renderPreviewSurface(<div className="cheat-preview__placeholder" role={renderIssue ? "alert" : undefined}>
         <span className="cheat-preview__placeholder-mark" aria-hidden="true" />
@@ -577,10 +713,20 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
     );
   };
 
-  const handleMobileTab = (view) => setMobileView(view);
   const controlsDisabled = busy || modalOpen;
   const hasFullscreenPreview = Boolean(savedSheet?.originalImage || renderReady);
   const fullscreenVersion = dirty ? (savedSheet?.originalImage && !renderReady ? "Last saved version" : "Draft preview") : savedSheet ? "Saved sheet" : "Draft preview";
+  const scaleOptions = pieceScaleOptions();
+  const beautifyNeedsDraft = dirty || !savedSheet;
+  const beautifyBlockedReason = !beautifyPrompt.trim()
+    ? "The art direction is empty: open the arrow to write or restore it"
+    : beautifyNeedsDraft && !canSave ? (title.trim() ? "Wait for the preview, then beautify" : "Add a title and pieces to beautify") : undefined;
+  const footerStatus = dirty && !canSave && !actionError && !renderIssue ? (title.trim() ? "Preparing preview…" : "Add a title to save") : "";
+  const footerErrors = [
+    actionError,
+    savedSheet?.beautifyStatus === "error" && !beautifying ? (savedSheet.beautifyError || "The AI finish failed. Your original is kept.") : "",
+    tierStateError,
+  ].filter(Boolean);
   return (
     <>
     <ViewerPanel
@@ -606,94 +752,60 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
         {previewUpdating && <span className="sr-only" role="status">Updating cheat sheet preview.</span>}
         <div className="cheat-editor__handle" data-sheet-grab aria-hidden="true"><span /></div>
         <header className="cheat-editor__header">
-          <div><span className="cheat-editor__eyebrow">{savedSheet ? "Collection" : "Overview"}</span><h2>{savedSheet ? "Edit cheat sheet" : "Create cheat sheet"}</h2></div>
+          <div><span className="cheat-editor__eyebrow">{savedSheet ? "Collection" : "Cheat sheets"}</span><h2>{savedSheet ? "Edit cheat sheet" : "Create cheat sheet"}</h2></div>
           <span className="cheat-editor__header-count">{selectedCount} {selectedCount === 1 ? "piece" : "pieces"}</span>
           <span className="cheat-editor__close-spacer" />
         </header>
 
-        {isPhone && (
-          <div className="cheat-editor__mobile-tabs" role="tablist" aria-label="Cheat sheet editor">
-            <button ref={mobilePiecesTabRef} type="button" role="tab" aria-selected={mobileView === "pieces"} className={mobileView === "pieces" ? "is-active" : ""} onClick={() => handleMobileTab("pieces")}>Pieces ({selectedCount})</button>
-            <button ref={mobilePreviewTabRef} type="button" role="tab" aria-selected={mobileView === "preview"} className={mobileView === "preview" ? "is-active" : ""} onClick={() => handleMobileTab("preview")}>Preview</button>
-          </div>
-        )}
-
-        <div className={`cheat-editor__main${mobileView === "preview" ? " is-mobile-preview" : ""}`}>
-          <section className="cheat-editor__left-pane" aria-label="Cheat sheet pieces">
-            <section className="cheat-editor__pieces-pane" aria-label="Cheat sheet pieces">
-              {isPhone && <button type="button" className="cheat-editor__mini-preview" onClick={() => setMobileView("preview")} aria-label="Open full cheat sheet preview" aria-busy={previewUpdating || undefined}>{displayPreview(false)}</button>}
-              <div className="cheat-editor__piece-controls">
-                <label className="cheat-title-field">
-                  <span>Title</span>
-                  <input ref={titleInputRef} type="text" value={title} onChange={(event) => setTitle(event.target.value.slice(0, 120))} maxLength={120} placeholder="e.g. Summer in the city" disabled={controlsDisabled} />
-                  <small>{title.length}/120</small>
-                </label>
-                <label className="cheat-title-field cheat-description-field">
-                  <span>Description <em>optional</em></span>
-                  <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={CHEAT_SHEET_DESCRIPTION_LIMIT} rows={3} placeholder="e.g. Weekend hikes in the Dolomites, earthy tones and fresh alpine air" disabled={controlsDisabled} />
-                  <small>Helps the AI choose a theme · {description.length}/{CHEAT_SHEET_DESCRIPTION_LIMIT}</small>
-                </label>
-                <div className="cheat-piece-count"><strong>{selectedCount} {selectedCount === 1 ? "piece" : "pieces"}</strong><button type="button" aria-haspopup="dialog" onClick={openPiecePicker} disabled={controlsDisabled}><PencilSimple size={15} weight="bold" aria-hidden="true" /> Edit pieces</button></div>
-              </div>
-              <section className="cheat-beautify" aria-labelledby="cheat-beautify-title">
-                <h3 id="cheat-beautify-title"><Sparkle size={18} aria-hidden="true" /> Beautify</h3>
-                <p>A themed background and subtle, context-aware title typography, with harmonious light and shadows. Your clothes stay recognizable.</p>
-                <details className="cheat-beautify__prompt">
-                  <summary>Customize the prompt</summary>
-                  <label className="cheat-title-field">
-                    <span>Art direction</span>
-                    <textarea value={beautifyPrompt} onChange={(event) => setBeautifyPrompt(event.target.value)} maxLength={CHEAT_SHEET_PROMPT_LIMIT} rows={9} disabled={controlsDisabled} />
-                    <small>Title, description and sheet image are included automatically.</small>
-                  </label>
-                  <button type="button" className="cheat-beautify__reset" onClick={() => setBeautifyPrompt(DEFAULT_CHEAT_SHEET_BEAUTIFY_PROMPT)} disabled={controlsDisabled}>Restore suggested prompt</button>
-                </details>
-                <GenerateButton
-                  block
-                  icon={<Sparkle size={16} aria-hidden="true" />}
-                  label={dirty || !savedSheet ? "Save & beautify" : savedSheet.aiImage ? "Generate another finish" : "Beautify"}
-                  busy={busy || beautifying}
-                  busyLabel={beautifying ? "Beautifying…" : saving ? "Saving…" : deleting ? "Deleting…" : "Starting…"}
-                  disabled={!tierReady || controlsDisabled || !beautifyPrompt.trim() || (dirty || !savedSheet ? !canSave : !savedSheet.originalImage)}
-                  onGenerate={beautify}
-                  tier={tier}
-                  tiers={tiers}
-                  onTierChange={chooseTier}
-                  premiumAllowed={premiumAllowed}
-                  tierStateError={tierStateError}
-                />
-                <small>The original is kept. Uses your configured AI provider.</small>
-                {savedSheet?.beautifyStatus === "error" && <p className="cheat-message--error" role="alert">{savedSheet.beautifyError}</p>}
-              </section>
-              <div className="cheat-selected-list">
-                {selectedEntries.length ? selectedEntries.map(({ itemId, variantId, scale, item, variant }) => {
+        {/* Desktop: fields and pieces on the left, the whole sheet on the right.
+            Narrow: one column (fields, sheet, pieces) — the left column's box
+            dissolves (display: contents) so the sheet can sit between. */}
+        <div className="cheat-editor__main">
+          <div className="cheat-editor__left-pane">
+            <div className="cheat-editor__piece-controls">
+              <label className="cheat-title-field">
+                <span>Title</span>
+                <input ref={titleInputRef} type="text" value={title} onChange={(event) => setTitle(event.target.value.slice(0, 120))} maxLength={120} placeholder="e.g. Summer in the city" disabled={controlsDisabled} />
+                {title.length >= 100 && <small>{title.length}/120</small>}
+              </label>
+              <label className="cheat-title-field cheat-description-field">
+                <span>Description <em>optional</em></span>
+                <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={CHEAT_SHEET_DESCRIPTION_LIMIT} rows={3} placeholder="e.g. Weekend hikes in the Dolomites, earthy tones and fresh alpine air" disabled={controlsDisabled} />
+                <small>Helps the AI choose a theme{description.length >= CHEAT_SHEET_DESCRIPTION_LIMIT * 0.8 ? ` · ${description.length}/${CHEAT_SHEET_DESCRIPTION_LIMIT}` : ""}</small>
+              </label>
+            </div>
+            <section className="cheat-editor__pieces" aria-labelledby="cheat-pieces-title">
+              <div className="cheat-piece-count"><h3 id="cheat-pieces-title">{selectedCount} {selectedCount === 1 ? "piece" : "pieces"}</h3><button type="button" aria-haspopup="dialog" onClick={openPiecePicker} disabled={controlsDisabled}><PencilSimple size={15} weight="bold" aria-hidden="true" /> Edit pieces</button></div>
+              {selectedEntries.length ? <ul className="cheat-selected-list">
+                {selectedEntries.map(({ itemId, variantId, scale, item, variant }) => {
                   const unavailable = !item || !variant || !variantOwnImage(item, variantId);
                   const issueForItem = renderIssue?.itemId === itemId;
+                  const name = item?.name || "Missing wardrobe piece";
                   return (
-                    <article key={itemId} className={`cheat-selected-piece${unavailable || issueForItem ? " is-error" : ""}`}>
-                      <span className="cheat-selected-piece__image">{item && variantImage(item, variantId) && <OptimizedImage src={variantImage(item, variantId)} alt="" />}</span>
+                    <li key={itemId} className={`cheat-selected-piece${unavailable || issueForItem ? " is-error" : ""}`}>
+                      <span className="cheat-selected-piece__image">{item && variantImage(item, variantId) && <OptimizedImage src={variantImage(item, variantId)} alt="" sizes="48px" />}</span>
                       <div className="cheat-selected-piece__details">
-                        <strong>{item?.name || "Missing wardrobe piece"}</strong>
-                        {item && item.variants?.length > 1 ? <label className="sr-only" htmlFor={`cheat-variant-${itemId}`}>Variant for {item.name}</label> : <small>{variant?.name || "Reference missing"}</small>}
-                        {item && item.variants?.length > 1 && (
-                          <select className="select-menu" id={`cheat-variant-${itemId}`} value={variantId || ""} onChange={(event) => setVariant(itemId, event.target.value)} disabled={controlsDisabled}>
+                        <strong title={name}>{name}</strong>
+                        {item && item.variants?.length > 1 ? <>
+                          <label className="sr-only" htmlFor={`cheat-variant-${itemId}`}>Variant for {item.name}</label>
+                          <select className="select-menu cheat-selected-piece__variant" id={`cheat-variant-${itemId}`} value={variantId || ""} onChange={(event) => setVariant(itemId, event.target.value)} disabled={controlsDisabled}>
                             {item.variants.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
                           </select>
-                        )}
-                        <div className="cheat-selected-piece__scale" role="group" aria-label={`Thumbnail size for ${item?.name || "this piece"}`}>
-                          <button type="button" aria-label={`Reduce size of ${item?.name || "this piece"}`} onClick={() => adjustPieceScale(itemId, -1)} disabled={controlsDisabled || !item || scale <= CHEAT_SHEET_MIN_PIECE_SCALE}><Minus size={14} weight="bold" /></button>
-                          <output aria-live="polite">{Math.round(scale * 100)}%</output>
-                          <button type="button" aria-label={`Increase size of ${item?.name || "this piece"}`} onClick={() => adjustPieceScale(itemId, 1)} disabled={controlsDisabled || !item || scale >= CHEAT_SHEET_MAX_PIECE_SCALE}><Plus size={14} weight="bold" /></button>
-                        </div>
+                        </> : !variant && <small>Reference missing</small>}
                       </div>
-                      <button type="button" className="cheat-selected-piece__remove" aria-label={`Remove ${item?.name || "missing piece"}`} onClick={() => removePiece(itemId)} disabled={controlsDisabled}><X size={17} /></button>
+                      <label className="sr-only" htmlFor={`cheat-size-${itemId}`}>Size of {name} on the sheet</label>
+                      <select className="select-menu cheat-selected-piece__size" id={`cheat-size-${itemId}`} value={String(pieceScaleValue(scale))} onChange={(event) => setPieceScale(itemId, event.target.value)} disabled={controlsDisabled || !item}>
+                        {scaleOptions.map((option) => <option key={option} value={String(option)}>{Math.round(option * 100)}%</option>)}
+                      </select>
+                      <button type="button" className="cheat-selected-piece__remove" aria-label={`Remove ${item?.name || "missing piece"}`} title={`Remove ${item?.name || "missing piece"}`} onClick={() => removePiece(itemId)} disabled={controlsDisabled}><X size={16} aria-hidden="true" /></button>
                       {(unavailable || issueForItem) && <div className="cheat-selected-piece__issue" role="alert"><span>{issueForItem ? renderIssue.message : `${item?.name || "This piece"} needs an approved cutout.`}</span><button type="button" onClick={retryPreview} disabled={controlsDisabled}>Retry</button><button type="button" onClick={() => removePiece(itemId)} disabled={controlsDisabled}>Remove</button></div>}
-                    </article>
+                    </li>
                   );
-                }) : <p className="cheat-selected-list__empty">Choose pieces with Edit pieces to get started.</p>}
-              </div>
+                })}
+              </ul> : <p className="cheat-selected-list__empty">Choose pieces with Edit pieces to get started.</p>}
             </section>
-          </section>
-          <section className={`cheat-editor__preview-pane${mobileView === "preview" ? " is-visible" : ""}`} aria-label="Preview">
+          </div>
+          <section className="cheat-editor__preview-pane" aria-label="Sheet preview">
             <div className="cheat-preview__toolbar">
               <div
                 className={`cheat-preview__versions${aiAvailable ? "" : " is-empty"}`}
@@ -706,29 +818,50 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
                   <button type="button" aria-pressed={showingAi} onClick={() => setPreviewVersion("ai")}><Sparkle size={14} aria-hidden="true" /> AI finish</button>
                 </>}
               </div>
-              <button type="button" className="cheat-preview__fullscreen" onClick={openFullscreen} aria-label="Open cheat sheet fullscreen" title="Open fullscreen" disabled={!hasFullscreenPreview}><CornersOut size={17} aria-hidden="true" /><span>Fullscreen</span></button>
+              <button type="button" className="cheat-preview__fullscreen" onClick={openFullscreen} aria-label="Open cheat sheet fullscreen" title="Read the details fullscreen" disabled={!hasFullscreenPreview}><CornersOut size={17} aria-hidden="true" /><span>Fullscreen</span></button>
             </div>
             {beautifying && <p className="cheat-preview__progress" role="status"><SpinnerGap size={16} className="cheat-spinner" aria-hidden="true" />{pollError || "Creating your AI finish. You can close this sheet and come back."}</p>}
             <div className="cheat-editor__preview-scroll" aria-busy={previewUpdating || undefined}>
-              {displayPreview()}
+              <div className="cheat-preview__fit" style={{ "--cheat-sheet-ratio": previewRatio }}>
+                {displayPreview()}
+              </div>
             </div>
             {renderIssue && !renderIssue.itemId && (savedSheet?.originalImage || (dirty && preview?.bands?.length)) && <div className="cheat-render-error" role="alert"><span>{renderIssue.message}</span><button type="button" onClick={retryPreview} disabled={controlsDisabled}>Retry preview</button></div>}
             {previewError?.key === key && previewError.error?.itemId && <div className="cheat-render-error" role="alert"><span>{previewError.error.message}</span><button type="button" onClick={retryPreview} disabled={controlsDisabled}>Retry</button><button type="button" onClick={() => removePiece(previewError.error.itemId)} disabled={controlsDisabled}>Remove</button></div>}
           </section>
         </div>
 
+        {/* The three outputs, lightest first: Download, Beautify with AI, Save (the only primary). */}
         <footer className="cheat-editor__footer">
           <div className="cheat-editor__footer-leading">
-            {savedSheet && <button ref={deleteTriggerRef} type="button" className="cheat-editor__delete" onClick={() => setDeleteConfirm(true)} disabled={busy || modalOpen}><Trash size={15} /> Delete</button>}
-            {dirty && !canSave && !actionError && !renderIssue && <span className="cheat-editor__status">{title.trim() ? "Preparing preview…" : "Add a title to save"}</span>}
+            {savedSheet && <button ref={deleteTriggerRef} type="button" className="cheat-editor__action cheat-editor__delete" onClick={() => setDeleteConfirm(true)} disabled={busy || modalOpen}><Trash size={15} aria-hidden="true" /> Delete</button>}
+            {footerStatus
+              ? <span className="cheat-editor__status">{footerStatus}</span>
+              : <span className="cheat-editor__note">Beautify adds a themed background and keeps the original.</span>}
           </div>
           <div className="cheat-editor__footer-actions">
-            <button type="button" className="cheat-editor__download" onClick={saveAndDownload} disabled={!canDownload}>
-              <DownloadSimple size={16} aria-hidden="true" />{saving ? "Saving…" : dirty && canSave ? "Save & download" : dirty && savedSheet?.originalImage ? "Download saved" : dirty ? "Save & download" : showingAi ? "Download AI finish" : "Download original"}
+            <button type="button" className="cheat-editor__action cheat-editor__download" onClick={saveAndDownload} disabled={!canDownload} title={downloadLabel({ saving, dirty, canSave, savedSheet, showingAi })}>
+              <DownloadSimple size={16} aria-hidden="true" /><span className="cheat-editor__action-label">{downloadLabel({ saving, dirty, canSave, savedSheet, showingAi })}</span>
             </button>
-            <button type="button" className="cheat-editor__save" onClick={saveAndClose} disabled={!canSave || !dirty}><Check size={16} weight="bold" />{savedSheet && !dirty ? "Saved" : "Save"}</button>
+            <BeautifySplitButton
+              label={beautifyLabel({ dirty, savedSheet })}
+              busy={busy || beautifying}
+              busyLabel={beautifying ? "Beautifying…" : saving ? "Saving…" : deleting ? "Deleting…" : "Starting…"}
+              disabled={!tierReady || controlsDisabled || Boolean(beautifyBlockedReason) || (!beautifyNeedsDraft && !savedSheet.originalImage)}
+              disabledReason={beautifyBlockedReason}
+              menuDisabled={controlsDisabled}
+              onBeautify={beautify}
+              tier={tier}
+              tiers={tiers}
+              onTierChange={chooseTier}
+              premiumAllowed={premiumAllowed}
+              customPrompt={isCustomPrompt(beautifyPrompt, DEFAULT_CHEAT_SHEET_BEAUTIFY_PROMPT)}
+              onCustomize={openPrompt}
+              caretRef={beautifyCaretRef}
+            />
+            <button type="button" className="cheat-editor__action cheat-editor__save" onClick={saveAndClose} disabled={!canSave || !dirty}><Check size={16} weight="bold" aria-hidden="true" />{savedSheet && !dirty ? "Saved" : "Save"}</button>
           </div>
-          {actionError && <p className="cheat-editor__action-error" role="alert">{actionError}</p>}
+          {footerErrors.map((message) => <p key={message} className="cheat-editor__action-error" role="alert">{message}</p>)}
         </footer>
       </div>
 
@@ -748,6 +881,13 @@ function CheatSheetEditor({ items, entry, onClose, onSaved, onSheetUpdate, premi
           </div>
         </div>
       )}
+      {promptOpen && <BeautifyPromptDialog
+        prompt={beautifyPrompt}
+        onChange={(value) => setBeautifyPrompt(value.slice(0, CHEAT_SHEET_PROMPT_LIMIT))}
+        onRestore={() => setBeautifyPrompt(DEFAULT_CHEAT_SHEET_BEAUTIFY_PROMPT)}
+        onClose={closePrompt}
+        disabled={busy}
+      />}
     </ViewerPanel>
     {/* After the editor's panel: both overlays share z-index 40, so the later portal paints on top. */}
     {piecePickerOpen && <PiecePicker

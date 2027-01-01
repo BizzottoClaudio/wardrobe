@@ -170,6 +170,13 @@ export const SURFACES = [
     // The preview renders once there is a title (component state only, nothing is saved).
     await p.focus("input[placeholder^='e.g.']"); await p.type("Capsule week"); await p.wait(c.settle(3000));
   }),
+  // The saved sheet in the editor: Original / AI finish, Delete, Beautify again.
+  s("cheat-sheet-edit", "cheat", async (p, c) => { await overviewTab(p, c, "Cheat sheets"); await p.jsClick(p.css("button[aria-label^='Edit cheat sheet']", "Capsule")); await p.wait(c.settle(2500)); }),
+  // Beautify's arrow: quality and the custom prompt (nothing is generated).
+  s("cheat-sheet-beautify-menu", "cheat", async (p, c) => {
+    await overviewTab(p, c, "Cheat sheets"); await p.jsClick(p.css("button[aria-label^='Edit cheat sheet']", "Capsule")); await p.wait(c.settle(2500));
+    await p.click(p.css("button[aria-haspopup=menu]", "Beautify options")); await p.wait(c.settle(600));
+  }),
   s("cheat-sheet-view", "cheat", async (p, c) => { await overviewTab(p, c, "Cheat sheets"); await p.click(p.css(".cheat-sheet-card, .cheat-collection button, [class*=cheat] button", "Capsule")); await p.wait(c.settle(1500)); }),
   // Overview › Pieces
   s("overview-pieces", "overview", (p, c) => overviewTab(p, c, "Pieces")),
