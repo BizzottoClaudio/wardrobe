@@ -99,19 +99,12 @@
 .import-popover__eyebrow { margin: 0 0 6px; color: var(--ink-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.13em; }
 .import-popover__title { margin: 0; font: 500 clamp(24px, 4vw, 36px)/1.06 "Instrument Sans", sans-serif; letter-spacing: -0.035em; }
 
-.import-progress { display: grid; gap: 10px; margin: 20px 0; }
-.import-progress.is-reviewing { margin-bottom: 24px; }
-.import-progress__meta { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-muted); font-size: 12px; }
-.import-progress__track { height: 3px; overflow: hidden; background: var(--wash-2); border-radius: var(--r-full); }
-.import-progress__bar { width: var(--import-progress, 0%); height: 100%; background: var(--ink-soft); border-radius: inherit; transition: width 500ms var(--ease-out); }
-.import-progress.is-indeterminate .import-progress__bar { width: 36%; animation: import-progress 1.2s var(--ease-out) infinite; }
 .import-status { display: flex; align-items: center; gap: 9px; color: var(--ink-muted); font-size: 13px; }
 .import-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.45; }
 .import-status.is-processing::before { animation: import-pulse 1.2s ease-in-out infinite; }
 .import-status.is-complete { color: var(--success); }
 .import-status.is-error { color: var(--error); }
 
-.import-card-list { display: grid; gap: 10px; }
 .import-editor__stage {
   grid-column: 1 / -1;
   margin: 0;
@@ -120,23 +113,6 @@
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
-.import-editor + .import-card-list,
-.import-cleanup-editor + .import-card-list { margin-top: 28px; }
-.import-card-list + .import-actions { margin-top: 28px; }
-.import-card {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--glass-card);
-  box-shadow: var(--glass-edge);
-}
-.import-card__image { width: 88px; aspect-ratio: 4 / 5; object-fit: contain; background: var(--paper); border-radius: var(--r-sm); filter: var(--shadow-contact); }
-.import-card__body { min-width: 0; }
-.import-card__title { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
 .import-card__detail { margin: 0; color: var(--ink-muted); font-size: 12px; }
 .import-white-balance { display: grid; gap: 10px; }
 .import-white-balance__photo { position: relative; width: fit-content; max-width: 100%; }
@@ -144,13 +120,6 @@
 .import-white-balance__photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .import-white-balance__photo polygon { fill: none; stroke: var(--brand); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .import-white-balance strong { color: var(--ink-soft); font-weight: 600; }
-.import-card__detail--status { display: flex; align-items: center; gap: 8px; }
-.import-card__detail--status::before { content: ""; flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .42; }
-.import-card__detail--status[data-tone="processing"]::before { animation: import-pulse 1.2s ease-in-out infinite; }
-.import-card__detail--status[data-tone="error"] { color: var(--error); }
-.import-card__detail--status[data-tone="complete"] { color: var(--success); }
-.import-card__actions { display: flex; gap: 4px; }
-
 /* Icon-only buttons inside the import popover (close, review, delete). Sizing
    and color only — the round shape, hover wash, focus ring and press scale all
    come from the shared `icon-button` primitive in styles.css. */
@@ -160,20 +129,12 @@
   height: 34px;
   color: var(--ink-soft);
 }
-.import-card__actions .import-icon-button { width: 30px; height: 30px; }
-.import-card__delete { color: var(--error); }
-.import-card__delete:hover,
-.import-card__delete:focus-visible { background: color-mix(in srgb, var(--error) 12%, transparent); }
 
 .import-icon-button:disabled { opacity: .45; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
   .import-icon-button:disabled:hover { background: transparent; }
 }
 .import-icon-button:disabled:active { transform: none; }
-.import-card__retry { min-height: 34px; padding: 0 12px; font-size: 11px; }
-.import-card.is-approved { border-color: var(--success); }
-.import-card.is-rejected { opacity: 0.55; }
-.import-card.is-selected { border-color: var(--ink-soft); background: var(--glass-card-hover); }
 
 .import-editor { display: grid; grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1.2fr); gap: 20px; }
 .import-editor__preview { width: 100%; max-height: 360px; object-fit: contain; background: var(--paper); border-radius: var(--r-md); filter: var(--shadow-contact); }
@@ -207,10 +168,241 @@
 .import-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .import-actions .delete-button { margin-right: auto; }
 
-@keyframes import-progress { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+/* ─── G3 · B: the pieces of a photo reviewed all together ──────────────────
+   The panel widens to the number of pieces (two or three columns), the cards
+   sit side by side with name, category and color correctable in place, and the
+   bar with Approve stays at the bottom edge however far the grid scrolls. */
+.import-popover.is-reviewing {
+  width: min(calc(var(--import-columns, 3) * 236px + (var(--import-columns, 3) - 1) * 14px + 48px), 100%);
+}
+/* The chip's icon travels into the header; among the pieces it would read as a second count. */
+.import-popover.is-reviewing .popover-identity__icon,
+.import-popover.is-done .popover-identity__icon { display: none; }
+.import-popover.is-detail { width: min(760px, 100%); }
+.import-popover__source { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--ink-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.import-popover.is-reviewing .import-popover__title { flex: none; font-size: clamp(20px, 3vw, 26px); }
+.import-popover.is-reviewing .import-popover__header { margin-bottom: 18px; }
+.import-popover__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 4px 0;
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--r-xs);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.import-popover__back:hover { color: var(--ink-soft); }
+.import-popover__back:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+
+/* Several photos waiting: one tab each, the one under review marked. */
+.import-photos { display: flex; gap: 8px; margin: 0 -2px 16px; padding: 2px; overflow-x: auto; scrollbar-width: thin; }
+.import-photos__tab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 230px;
+  min-height: 48px;
+  padding: 6px 12px 6px 6px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.import-photos__tab img,
+.import-photos__blank { flex: none; width: 36px; height: 36px; object-fit: cover; background: var(--wash-1); border-radius: var(--r-xs); }
+.import-photos__tab.is-active { border-color: var(--ink-soft); background: var(--glass-card-hover); }
+.import-photos__tab.is-pending { color: var(--ink-muted); border-style: dashed; cursor: default; padding-left: 12px; }
+.import-photos__tab:disabled { cursor: not-allowed; opacity: .55; }
+.import-photos__tab:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.import-photos__text { display: grid; min-width: 0; }
+.import-photos__name { overflow: hidden; font-size: 12.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.import-photos__count { color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
+
+.import-review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+.import-review-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--glass-card);
+  box-shadow: var(--glass-edge);
+  transition: opacity var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out), box-shadow var(--dur-pop) var(--ease-out);
+}
+.import-review-card:focus { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.import-review-card:focus:not(:focus-visible) { outline-color: color-mix(in srgb, var(--brand-warm) 60%, transparent); }
+.import-review-card.is-error { border-color: var(--error); }
+.import-review-card__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1.02;
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--r-sm);
+}
+.import-review-card__art img { width: 100%; height: 100%; padding: 12px; box-sizing: border-box; object-fit: contain; filter: var(--shadow-contact); transition: opacity var(--dur-pop) var(--ease-out); }
+.import-review-card.is-working .import-review-card__art img,
+.import-review-card[aria-busy="true"] .import-review-card__art img { opacity: .35; }
+.import-review-card.is-excluded .import-review-card__art img { opacity: .4; }
+.import-review-card.is-excluded .import-review-card__name input { color: var(--ink-muted); }
+.import-review-card__caption {
+  position: absolute;
+  inset: auto 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  text-align: center;
+}
+.import-review-card__caption--quiet { color: var(--ink-muted); font-size: 10.5px; letter-spacing: .02em; }
+
+/* The tick: the same disc as the Pieces checkboxes, kept apart so each area owns its own. */
+.import-review-card__select {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(46, 42, 38, .19);
+  border-radius: var(--r-full);
+  background: rgba(251, 247, 240, .95);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+}
+.import-review-card__select input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.import-review-card__select input:disabled { cursor: not-allowed; }
+.import-review-card__check { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--ink-muted); border-radius: 6px; color: transparent; transition: background var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out); }
+.import-review-card__select input:checked + .import-review-card__check { border-color: var(--brand); background: var(--brand); color: var(--paper-raised); }
+.import-review-card__select input:focus-visible + .import-review-card__check { outline: 2px solid var(--brand-warm); outline-offset: 3px; }
+.import-review-card__select:hover .import-review-card__check { border-color: var(--brand-warm); }
+
+.import-review-card__name { position: relative; display: flex; align-items: center; min-width: 0; color: var(--ink-muted); }
+.import-review-card__name input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 26px 5px 6px;
+  margin: 0 -6px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+}
+.import-review-card__name svg { position: absolute; right: 0; pointer-events: none; }
+.import-review-card__name input:hover:not(:disabled) { background: var(--wash-1); }
+.import-review-card__name input:focus { outline: 1px solid var(--ink-soft); outline-offset: 0; background: transparent; }
+.import-review-card__name input[aria-invalid="true"] { border-color: var(--error); }
+
+.import-review-card__chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.import-review-card__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font-size: 12px;
+  cursor: pointer;
+}
+.import-review-card__chip:hover { border-color: var(--ink-muted); }
+.import-review-card__chip:focus-within { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.import-review-card__chip select,
+.import-review-card__chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.import-review-card__chip :disabled { cursor: not-allowed; }
+.import-review-card__chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-review-card__chip svg { flex: none; color: var(--ink-muted); }
+.import-review-card__swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(46, 42, 38, .18); }
+
+.import-review-card__note { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--ink-muted); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.import-review-card__note svg { flex: none; margin-top: 1px; }
+.import-review-card__note[data-tone="error"] { color: var(--error); }
+.import-review-card__foot { display: flex; align-items: center; gap: 4px; margin-top: auto; min-height: 32px; }
+.import-review-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 8px;
+  margin-left: -4px;
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.import-review-card__action:hover:not(:disabled) { color: var(--ink-soft); background: var(--wash-1); }
+.import-review-card__action:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 1px; }
+.import-review-card__action:disabled { cursor: not-allowed; opacity: .5; }
+.import-review-card__action--retry { color: var(--brand); font-weight: 550; }
+.import-review-card__wait { color: var(--ink-muted); font-size: 11.5px; }
+.import-review-card__remove { width: 30px; height: 30px; margin-left: auto; color: var(--error); }
+.import-review-card__remove:hover,
+.import-review-card__remove:focus-visible { background: color-mix(in srgb, var(--error) 12%, transparent); }
+
+/* The bar: add a photo on the left, what the press leaves out, Approve. It sticks to
+   the bottom of the panel, whose padding it takes over so it reaches the edges. */
+.import-review-bar {
+  position: sticky;
+  z-index: 2;
+  bottom: -24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 18px -24px -24px;
+  padding: 14px 24px 24px;
+  background: var(--paper-raised);
+  border-top: 1px solid var(--line);
+}
+.import-review-bar__hint { flex: 1 1 160px; margin: 0; color: var(--ink-muted); font-size: 12px; line-height: 1.35; text-align: right; }
+.import-review-bar__hint[data-tone="error"] { color: var(--error); }
+.import-review-bar__hint[data-tone="complete"] { color: var(--success); }
+.import-review-bar__approve { flex: none; margin-left: auto; }
+.import-color-name { margin-left: 4px; color: var(--ink-soft); }
+
+.import-drop-target.import-done { min-height: 0; padding: 40px 24px; border-style: solid; border-color: transparent; }
+.import-done p { color: var(--ink-soft); font-size: 15px; }
+.import-done > svg { color: var(--success); }
+.import-done__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+
 @keyframes import-pulse { 50% { transform: scale(1.65); opacity: 0.22; } }
 /* import-spin removed — uses shared @keyframes spin from styles.css */
 .import-spinner { animation: spin 900ms linear infinite; }
+
+/* Up to 860px the bottom nav stays over the page, and over this panel: the panel
+   keeps clear of it (centered) or reserves its height (the sheet below 640px). */
+@media (max-width: 860px) and (min-width: 641px) {
+  .import-popover-backdrop { padding-bottom: calc(var(--nav-inset) + 12px); }
+  .import-popover { max-height: calc(100dvh - var(--nav-inset) - 36px); }
+}
 
 @media (max-width: 640px) {
   .import-popover-backdrop { align-items: end; padding: 0; }
@@ -219,12 +411,13 @@
   .import-popover { width: 100%; max-height: min(88dvh, 760px); padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(100%) scale(0.96); transform-origin: bottom center; }
   .import-drop-overlay { padding: 12px; }
   .import-drop-target { min-height: 50vh; padding: 28px 20px; border-radius: var(--r-lg); }
-  .import-card { grid-template-columns: 68px minmax(0, 1fr); }
-  .import-card__image { width: 68px; }
-  .import-card__actions { grid-column: 2; }
-  .import-editor + .import-card-list,
-  .import-cleanup-editor + .import-card-list { margin-top: 22px; }
-  .import-card-list + .import-actions { margin-top: 22px; }
+  .import-popover.is-reviewing { width: 100%; }
+  .import-review-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+  .import-review-card { padding: 8px; gap: 7px; }
+  .import-popover { padding-bottom: calc(18px + var(--nav-inset)); }
+  .import-review-bar { bottom: calc(-18px - var(--nav-inset)); margin: 14px -16px calc(-18px - var(--nav-inset)); padding: 12px 16px calc(18px + var(--nav-inset)); }
+  .import-review-bar__hint { order: -1; flex-basis: 100%; text-align: left; }
+  .import-review-bar__hint:empty { display: none; }
   .import-editor { grid-template-columns: 1fr; }
   .import-editor__preview { max-height: 240px; }
 }
@@ -235,13 +428,12 @@
   .top-action,
   .import-popover-backdrop,
   .import-popover,
-  .import-progress__bar { transition-property: opacity, background, border-color, box-shadow; }
+  .import-review-card { transition-property: opacity, background, border-color, box-shadow; }
 
   .import-drop-target,
   .import-popover { transform: none; }
 
   .top-action:active { transform: none; }
-  .import-progress.is-indeterminate .import-progress__bar,
   .import-status.is-processing::before,
   .import-spinner { animation: none !important; }
 }
