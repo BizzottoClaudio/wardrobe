@@ -251,19 +251,20 @@ const OVERFLOW_AFTER = 4;
 /**
  * Where a suitcase stands, as its card says it: `{ state, toPack, status, shown }`.
  * `state` is "empty", "packing" or "ready"; `shown` are the pieces whose photos
- * the card shows: the ones still out while packing, all of them once ready.
+ * the card shows: the ones still out, so none once ready.
  * Pieces deleted from the wardrobe are not in `pieces`, so never "to pack".
  */
 export function suitcaseCardState(pieces, packed) {
   const toPack = pieces.length - packed;
   if (!pieces.length) return { state: "empty", toPack: 0, status: "Empty for now", shown: [] };
-  if (!toPack) return { state: "ready", toPack: 0, status: "Ready to go", shown: pieces };
+  if (!toPack) return { state: "ready", toPack: 0, status: "Ready to go", shown: [] };
   return { state: "packing", toPack, status: `${toPack} to pack`, shown: pieces.filter((piece) => !piece.packed) };
 }
 
 /**
  * A suitcase in the list (T1 · A): what is left to pack and which pieces, so
- * the number that matters is read without opening it. Ready says so calmly;
+ * the number that matters is read without opening it. Ready says so calmly,
+ * with no photos (none is out) and no bar;
  * empty invites to add pieces. The title is the card's button, named with the
  * state ("Lisbon in spring, 9 to pack"); the rest describes it.
  */

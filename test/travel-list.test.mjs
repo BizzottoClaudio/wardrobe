@@ -65,7 +65,7 @@ test("up to four pieces out show all four photos, with no overflow", () => {
   assert.match(openButton(html), /aria-label="Lisbon in spring, 4 to pack"/);
 });
 
-test("a finished suitcase says Ready, calmly, and still shows its pieces", () => {
+test("a finished suitcase says Ready, calmly, with no photos since none is out", () => {
   const html = card(resolved(9, 9));
   assert.match(html, /data-state="ready"/);
   assert.match(html, /data-slot="suitcase-status"[^>]*><svg[\s\S]*?<\/svg>Ready to go</, "a tick before the words, not colour alone");
@@ -73,8 +73,7 @@ test("a finished suitcase says Ready, calmly, and still shows its pieces", () =>
   assert.match(html, />All 9 pieces are in the bag\.</);
   assert.doesNotMatch(html, /role="progressbar"/, "no full bar to read as an alarm");
   assert.doesNotMatch(html, /text-primary/, "no accent: nothing to do here");
-  assert.deepEqual(photos(html), [1, 2, 3]);
-  assert.match(html, /data-slot="suitcase-more"[^>]*>\+6</);
+  assert.doesNotMatch(html, /suitcase-photos|suitcase-more|<img/, "the photos are those of the pieces still out");
   assert.match(card(resolved(1, 1)), />All 1 piece is in the bag\.</);
 });
 
@@ -117,5 +116,5 @@ test("the card state follows the ticks, the deleted pieces left out", () => {
   const state = (total, packed) => travel.suitcaseCardState(resolved(total, packed).pieces, packed);
   assert.equal(state(0, 0).state, "empty");
   assert.deepEqual([state(4, 1).state, state(4, 1).toPack, state(4, 1).shown.length], ["packing", 3, 3]);
-  assert.deepEqual([state(4, 4).state, state(4, 4).shown.length], ["ready", 4]);
+  assert.deepEqual([state(4, 4).state, state(4, 4).shown.length], ["ready", 0]);
 });
