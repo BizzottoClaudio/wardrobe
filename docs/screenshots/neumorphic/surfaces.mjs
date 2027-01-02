@@ -157,7 +157,8 @@ async function openOutfit(page, ctx, name) {
 
 async function openSuitcase(page, ctx, name) {
   await open(page, ctx, "Travel");
-  await page.click(page.css("[data-slot=suitcase-list] button", name));
+  // The card's title (named "Lisbon in spring, 9 to pack"), not its "Add pieces to …".
+  await page.click(page.css("[data-slot=suitcase-list] [data-slot=suitcase-open]", name));
   await page.wait(ctx.settle(1000));
 }
 
@@ -274,6 +275,11 @@ export const SURFACES = [
   s("travel-suitcase", "travel", (p, c) => openSuitcase(p, c, "Lisbon in spring")),
   s("travel-suitcase-packed", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Packed")); await p.wait(c.settle(800)); }),
   s("travel-suitcase-empty", "travel", (p, c) => openSuitcase(p, c, "Mountain weekend")),
+  // T1: an empty suitcase's card opens the piece picker over the list.
+  s("travel-add-pieces", "travel", async (p, c) => { await open(p, c, "Travel");
+    // Centred first: scrolled only into view, the phone's floating bar would take the tap.
+    await p.scrollIntoView("[data-slot=suitcase-list] [data-state=empty]");
+    await p.click(p.button("Add pieces to Mountain weekend")); await p.wait(c.settle(1800)); }),
   s("travel-suitcase-actions", "travel", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Suitcase actions")); await p.wait(c.settle(800)); }),
   s("travel-suitcase-confirm-delete", "travel", async (p, c) => {
     await openSuitcase(p, c, "Lisbon in spring"); await p.click(p.button("Suitcase actions")); await p.wait(c.settle(800));

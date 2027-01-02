@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Check, DotsThree, Info, PencilSimple, Plus, Suitcase, Trash } from "@phosphor-icons/react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, Check, CheckCircle, DotsThree, Info, PencilSimple, Plus, Suitcase, Trash } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -137,6 +137,16 @@ export function Travel({ items, retiredItems, archiveGeneration, onOpenItem, onR
     return () => { cancelled = true; };
   }, [unverified, onReloadItems]);
 
+  // T1: "Add pieces" on an empty suitcase's card opens the same picker as the
+  // open suitcase, over the list; saving stays on the list, where the card now
+  // says what is left to pack.
+  const [picking, setPicking] = useState(null);
+  const closePicker = (id) => {
+    setPicking(null);
+    // The card's "Add pieces" is gone once it has pieces: focus its title instead.
+    requestAnimationFrame(() => document.querySelector(`[data-suitcase-id="${CSS.escape(id)}"] [data-slot=suitcase-open]`)?.focus({ preventScroll: true }));
+  };
+
   const open = resolved.find((entry) => entry.suitcase.id === openId);
   // Deleted here or on another device.
   const openIsGone = Boolean(openId && suitcases && !open);
@@ -168,12 +178,22 @@ export function Travel({ items, retiredItems, archiveGeneration, onOpenItem, onR
       {/* N1: New suitcase is the page's primary, in the page header (the empty state keeps its own). */}
       <PageActions count={suitcases.length} countInTitle={false} primary={suitcases.length > 0 ? { id: "new-suitcase", label: "New suitcase", icon: Plus, haspopup: "dialog", onActivate: () => setCreating(true) } : undefined} />
       {suitcases.length ? (
-        <ul data-slot="suitcase-list" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-5 px-(--page-x) pt-8 pb-24 phone:pt-5 phone:pb-[calc(var(--nav-inset)+1.5rem)]">
-          {resolved.map((entry) => (
-            <li key={entry.suitcase.id}>
-              <SuitcaseCard title={entry.suitcase.title} pieces={entry.pieces} packed={entry.packed} onOpen={() => setOpenId(entry.suitcase.id)} />
-            </li>
-          ))}
+        <ul data-slot="suitcase-list" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-5 px-(--page-x) pt-8 pb-24 phone:pt-5 phone:pb-[calc(var(--nav-inset)+1.5rem)]">
+          {resolved.map((entry) => {
+            const deleted = entry.missing.filter((id) => deletedIds.has(id));
+            return (
+              <li key={entry.suitcase.id} data-suitcase-id={entry.suitcase.id} className="min-w-0">
+                <SuitcaseCard
+                  title={entry.suitcase.title}
+                  pieces={entry.pieces}
+                  packed={entry.packed}
+                  deleted={deleted.length}
+                  onOpen={() => setOpenId(entry.suitcase.id)}
+                  onAddPieces={() => setPicking({ id: entry.suitcase.id, title: entry.suitcase.title, ...pickingFor(entry.pieces, items, deleted) })}
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <Empty className="mx-(--page-x) w-auto phone:px-4">
@@ -184,6 +204,15 @@ export function Travel({ items, retiredItems, archiveGeneration, onOpenItem, onR
           </EmptyHeader>
           <EmptyContent>{newButton}</EmptyContent>
         </Empty>
+      )}
+      {picking && (
+        <SuitcasePicker
+          title={`Pieces for ${picking.title}`}
+          picking={picking}
+          items={items}
+          onSave={async (diff) => { await store.changePieces(picking.id, diff); closePicker(picking.id); }}
+          onClose={() => closePicker(picking.id)}
+        />
       )}
       <NewSuitcaseDialog
         open={creating}
@@ -217,25 +246,91 @@ function Thumbnail({ item, className, sizes }) {
   );
 }
 
-function SuitcaseCard({ title, pieces, packed, onOpen }) {
+const OVERFLOW_AFTER = 4;
+
+/**
+ * Where a suitcase stands, as its card says it: `{ state, toPack, status, shown }`.
+ * `state` is "empty", "packing" or "ready"; `shown` are the pieces whose photos
+ * the card shows: the ones still out while packing, all of them once ready.
+ * Pieces deleted from the wardrobe are not in `pieces`, so never "to pack".
+ */
+export function suitcaseCardState(pieces, packed) {
+  const toPack = pieces.length - packed;
+  if (!pieces.length) return { state: "empty", toPack: 0, status: "Empty for now", shown: [] };
+  if (!toPack) return { state: "ready", toPack: 0, status: "Ready to go", shown: pieces };
+  return { state: "packing", toPack, status: `${toPack} to pack`, shown: pieces.filter((piece) => !piece.packed) };
+}
+
+/**
+ * A suitcase in the list (T1 · A): what is left to pack and which pieces, so
+ * the number that matters is read without opening it. Ready says so calmly;
+ * empty invites to add pieces. The title is the card's button, named with the
+ * state ("Lisbon in spring, 9 to pack"); the rest describes it.
+ */
+export function SuitcaseCard({ title, pieces, packed, deleted = 0, onOpen, onAddPieces }) {
+  const detailsId = useId();
+  const total = pieces.length;
+  const { state, toPack, status, shown } = suitcaseCardState(pieces, packed);
+  const overflow = shown.length > OVERFLOW_AFTER ? shown.length - (OVERFLOW_AFTER - 1) : 0;
+  const photos = shown.slice(0, overflow ? OVERFLOW_AFTER - 1 : OVERFLOW_AFTER);
+  const details = state === "packing" ? `${packed} of ${total} in the bag` : state === "ready" ? `All ${total === 1 ? "1 piece is" : `${total} pieces are`} in the bag.` : "";
+  const gone = deleted > 0 ? `${goneMessage(deleted)}.` : "";
+  const described = [details && `${detailsId}-details`, gone && `${detailsId}-gone`].filter(Boolean).join(" ");
+
   return (
-    <Card size="sm" className="relative h-full transition-shadow duration-(--dur-pop) hover:shadow-md">
+    <Card size="sm" data-state={state} className="relative transition-shadow duration-(--dur-pop) hover:shadow-md motion-reduce:transition-none">
       <CardContent className="grid gap-4">
-        {/* The button's ::after covers the card, so all of it opens the suitcase. */}
-        <button
-          type="button"
-          data-slot="suitcase-open"
-          className="cursor-pointer text-left text-lg leading-snug font-semibold text-foreground outline-none wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
-          onClick={onOpen}
-        >
-          {title}
-        </button>
-        {pieces.length > 0 && (
-          <div className="grid grid-cols-4 gap-2">
-            {pieces.slice(0, 4).map(({ item }) => <Thumbnail key={item.id} item={item} className="aspect-square" sizes="80px" />)}
+        <div className="grid min-w-0 gap-1">
+          {/* The button's ::after covers the card, so all of it opens the suitcase. */}
+          <button
+            type="button"
+            data-slot="suitcase-open"
+            aria-label={`${title}, ${state === "packing" ? status : status.toLowerCase()}`}
+            aria-describedby={described || undefined}
+            className="cursor-pointer text-left text-lg leading-snug font-semibold text-foreground outline-none wrap-anywhere after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+            onClick={onOpen}
+          >
+            {title}
+          </button>
+          <p
+            data-slot="suitcase-status"
+            aria-hidden="true"
+            className={cn(
+              "m-0 flex items-center gap-1.5 text-sm tabular-nums",
+              state === "packing" && "font-semibold text-primary",
+              state === "ready" && "font-semibold text-foreground",
+              state === "empty" && "text-muted-foreground",
+            )}
+          >
+            {state === "ready" && <CheckCircle weight="fill" className="size-[18px] shrink-0" />}
+            {status}
+          </p>
+        </div>
+
+        {photos.length > 0 && (
+          <div data-slot="suitcase-photos" aria-hidden="true" className="grid grid-cols-4 gap-2">
+            {photos.map(({ item }) => <Thumbnail key={item.id} item={item} className="aspect-square" sizes="80px" />)}
+            {overflow > 0 && (
+              <span data-slot="suitcase-more" className="grid aspect-square place-items-center rounded-md bg-muted text-sm font-medium text-muted-foreground tabular-nums">+{overflow}</span>
+            )}
           </div>
         )}
-        <PackedProgress packed={packed} total={pieces.length} />
+
+        {state === "packing" && (
+          <div className="flex items-center gap-3">
+            <Progress className="min-w-0 flex-1" value={packed} max={total} aria-label="Packed pieces" />
+            <span id={`${detailsId}-details`} data-slot="suitcase-count" className="shrink-0 text-xs text-muted-foreground tabular-nums">{details}</span>
+          </div>
+        )}
+        {state === "ready" && <p id={`${detailsId}-details`} data-slot="suitcase-count" className="m-0 text-xs text-muted-foreground tabular-nums">{details}</p>}
+        {gone && <p id={`${detailsId}-gone`} data-slot="suitcase-gone" className="m-0 text-xs text-muted-foreground">{gone}</p>}
+
+        {state === "empty" && (
+          // Above the title's ::after, so it takes its own clicks.
+          <Button variant="outline" size="sm" className="relative z-10 justify-self-start phone:h-11" aria-label={`Add pieces to ${title}`} onClick={onAddPieces}>
+            <Plus aria-hidden="true" weight="bold" />Add pieces
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -334,14 +429,7 @@ export function SuitcaseView({ store, suitcase, pieces, packed, deleted, items, 
     store.rename(id, value).catch((requestError) => setError(requestError.message));
   };
 
-  const openPicker = () => {
-    const activeIds = new Set(items.map((item) => item.id));
-    setPicking({
-      start: pieces.map((piece) => piece.item.id),
-      setAside: pieces.map((piece) => piece.item).filter((item) => !activeIds.has(item.id)),
-      deleted,
-    });
-  };
+  const openPicker = () => setPicking(pickingFor(pieces, items, deleted));
 
   const deleteSuitcase = async () => {
     setDeleting(true);
@@ -523,6 +611,16 @@ export function PieceTile({ item, packed, error, onToggle, onOpen }) {
       )}
     </li>
   );
+}
+
+/** What the picker starts from: frozen when it opens, saving sends the difference. */
+function pickingFor(pieces, items, deleted) {
+  const activeIds = new Set(items.map((item) => item.id));
+  return {
+    start: pieces.map((piece) => piece.item.id),
+    setAside: pieces.map((piece) => piece.item).filter((item) => !activeIds.has(item.id)),
+    deleted,
+  };
 }
 
 function SuitcasePicker({ title, picking, items, onSave, onClose }) {
