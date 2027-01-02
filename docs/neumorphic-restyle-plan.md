@@ -1,5 +1,7 @@
 # Variante neumorfica dell'app web
 
+> Dal 2027-01-02 la disposizione delle pagine (barra, Overview sparita, pannelli, griglie) segue [tinder-ui/DECISIONI.md](tinder-ui/DECISIONI.md); le regole del look D1–D22 restano valide.
+
 Piano scritto a `96eaec8` (0.4.0), 2026-12-28, aggiornato il 2026-12-29 con le sei immagini di riferimento dell'utente. Stato: **in corso** (ramo `feat/neumorphic-skin`: onda 2 unita, checkpoint A superato, il neumorfico è già il predefinito per D14; onda 3 unita il 2026-12-29 (sei figli da `9ce1c96`; suite 814/816 con 2 saltati, build verde, CSS 70,5 kB gzip, +16,6 sulla partenza contro una stima di 5–9: da guardare in N23); N20 fatto; verifiche N21–N24 fatte (decisioni D19–D22, `:where()` divisi); correzioni N25 unite; in attesa del checkpoint B, come in [Esecuzione delle onde 3 e 4](#esecuzione-delle-onde-3-e-4)).
 
 ## Obiettivo

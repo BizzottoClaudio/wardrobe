@@ -31,3 +31,5 @@ Regole: colori e rilievi della skin (D5–D22 di [neumorphic-restyle-plan.md](..
 | R2 D | Esporta e importa | Testi tecnici, importazione nascosta sotto, lingua diversa dal resto | Scelte in riquadri, note chiuse ↺ | Due porte: esporta o ripristina ↺ |
 
 Difetti piccoli che non chiedono una scelta, da correggere comunque: nell'outfit in errore il messaggio è attaccato al titolo; nel dettaglio di un look "Notes" è attaccato al campo sopra; sul telefono "Wore it" copre il viso nella foto.
+
+Corretti il 2027-01-02 con C2, I2 e O1 (vedi [DECISIONI.md](DECISIONI.md)).
