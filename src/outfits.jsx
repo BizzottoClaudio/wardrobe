@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowCounterClockwise, Lightbulb, Palette, PencilSimple, Plus, Sparkle, SpinnerGap, X } from "@phosphor-icons/react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ArrowCounterClockwise, Lightbulb, Palette, PencilSimple, Plus, Sparkle, SpinnerGap, TShirt, X } from "@phosphor-icons/react";
 import { CheckCircle } from "@phosphor-icons/react";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { api } from "./api.js";
@@ -11,7 +11,6 @@ import { SuggestionPanel } from "./suggestions.jsx";
 import { OutfitStack } from "./components/OutfitStack.jsx";
 import { PiecePicker } from "./components/PiecePicker.jsx";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
-import { ModeledHero } from "./components/ModeledHero.jsx";
 import { PanelActions } from "./components/PanelActions.jsx";
 import { EditableTitle } from "./components/EditableTitle.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
@@ -20,6 +19,7 @@ import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { useWornToday } from "./hooks/useWornToday.js";
 import { useOutfitWear } from "./hooks/useOutfitWear.js";
 import { lastWornLabel } from "../shared/last-worn.mjs";
+import { OUTFIT_STAGE_VIEWS, initialOutfitStage, modelStageKind, modelTabSignal, stageViewForKey } from "./outfit-stage.js";
 import { updateBrowserSet, useBrowserState } from "./browser-state.js";
 import "./outfits.css";
 import "./suggestions.css";
@@ -319,11 +319,63 @@ function OutfitCard({ outfit, itemMap, onOpen, wornToday, wearReady, onWear, las
   );
 }
 
-function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateModeled, onRename, premiumAllowed, provider, openedFrom, wornToday, wearReady, onWear }) {
+// The switch above the outfit's picture (C2 · B): Pieces / On model, the WAI-ARIA
+// tabs pattern with automatic activation. It rides on the stage's bottom-left
+// corner, in the band the stage keeps clear for it.
+function OutfitStageSwitch({ view, onChange, signal, idBase, disabled }) {
+  const tabRefs = useRef({});
+  const onKeyDown = (event) => {
+    const next = stageViewForKey(view, event.key);
+    if (!next) return;
+    event.preventDefault();
+    onChange(next);
+    tabRefs.current[next]?.focus({ preventScroll: true });
+  };
+  return (
+    <div className="outfit-stage-switch" role="tablist" aria-label="Show the outfit as" onKeyDown={onKeyDown} inert={disabled || undefined}>
+      {OUTFIT_STAGE_VIEWS.map((option) => {
+        const selected = option.id === view;
+        const icon = option.id === "pieces"
+          ? <TShirt size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" />
+          : signal === "making"
+            ? <SpinnerGap size={15} className="modeled-photo-spinner" aria-hidden="true" />
+            : <Sparkle size={15} weight={selected ? "fill" : "regular"} aria-hidden="true" />;
+        return (
+          <button
+            key={option.id}
+            ref={(element) => { tabRefs.current[option.id] = element; }}
+            type="button"
+            role="tab"
+            id={`${idBase}-tab-${option.id}`}
+            aria-controls={`${idBase}-panel`}
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className={`outfit-stage-switch__tab${selected ? " is-active" : ""}`}
+            onClick={() => onChange(option.id)}
+          >
+            {icon}
+            {option.label}
+            {option.id === "model" && signal === "making" && <span className="sr-only">, photo being made</span>}
+            {option.id === "model" && signal === "failed" && (
+              <>
+                <span className="outfit-stage-switch__flag" aria-hidden="true" />
+                <span className="sr-only">, last photo failed</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateModeled, onRename, premiumAllowed, provider, openedFrom, wornToday, wearReady, onWear, lastWornAt, lastWornKnown }) {
   const closeButtonRef = useRef(null);
+  const idBase = `outfit-stage-${useId().replace(/:/g, "")}`;
   const pieces = resolveOutfitPieces(outfit, itemMap);
   // Retired or deleted pieces: itemMap holds active pieces only.
   const missing = migrateOutfit(outfit).pieces.filter((piece) => !itemMap[piece.itemId]).length;
+  const [view, setView] = useState(() => initialOutfitStage(outfit));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [refining, setRefining] = useState(false);
@@ -331,12 +383,21 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
   // The chip the refine composer grows out of and shrinks back into.
   const refineChipRef = useRef(null);
   const { tier, tiers, chooseTier, tierReady, tierStateError } = useRememberedTier(provider, premiumAllowed);
-  const hasModeledImage = Boolean(outfit.modeledImage);
   const processing = outfit.modeledStatus === "processing";
+  const modelKind = modelStageKind(outfit);
+  const signal = modelTabSignal(outfit, generateError);
+  const failed = !processing && (generateError || outfit.modeledStatus === "error");
   // The server refuses a photo of pieces that left the wardrobe.
   const photoHint = missing > 0 ? "Edit the outfit first" : undefined;
+  const onModel = view === "model";
+  const wornLabel = wornToday ? "Worn today" : lastWornKnown ? lastWornLabel(lastWornAt) : "";
 
   useViewerKeyboard(onClose, closeButtonRef);
+
+  const changeView = (next) => {
+    if (next !== "model") setRefining(false);
+    setView(next);
+  };
 
   const generate = async (chosenTier) => {
     setBusy(true);
@@ -352,37 +413,76 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
     }
   };
 
-  // Where the photo's action goes: on the photo, the way the item sheet does
-  // it. Making the first one is the accent pill; another go at an existing one
-  // is a glass chip that opens the note, because refining with a note is the
-  // point of regenerating an outfit.
-  const mediaAction = processing ? (
-    <StageStatus>Generating model photo…</StageStatus>
-  ) : hasModeledImage ? (
-    <StageChip
-      ref={refineChipRef}
-      icon={<ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />}
-      label="Refine photo"
-      onClick={() => setRefining(true)}
-      disabled={missing > 0}
-      title={photoHint}
-      concealed={refining}
-    />
-  ) : (
-    <GenerateButton
-      icon={<Sparkle size={16} weight="bold" aria-hidden="true" />}
-      label="Generate model photo"
-      busy={busy}
-      disabled={!tierReady || missing > 0}
-      title={photoHint}
-      onGenerate={generate}
-      tier={tier}
-      tiers={tiers}
-      onTierChange={chooseTier}
-      premiumAllowed={premiumAllowed}
-      tierStateError={tierStateError}
-    />
-  );
+  // What the stage holds. Pieces is the garments and nothing else; On model is
+  // the photo, or the place it will be, with every AI control there is.
+  let art;
+  let overlay = null;
+  if (!onModel) {
+    art = pieces.length ? <OutfitFlatLay outfitId={outfit.id} pieces={pieces} /> : <OutfitStack items={pieces} />;
+  } else if (modelKind === "photo") {
+    art = (
+      <div className="outfit-model-photo">
+        <OptimizedImage src={outfit.modeledImage} alt={`${outfit.name} worn by a model`} sizes="(max-width: 860px) 90vw, 460px" priority />
+      </div>
+    );
+    // Another go at an existing photo is a glass chip that opens the note:
+    // refining with a note is the point of regenerating an outfit. Top left,
+    // clear of the switch below and the close button on the right.
+    overlay = (
+      <div className="stage-action outfit-model-action">
+        {processing ? (
+          <StageStatus>Generating model photo…</StageStatus>
+        ) : (
+          <StageChip
+            ref={refineChipRef}
+            icon={<ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />}
+            label="Refine photo"
+            onClick={() => setRefining(true)}
+            disabled={missing > 0}
+            title={photoHint}
+            concealed={refining}
+          />
+        )}
+      </div>
+    );
+  } else {
+    art = null;
+    // The empty view is the invitation: what it makes, how long, at what
+    // quality. A light button, so "Wore it today" stays the one primary.
+    overlay = (
+      <div className="outfit-model-empty">
+        {modelKind === "making" ? (
+          <>
+            <StageStatus>Generating model photo…</StageStatus>
+            <p className="outfit-model-empty__note">About a minute. You can close this panel meanwhile.</p>
+          </>
+        ) : (
+          <>
+            <span className="outfit-model-empty__icon" aria-hidden="true"><Sparkle size={22} /></span>
+            <p className="outfit-model-empty__title">{failed ? "No model photo yet" : "See it on your model"}</p>
+            <p className="outfit-model-empty__note">
+              {missing > 0
+                ? "Some pieces left your wardrobe. Edit the outfit first."
+                : "An AI photo of these pieces worn together. About a minute."}
+            </p>
+            <GenerateButton
+              icon={<Sparkle size={16} weight="bold" aria-hidden="true" />}
+              label={failed ? "Try again" : "Generate model photo"}
+              busy={busy}
+              disabled={!tierReady || missing > 0}
+              title={photoHint}
+              onGenerate={generate}
+              tier={tier}
+              tiers={tiers}
+              onTierChange={chooseTier}
+              premiumAllowed={premiumAllowed}
+              tierStateError={tierStateError}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <ViewerPanel
@@ -390,47 +490,42 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
       closeRef={closeButtonRef}
       openedFrom={openedFrom}
       ariaLabel={`Outfit: ${outfit.name}`}
-      panelClassName={hasModeledImage ? "has-modeled-image" : undefined}
     >
-      {hasModeledImage ? (
-        <ModeledHero src={outfit.modeledImage} alt={`${outfit.name} worn by a model`} showHeading={false}>
-          {mediaAction && <div className="stage-action">{mediaAction}</div>}
-          <RefineComposer
-            open={refining && !processing}
-            onClose={() => setRefining(false)}
-            originRef={refineChipRef}
-            note={note}
-            onNoteChange={setNote}
-            busy={busy}
-            onGenerate={generate}
-            tier={tier}
-            tiers={tiers}
-            onTierChange={chooseTier}
-            premiumAllowed={premiumAllowed}
-            disabled={!tierReady}
-          />
-        </ModeledHero>
-      ) : (
-        // The flat-lay clips its scattered pieces to its rounded square; the
-        // action sits outside that clip so the quality menu, which opens
-        // upward out of it, is not cut off by the corners.
-        <div className="outfit-viewer-stage">
-          <div className="viewer-art outfit-viewer-art">
-            {pieces.length ? (
-              <OutfitFlatLay outfitId={outfit.id} pieces={pieces} />
-            ) : (
-              <OutfitStack items={pieces} />
-            )}
-          </div>
-          {mediaAction && <div className="stage-action">{mediaAction}</div>}
+      {/* The art clips its contents to its rounded square; the overlays sit
+          outside that clip so the quality menu, which opens upward out of the
+          stage, is not cut off by the corners. */}
+      <div className="outfit-viewer-stage" data-view={view}>
+        <OutfitStageSwitch view={view} onChange={changeView} signal={signal} idBase={idBase} disabled={refining && !processing} />
+        <div className="outfit-stage-panel" role="tabpanel" id={`${idBase}-panel`} aria-labelledby={`${idBase}-tab-${view}`}>
+          <div className="viewer-art outfit-viewer-art">{art}</div>
+          {overlay}
+          {onModel && modelKind === "photo" && (
+            <RefineComposer
+              open={refining && !processing}
+              onClose={() => setRefining(false)}
+              originRef={refineChipRef}
+              note={note}
+              onNoteChange={setNote}
+              busy={busy}
+              onGenerate={generate}
+              tier={tier}
+              tiers={tiers}
+              onTierChange={chooseTier}
+              premiumAllowed={premiumAllowed}
+              disabled={!tierReady}
+            />
+          )}
+        </div>
+      </div>
+      {/* Why the last photo failed: part of On model, under the stage and
+          clear of the title (it used to sit right on top of it). */}
+      {onModel && failed && (
+        <div className="outfit-model-error">
+          <StageError message={generateError || outfit.modeledError} />
         </div>
       )}
 
       <div className="viewer-details editing">
-        {(generateError || outfit.modeledStatus === "error") && (
-          <StageError message={generateError || outfit.modeledError} />
-        )}
-
         <EditableTitle
           value={outfit.name}
           placeholder="Outfit"
@@ -452,10 +547,13 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
             {pieces.length
               ? `Out of date: ${missing === 1 ? "1 piece is" : `${missing} pieces are`} no longer in your wardrobe. Edit the outfit first to remove ${missing === 1 ? "it" : "them"}, then make a new photo.`
               : "Out of date: none of this outfit’s pieces are in your wardrobe any more. Delete it, or Edit to pick new pieces."}
-            {hasModeledImage && " The photo shows the old pieces."}
+            {outfit.modeledImage && " The photo shows the old pieces."}
           </p>
         )}
-        <p className="details-label">{pieces.length} {pieces.length === 1 ? "piece" : "pieces"}</p>
+        <p className="details-label outfit-viewer-count">
+          <span>{pieces.length} {pieces.length === 1 ? "piece" : "pieces"}</span>
+          {wornLabel && <span className="outfit-viewer-worn">{wornLabel}</span>}
+        </p>
         <div className="outfit-viewer-pieces-grid">
           {pieces.map((item) => (
             <div className="outfit-viewer-piece-tile" key={item.id} title={item.name}>
@@ -722,6 +820,7 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
 
       {viewingOutfit && (
         <OutfitViewer
+          key={viewingOutfit.id}
           outfit={viewingOutfit}
           openedFrom={openedFrom}
           itemMap={itemMap}
@@ -735,6 +834,8 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
           wornToday={isWornToday(viewingOutfit.id)}
           wearReady={wearReady}
           onWear={wearOutfit}
+          lastWornAt={outfitWear.lastWornAt(viewingOutfit.id)}
+          lastWornKnown={outfitWear.known}
         />
       )}
 
