@@ -11,12 +11,46 @@
 // Fake API answers (applied with page.setRoutes). Response-stage fakes patch the
 // real JSON, so only the fields that matter are written here.
 // ---------------------------------------------------------------------------
+// Import jobs waiting for review (G3), built from the demo pieces' cutouts: no
+// upload, no AI. Each entry is [piece number, name, part, color, state], where the
+// state is "ready" (cutout to approve), "found" (crop to cut out), "working" or "failed".
+const LIBRARY = (n) => `/api/import/library/import-00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}-standard-garment.png`;
+function fakeImportJobs(photos) {
+  const jobs = [];
+  photos.forEach((pieces, photoIndex) => pieces.forEach(([n, name, part, color, state], index) => {
+    const id = `00000000-0000-4000-9000-${String(photoIndex * 100 + index + 1).padStart(12, "0")}`;
+    const at = `2027-01-02T10:0${photoIndex}:0${index}.000Z`;
+    jobs.push({
+      id, status: "active", metadata: { name, part, color, secondaryColor: null, tags: ["cotton"] }, whiteBalance: null,
+      originalAssetUrl: LIBRARY(pieces[0][0]) + `?photo=${photoIndex + 1}`,
+      stages: {
+        crop: { status: state === "found" ? "review" : "approved", assetUrl: LIBRARY(n) },
+        garment: state === "ready" ? { status: "review", assetUrl: LIBRARY(n) }
+          : state === "failed" ? { status: "failed", error: "The image model returned no picture. Try again." }
+          : { status: state === "working" ? "processing" : "pending" },
+      },
+      createdAt: at, updatedAt: at,
+    });
+  }));
+  return [
+    { match: /\/api\/import\/jobs(\?|$)/, method: "GET", handle: () => ({ status: 200, json: jobs }) },
+    { match: /\/api\/import\/jobs\/[\w-]+$/, method: "GET", handle: ({ url }) => ({ status: 200, json: jobs.find((job) => url.endsWith(job.id)) }) },
+  ];
+}
+
 export const FAKES = {
   // A configured provider with a reference photo: the import chip shows "Import".
   "import-ready": [{ match: /\/api\/import\/config(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, ready: true, hasApiKey: true, hasModelReference: true, hasFaceReference: true, provider: "openrouter", keyName: "OPENROUTER_API_KEY" }) },
     { match: /\/api\/setup\/providers(\?|$)/, stage: "Response", handle: ({ json }) => json && ({ ...json, provider: "openrouter", configured: { ...(json.configured || {}), openrouter: true } }) }],
   // An AI key but no reference photo: the setup wizard opens on the photos step.
   "has-key": [{ match: /\/api\/import\/config(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, ready: false, hasApiKey: true, hasModelReference: false, provider: "openrouter", keyName: "OPENROUTER_API_KEY" }) }],
+  // G3: the pieces of one photo (two cutouts ready, one still being made), and a
+  // queue of two photos with a crop to cut out and a failed cutout.
+  "import-review": fakeImportJobs([[[2, "Cream knit sweater", "upperbody", "#e8dcc4", "ready"], [7, "Camel double-breasted coat", "wholebody_up", "#b8875a", "ready"], [8, "Straight dark denim jeans", "lowerbody", "#34405a", "working"]]]),
+  "import-review-queue": fakeImportJobs([
+    [[12, "Rust midi dress with a very long name that has to wrap", "dress", "#a2502e", "ready"], [13, "Brown leather loafers", "shoes", "#5a3a26", "found"], [15, "Black tote bag", "accessories_up", "#222222", "failed"]],
+    [[11, "Olive pleated skirt", "skirt", "#6b7046", "ready"], [16, "Sage linen trousers", "lowerbody", "#9aab8c", "ready"]],
+  ]),
   // A saved color profile: My colors opens on its result, with the season photo.
   "color-profile": [{ match: /\/api\/color-profile\/status(\?|$)/, stage: "Response", handle: ({ json }) => ({ ...json, hasProfile: true, profile: { season: "autumn-warm", parentSeason: "autumn", gender: "woman", palette: [] } }) }],
   // Three suggestions built from the demo pieces (no AI call).
@@ -153,6 +187,10 @@ export const SURFACES = [
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
   // Chip in the ready state ("Add clothes"); clicking it would only open the file picker.
   s("import-ready", "import", async (p, c) => { await open(p, c); await p.locate(p.button(/^(Add clothes|Import)/)); }, { fakes: ["import-ready"] }),
+  // G3 · B: the pieces found in a photo, side by side; a queue of two photos; one piece's details.
+  s("import-review", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.locate(p.css(".import-review-card")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review"] }),
+  s("import-review-queue", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.locate(p.css(".import-review-card")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review-queue"] }),
+  s("import-review-details", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.click(p.css(".import-review-card__action", "Details")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review"] }),
   s("mirror", "mirror", async (p, c) => { await open(p, c); await p.click(p.button("How do I look?")); await p.wait(c.settle(1500)); }),
   // Overview › Outfits
   s("overview-outfits", "outfits", (p, c) => open(p, c, "Overview")),

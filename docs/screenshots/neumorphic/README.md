@@ -81,7 +81,7 @@ node capture.mjs --out <cartella> [--skin default|neumorphic] [--mode none,contr
 - Desktop 1280×800; telefono 390×844, `mobile` e tocco. Solo l'area visibile.
 - Ogni superficie apre soltanto: non conferma, non salva, non genera. Ogni richiesta non GET a `/api/` che una risposta finta non soddisfa viene rifiutata con 409 (salvo lo stato del browser) ed elencata nel rapporto.
 
-Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `color-profile` (profilo colore salvato), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
+Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che ne hanno bisogno o a tutte con `--fake`): `import-ready` (provider e foto di riferimento configurati), `has-key` (chiave senza foto), `color-profile` (profilo colore salvato), `suggestions` (tre suggerimenti costruiti con i capi demo al posto di `/api/suggestions/generate`), `import-review` e `import-review-queue` (lavori di import finti, costruiti con gli scontorni demo, al posto di `GET /api/import/jobs`: nessun upload, nessuna AI). Quelle di stato modificano la risposta vera, quindi seguono il formato attuale delle API.
 
 ### Superfici
 
@@ -90,7 +90,7 @@ Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che n
 | wardrobe | `wardrobe`, `wardrobe-empty`, `wardrobe-filter-tops`, `wardrobe-scrolled` |
 | item | `item-viewer`, `item-viewer-modeled` (foto con modella e comandi), `item-viewer-variants`, `item-viewer-more-actions`, `item-viewer-confirm-delete` (secondo tocco di conferma, non premuto), `item-viewer-add-variant`, `item-viewer-colors` |
 | color, declutter | `color-quiz`, `color-profile` (profilo salvato, risposta finta), `declutter` (sbloccato) |
-| import, mirror | `import-setup-required`, `import-ready` (chip "Add clothes"), `mirror` |
+| import, mirror | `import-setup-required`, `import-ready` (chip "Add clothes"), `import-review` (G3: i capi di una foto affiancati, due pronti e uno in lavorazione), `import-review-queue` (due foto, un ritaglio da scontornare, uno scontorno fallito, un nome lungo), `import-review-details` (il singolo capo aperto), `mirror` |
 | outfits | `overview-outfits`, `-empty`, `-hover` (solo desktop), `outfit-viewer` (flat-lay), `-photo`, `-processing`, `-error`, `-out-of-date`, `suggest-outfit`, `suggest-deck` (mazzo con risposte finte) |
 | picker | `outfit-new`, `outfit-new-selected` |
 | cheat | `overview-cheat-sheets`, `-empty`, `cheat-sheet-new` (**l'editor**: capi scelti, Next, titolo scritto, anteprima composta), `cheat-sheet-view` (foglio salvato a schermo intero) |
@@ -100,7 +100,7 @@ Risposte finte (in [surfaces.mjs](surfaces.mjs), applicate dalle superfici che n
 | settings, backup | `settings-ai`, `settings-appearance`, `settings-local-backup`, `-notes` (Original photos scelto, le due note aperte), `-preview` (anteprima di un backup, risposta finta di stato), `-recovery` (`recovery_required`), `-managed` (app desktop) |
 | onboarding | `onboarding-welcome`, `-provider`, `-keys`, `-photos` |
 
-Non catturate: l'ultimo passo della procedura guidata (con chiave e foto la procedura non si apre), revisione di un import reale, Mirror con risultato, generazioni in corso dal vivo, stati intermedi di animazioni e gesture, finestre di Settings che richiedono flussi reali (OAuth, test di connessione, anteprime di ripristino, import di un backup locale), manutenzione dell'archivio, offline, app desktop.
+Non catturate: l'ultimo passo della procedura guidata (con chiave e foto la procedura non si apre), revisione di un import reale (le superfici `import-review*` usano lavori finti e non approvano), Mirror con risultato, generazioni in corso dal vivo, stati intermedi di animazioni e gesture, finestre di Settings che richiedono flussi reali (OAuth, test di connessione, anteprime di ripristino, import di un backup locale), manutenzione dell'archivio, offline, app desktop.
 
 ## compare-default.mjs
 
