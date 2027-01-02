@@ -70,10 +70,11 @@ Archivio demo (id e date deterministici: due semine dello stesso commit danno lo
 
 ```bash
 node capture.mjs --out <cartella> [--skin default|neumorphic] [--mode none,contrast,forced-colors,reduced-transparency,reduced-motion]
-                 [--device desktop,phone] [--area <regex>] [--surface <regex>] [--fake <nome>,…]
+                 [--device desktop,phone,narrow] [--area <regex>] [--surface <regex>] [--fake <nome>,…]
                  [--parallel 4] [--webp [qualità]] [--settle 1.5] [--list]
 ```
 
+- `--device narrow` è una finestra desktop stretta (1000×760), sopra la soglia del telefono.
 - File: `<device>-<superficie>[-<modalità>].png` (o `.webp`), più `capture-report.json` con esito, attributo `data-skin` trovato nella pagina, richieste bloccate ed errori JavaScript.
 - `--skin` imposta `?skin=` e `localStorage["wardrobe:skin"]` in un contesto isolato; prima di N01 non ha effetto. `capture-report.json` dice per ogni scatto quale skin la pagina aveva davvero.
 - `--mode`: `contrast` = `prefers-contrast: more`; le altre sono le media query omonime. Uno scatto per modalità; `none` è lo scatto normale.

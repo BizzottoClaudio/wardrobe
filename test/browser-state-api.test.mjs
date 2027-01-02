@@ -190,3 +190,36 @@ test("authoritative item PATCH and DELETE prevent a later browser from replaying
   const records = JSON.parse(await readFile(path.join(root, "library.json"), "utf8"));
   assert.deepEqual(records.map((record) => [record.id, record.name]), [["item-a", "Backend edit"]]);
 });
+
+test("a garment's Wear today is an item_worn signal naming that garment only, once a day", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "wardrobe-item-wear-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const middleware = await pluginMiddleware(browserStateApi({ env: { WARDROBE_DATA_DIR: "." } }), root);
+  // The client may send anything in `signal`: the key decides what is recorded.
+  const input = { field: "wornToday", operation: "membership", value: "item:tee-1", day: "2027-01-02", present: true, signal: { name: "Navy tee", itemIds: ["other-piece"], type: "outfit_passed" } };
+
+  const [first, second] = await Promise.all([
+    request(middleware, "/api/browser-state/update", "POST", input),
+    request(middleware, "/api/browser-state/update", "POST", input),
+  ]);
+  assert.deepEqual([first.value.added, second.value.added].sort(), [false, true]);
+  assert.deepEqual(second.value.state.wornToday, { day: "2027-01-02", ids: ["item:tee-1"] });
+
+  const history = JSON.parse(await readFile(path.join(root, "preferences.json"), "utf8"));
+  assert.equal(history.signals.length, 1);
+  const [signal] = history.signals;
+  assert.equal(signal.type, "item_worn");
+  assert.equal(signal.source, "wardrobe");
+  assert.deepEqual(signal.itemIds, ["tee-1"]);
+  assert.equal(signal.itemId, "tee-1");
+  assert.equal(signal.name, "Navy tee");
+  assert.equal(signal.idempotencyKey, "worn:2027-01-02:item:tee-1");
+
+  // An outfit's checkmark beside it is unchanged, and records its own outfit_worn.
+  await request(middleware, "/api/browser-state/update", "POST", { field: "wornToday", operation: "membership", value: "outfit-a", day: "2027-01-02", present: true, signal: { itemIds: ["tee-1", "jeans"], name: "Look" } });
+  const after = JSON.parse(await readFile(path.join(root, "preferences.json"), "utf8"));
+  assert.deepEqual(after.signals.map((entry) => entry.type), ["item_worn", "outfit_worn"]);
+
+  const empty = await request(middleware, "/api/browser-state/update", "POST", { ...input, value: "item:" });
+  assert.equal(empty.status, 400, "a garment key must name a garment");
+});

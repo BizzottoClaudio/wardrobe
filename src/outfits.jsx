@@ -198,7 +198,12 @@ function clearedOnSave(outfit) {
 
 // Create and edit both go through the shared picker; the name and its error
 // live here, in the picker's footer.
-function OutfitPicker({ items, outfit, onCancel, onSave }) {
+//
+// Exported for the garment sheet's "Add to outfit" (App.jsx), which opens a new
+// outfit with that garment already picked: `initialPieces` ([{ itemId,
+// variantId }]) seeds a new outfit and is ignored when editing one. Saving is
+// still the caller's, through `onSave({ name, pieces })`.
+export function OutfitPicker({ items, outfit, initialPieces = null, onCancel, onSave }) {
   const [name, setName] = useState(outfit?.name || "");
   const [error, setError] = useState("");
   // Snapshot at mount. `items` holds active pieces only (App.jsx): retired or
@@ -206,7 +211,7 @@ function OutfitPicker({ items, outfit, onCancel, onSave }) {
   // says so. The lineup then changes, so the server also clears the modeled
   // photo, description and tags (scripts/outfits-api.mjs normalizeOutfit).
   const [{ initialSelection, missing }] = useState(() => {
-    const all = outfit ? migrateOutfit(outfit, items).pieces : [];
+    const all = outfit ? migrateOutfit(outfit, items).pieces : migrateOutfit({ pieces: initialPieces || [] }, items).pieces;
     const ids = new Set(items.map((item) => item.id));
     const initialSelection = all.filter((piece) => ids.has(piece.itemId));
     return { initialSelection, missing: all.length - initialSelection.length };

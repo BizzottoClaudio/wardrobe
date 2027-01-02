@@ -4,6 +4,7 @@ import path from "node:path";
 import { atomicJson } from "./import-job-api.mjs";
 import { recordSignalStrict } from "./preferences-api.mjs";
 import { mutateLibrary } from "../shared/wardrobe-library.mjs";
+import { itemIdFromWearKey } from "../shared/item-wear.mjs";
 
 const VERSION = 1;
 const MIGRATED_FIELDS = ["itemEdits", "deletedIds", "colorProfile", "declutterKeptIds", "dismissedNudges", "modelTier", "onboardingDismissed", "wornToday"];
@@ -195,18 +196,26 @@ export function browserStateApi(options = {}) {
             || (input.present !== undefined && typeof input.present !== "boolean")) {
             throw Object.assign(new Error("Wear checkmark update is invalid"), { status: 400 });
           }
+          // Today's checkmarks hold outfit ids, and `item:<id>` for a single
+          // garment's "Wear today". The prefix keeps the two apart, and decides
+          // the signal: a garment's wear names that garment and nothing else,
+          // whatever the client sent.
+          const itemId = itemIdFromWearKey(input.value);
+          if (itemId !== null && !itemId) throw Object.assign(new Error("Wear checkmark update is invalid"), { status: 400 });
+          const clientSignal = input.signal && typeof input.signal === "object" && !Array.isArray(input.signal) ? input.signal : {};
+          const signal = itemId
+            ? { name: clientSignal.name, itemIds: [itemId], itemId, type: "item_worn", source: "wardrobe" }
+            : Array.isArray(clientSignal.itemIds) && clientSignal.itemIds.length
+              ? { ...clientSignal, type: "outfit_worn", source: "outfits" }
+              : null;
           let added = false;
           const state = await mutateBrowserState(dataDir, (current) => {
             const ids = new Set(current.wornToday.day === input.day ? current.wornToday.ids : []);
             added = input.present !== false && !ids.has(input.value);
             if (input.present === false) ids.delete(input.value);
             else ids.add(input.value);
-            if (added && Array.isArray(input.signal?.itemIds) && input.signal.itemIds.length) {
-              return recordSignalStrict(dataDir, {
-                ...(input.signal && typeof input.signal === "object" ? input.signal : {}),
-                type: "outfit_worn",
-                source: "outfits",
-              }, `worn:${input.day}:${input.value}`).then(() => ({
+            if (added && signal) {
+              return recordSignalStrict(dataDir, signal, `worn:${input.day}:${input.value}`).then(() => ({
                 ...current,
                 wornToday: { day: input.day, ids: [...ids] },
                 migratedFields: [...new Set([...current.migratedFields, "wornToday"])],

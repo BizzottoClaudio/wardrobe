@@ -2280,6 +2280,115 @@ button { font: inherit; }
   }
 }
 
+/* ─── What you do with the piece: a bar along the bottom (C1) ───────────────
+   Outside the scrolling part, so it is always in view: Add to outfit, and Wear
+   today, the sheet's one primary. A phone pins it under the sheet, clear of the
+   home indicator. */
+.item-sheet__actions {
+  position: relative;
+  z-index: 7;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-warm);
+}
+
+.item-sheet__action {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  font-size: 13px;
+}
+
+.item-sheet__actions-error { flex-basis: 100%; margin: 0; font-size: 12px; }
+
+/* Worn today: done, not unavailable. It keeps its place and its words, quiet,
+   with the check filled in the accent. */
+.item-sheet__wear.is-worn,
+.item-sheet__wear.is-worn:active {
+  border-color: var(--line);
+  background: var(--paper-raised);
+  color: var(--brand);
+  box-shadow: none;
+  cursor: default;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item-sheet__wear.is-worn:hover { border-color: var(--line); background: var(--paper-raised); box-shadow: none; }
+}
+
+/* ⋯ and ✕ belong to the sheet, not to the photo: top right, over whichever
+   column is there. On a phone that is still the top of the photo. */
+.item-sheet > .viewer-toolbar { top: 34px; right: 32px; }
+.item-sheet.has-modeled-image > .viewer-toolbar { top: 20px; right: 20px; }
+
+/* ─── Desktop: wide, the photo on the left, the piece on the right ─────────
+   Nothing scrolls for a normal garment at 1280×800; a long one scrolls its
+   right column only, under the fixed photo. */
+@media (min-width: 861px) {
+  .item-sheet-entry { width: min(960px, calc(100vw - 24px)); }
+
+  .viewer-overlay .item-sheet > .item-sheet__scroll,
+  .viewer-overlay .item-sheet.has-modeled-image > .item-sheet__scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+    gap: 0 30px;
+    padding: 20px 0 0 20px;
+    overflow: hidden;
+  }
+
+  .item-sheet > .viewer-toolbar,
+  .item-sheet.has-modeled-image > .viewer-toolbar { top: 18px; right: 18px; }
+
+  .item-sheet__media {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 20px;
+  }
+
+  .item-sheet__media > .item-stage { flex: 1 1 auto; height: auto; min-height: 0; }
+
+  .item-sheet__media > .modeled-hero {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    border-radius: var(--r-lg);
+  }
+  .item-sheet__media .modeled-hero-photo { height: 100%; }
+
+  .item-sheet .viewer-details.editing,
+  .item-sheet.has-modeled-image .viewer-details.editing {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 30px 24px 20px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wash-3) transparent;
+  }
+
+  /* The title starts beside ⋯ and ✕, so it wraps before reaching them. */
+  .item-sheet .item-heading { padding-right: 96px; }
+}
+
+@media (max-width: 860px) {
+  /* The bar carries the bottom inset now; the scroll only needs its breathing room. */
+  .viewer-overlay .item-sheet.item-sheet--actions:not(.has-modeled-image) > .item-sheet__scroll { padding-bottom: 20px; }
+  .item-sheet.item-sheet--actions.has-modeled-image .viewer-details.editing { padding-bottom: 20px; }
+  .item-sheet__actions { padding: 12px 22px calc(12px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 520px) {
+  .item-sheet > .viewer-toolbar { top: calc(max(24px, env(safe-area-inset-top)) + 10px); }
+  .item-sheet.has-modeled-image > .viewer-toolbar { top: 20px; right: 20px; }
+  .viewer-overlay .item-sheet.item-sheet--actions:not(.has-modeled-image) > .item-sheet__scroll { padding-bottom: 20px; }
+  .item-sheet__actions { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); gap: 8px 10px; }
+}
+
 /* The cutout's stage. Overflow stays visible: the quality menu opens upward out
    of the generate button and must not be clipped by the stage's corners. */
 .item-stage {
@@ -2461,6 +2570,22 @@ button { font: inherit; }
 .generate-button__main:focus-visible,
 .generate-button__tier:focus-visible { outline: 2px solid var(--paper); outline-offset: -5px; }
 .generate-button__divider { width: 1px; margin: 11px 0; background: color-mix(in srgb, var(--paper) 24%, transparent); }
+
+/* Light: a secondary, for a panel whose one primary is something else (the
+   garment sheet, where it is Wear today). Paper and a hairline, the accent gone. */
+.generate-button--light .generate-button__pill { border-color: var(--line); background: var(--paper-raised); color: var(--ink-soft); }
+.generate-button--light .generate-button__tier { color: var(--ink-muted); }
+.generate-button--light .generate-button__tier[aria-expanded="true"] { background: var(--wash-2); color: var(--ink); }
+.generate-button--light .generate-button__main:active:not(:disabled),
+.generate-button--light .generate-button__tier:active:not(:disabled) { background: var(--wash-2); }
+.generate-button--light .generate-button__main:focus-visible,
+.generate-button--light .generate-button__tier:focus-visible { outline-color: var(--brand-warm); }
+.generate-button--light .generate-button__divider { background: var(--line); }
+
+@media (hover: hover) and (pointer: fine) {
+  .generate-button--light .generate-button__main:hover:not(:disabled),
+  .generate-button--light .generate-button__tier:hover:not(:disabled) { background: var(--wash-1); color: var(--ink); }
+}
 
 /* The two popovers share one look: raised paper, a hairline, the large shadow. */
 .tier-menu,

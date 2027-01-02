@@ -30,11 +30,13 @@ const Overview = deferred(() => import("./overview.jsx"), "Overview");
 const Inspo = deferred(() => import("./inspo.jsx"), "Inspo");
 const Travel = deferred(() => import("./travel.jsx"), "Travel");
 const ItemViewer = deferred(() => import("./item-editor.jsx"), "ItemViewer");
+// The garment sheet's "Add to outfit": the outfit composer, opened over the wardrobe.
+const OutfitComposer = deferred(() => import("./outfits.jsx"), "OutfitPicker");
 const ColorProfileModal = deferred(() => import("./color-profile.jsx"), "ColorProfileModal");
 const DeclutterPanel = deferred(() => import("./declutter.jsx"), "DeclutterPanel");
 const Onboarding = deferred(() => import("./onboarding.jsx"), "Onboarding");
 const VIEWS = { overview: Overview, inspo: Inspo, travel: Travel };
-const DEFERRED = [ItemViewer, Overview, Inspo, Travel, SettingsPanel, ColorProfileModal, DeclutterPanel, Onboarding];
+const DEFERRED = [ItemViewer, Overview, Inspo, Travel, SettingsPanel, ColorProfileModal, DeclutterPanel, Onboarding, OutfitComposer];
 
 const EMPTY_OUTFIT_INDEX = { outfits: {}, byItem: {} };
 const VIEW_TITLES = {
@@ -128,6 +130,8 @@ export function App() {
   const [retiredItems, setRetiredItems] = useState([]);
   const [wear, setWear] = useState(null);
   const [showDeclutter, setShowDeclutter] = useState(false);
+  // A new outfit started from a garment's sheet: { itemId, variantId }, or null.
+  const [composeFrom, setComposeFrom] = useState(null);
   const observedArchiveGeneration = useRef(null);
   const initialArchiveLoadStarted = useRef(false);
   const currentArchiveGeneration = useRef(browserState?.archiveGeneration ?? 0);
@@ -287,6 +291,7 @@ export function App() {
     setOpenedFrom(null);
     setOpenedVariantId(null);
     setOpenOutfitId(null);
+    setComposeFrom(null);
     setOnlyMatches(false);
     setOverviewSelectionCount(0);
     setShowColorQuiz(false);
@@ -335,6 +340,37 @@ export function App() {
       .filter(Boolean)
       .map((outfit) => ({ ...outfit, pieces: resolveOutfitPieces(outfit, itemsById) }));
   }, [selectedId, outfitIndex, itemsById]);
+
+  // Add to outfit: the sheet steps aside for the composer, with the garment (in
+  // the way of wearing it that was on screen) already picked, and comes back —
+  // showing the new outfit — once the composer closes, saved or not.
+  const startOutfitWith = useCallback((item, variantId) => {
+    whenLoaded(OutfitComposer, () => {
+      setComposeFrom({ itemId: item.id, variantId: variantId || item.defaultVariantId || null });
+      setSelectedId(null);
+    });
+  }, []);
+
+  const closeComposer = useCallback(() => {
+    if (composeFrom) {
+      setOpenedFrom(null);
+      setOpenedVariantId(composeFrom.variantId);
+      setSelectedId(composeFrom.itemId);
+    }
+    setComposeFrom(null);
+  }, [composeFrom]);
+
+  const saveComposedOutfit = useCallback(async (draft) => {
+    const generation = currentArchiveGeneration.current;
+    await api("/api/outfits", { method: "POST", body: JSON.stringify(draft) });
+    if (generation !== currentArchiveGeneration.current) return;
+    // The sheet lists the outfits the piece is in; a failed refresh only means
+    // the new one shows up on the next visit.
+    await api("/api/outfits/index", { cache: "no-store" })
+      .then((payload) => { if (generation === currentArchiveGeneration.current) setOutfitIndex(buildOutfitIndex(payload.outfits)); })
+      .catch(() => {});
+    closeComposer();
+  }, [closeComposer]);
 
   const openOverviewSection = useCallback((section) => {
     whenLoaded(Overview, () => {
@@ -781,7 +817,20 @@ export function App() {
 
         <BottomNav view={view} onSelect={setView} navRef={bottomNavRef} />
 
-        {archiveReady && selectedItem && <ItemViewer item={selectedItem} openedFrom={openedFrom} initialVariantId={openedVariantId} onClose={() => setSelectedId(null)} onSave={saveItem} onDelete={deleteItem} onGenerateModeled={generateModeledPhoto} premiumAllowed={premiumAllowed} provider={aiSetup?.provider ?? null} outfits={selectedItemOutfits} onOpenOutfit={openOutfit} />}
+        {archiveReady && selectedItem && (() => {
+          // Only a piece still in the wardrobe is worn or styled: Travel also opens set-aside ones.
+          const active = !selectedItem.status || selectedItem.status === "active";
+          return <ItemViewer item={selectedItem} openedFrom={openedFrom} initialVariantId={openedVariantId} onClose={() => setSelectedId(null)} onSave={saveItem} onDelete={deleteItem} onGenerateModeled={generateModeledPhoto} premiumAllowed={premiumAllowed} provider={aiSetup?.provider ?? null} outfits={selectedItemOutfits} onOpenOutfit={openOutfit} wearable={active} onWorn={refreshWear} onAddToOutfit={active ? startOutfitWith : undefined} />;
+        })()}
+        {archiveReady && composeFrom && (
+          <OutfitComposer
+            items={items}
+            outfit={null}
+            initialPieces={[composeFrom]}
+            onCancel={closeComposer}
+            onSave={saveComposedOutfit}
+          />
+        )}
         {archiveReady && showColorQuiz && (
           <ColorProfileModal
             initialProfile={colorProfile}

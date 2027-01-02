@@ -23,6 +23,8 @@ const DEFAULT_CHROME = {
 export const DEVICES = {
   desktop: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false, touch: false },
   phone: { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, touch: true },
+  // A desktop window made narrow, above the 860px phone breakpoint (--device narrow).
+  narrow: { width: 1000, height: 760, deviceScaleFactor: 1, mobile: false, touch: false },
 };
 
 // Media emulation per capture mode. `contrast` is prefers-contrast: more.
