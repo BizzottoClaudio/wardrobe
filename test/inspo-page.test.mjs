@@ -128,3 +128,88 @@ test("a failed cutout offers Retry beside the card, a running one says so, a sel
   assert.match(html, /class="inspo-wish selected"/);
   assert.match(html, /aria-pressed="true"[^>]*data-testid="inspo-wish-w2"/);
 });
+
+// ─── A look's detail (I2 · A) ──────────────────────────────────────────────────
+// The photo whole, the pieces found in it beside it as tiles that open them,
+// category and notes as rows, Delete look as the only footer. Rendered on the
+// server the panel has no portal, so its markup lands straight in the string.
+const renderLook = (pinProps, props = {}) => renderToStaticMarkup(createElement(inspo.PinViewer, {
+  pin: pin("p2", "Black coat, white shirt", { createdAt: "2026-12-28T10:00:00.000Z", ...pinProps }),
+  pieces: [],
+  onClose() {}, onSave() {}, onDelete() {}, onDetect: async () => ({}),
+  ...props,
+}));
+const threePieces = [
+  wish("w1", "White linen shirt", "upperbody", "p2"),
+  wish("w2", "Cream trench coat", "wholebody_up", "p2"),
+  wish("w3", "Black ballet flats", "shoes", "p2"),
+];
+
+test("a look shows its photo whole and the pieces found in it, each opening its wish", () => {
+  const html = renderLook({}, { pieces: threePieces });
+  // The photo is its own contained image, not the cropped hero with a pill on it.
+  assert.match(html, /<img(?=[^>]*class="inspo-look__img")(?=[^>]*src="[^"]*inspo-assets\/p2\.jpg")[^>]*>/);
+  assert.doesNotMatch(html, /modeled-hero|stage-action|stage-chip/);
+  // The date is in the machine's locale, so only its place is checked.
+  assert.match(text(html), /^Black coat, white shirt Added \S.* Found in this look/);
+  // Which three, not "3 in wishlist".
+  assert.match(text(html), /Found in this look White linen shirt Cream trench coat Black ballet flats/);
+  assert.doesNotMatch(text(html), /in wishlist/);
+  for (const id of ["w1", "w2", "w3"]) assert.match(html, new RegExp(`<button[^>]*data-testid="inspo-look-piece-${id}"`));
+  assert.match(html, /aria-label="View Cream trench coat"/);
+  // Re-detect is small and comes after the pieces; there is no primary Detect.
+  const redetect = html.indexOf("inspo-look__redetect");
+  assert.ok(redetect > html.indexOf('data-testid="inspo-look-piece-w3"'), "Re-detect under the pieces");
+  assert.match(text(html), /Re-detect items/);
+  assert.doesNotMatch(html, /generate-button/);
+});
+
+test("a look's category and notes are rows, and Delete look is the only footer", () => {
+  const html = renderLook({ category: "shoes", notes: "Saw it in Lisbon" }, { pieces: threePieces });
+  const rows = html.slice(html.indexOf("inspo-look__rows"));
+  assert.ok(rows.indexOf("inspo-look-row--select") < rows.indexOf("inspo-look-row--notes"), "Category row, then Notes row");
+  assert.match(rows, /<select[^>]*aria-label="Category"/);
+  assert.match(text(rows), /^.*Category Shoes/);
+  // Notes has a row of its own, with its label and its field in one <label>: the
+  // old "Notes" heading sat glued to the field above it.
+  assert.match(rows, /<label class="inspo-look-row inspo-look-row--notes"><span class="inspo-look-row__label">Notes<\/span><textarea[^>]*>Saw it in Lisbon<\/textarea><\/label>/);
+  // One way to close (the ✕), and Delete says what it deletes.
+  assert.equal((html.match(/aria-label="Close"/g) || []).length, 1);
+  assert.doesNotMatch(html, /secondary-button|viewer-actions/);
+  assert.match(text(html), /Delete look$/);
+});
+
+test("a look without pieces has Detect items as its one primary action", () => {
+  const html = renderLook({});
+  assert.match(text(html), /Nothing detected yet\./);
+  assert.match(html, /class="inspo-look__pieces is-empty"/);
+  assert.match(html, /generate-button/);
+  assert.match(text(html), /Detect items/);
+  assert.doesNotMatch(text(html), /Re-detect items|Retry detecting/);
+  // An unset category reads as a placeholder, not as a value.
+  assert.match(html, /class="inspo-look-row__value is-placeholder"[^>]*>Choose a category</);
+});
+
+test("a look being detected says so, and a failed one offers Retry even over its pieces", () => {
+  const busy = renderLook({ detectStatus: "processing" });
+  assert.match(busy, /role="status"[^>]*>.*Detecting items…/s);
+  assert.match(busy, /aria-busy="true"/);
+  assert.doesNotMatch(text(busy), /Nothing detected yet|Detect items/);
+  assert.doesNotMatch(busy, /generate-button|inspo-look__redetect/);
+
+  const failed = renderLook({ detectStatus: "error", detectError: "The vision service timed out." }, { pieces: threePieces.slice(0, 1) });
+  assert.match(failed, /role="alert"[^>]*>The vision service timed out\./);
+  assert.match(text(failed), /Retry detecting items/);
+  assert.doesNotMatch(failed, /inspo-look__redetect/);
+  assert.match(failed, /data-testid="inspo-look-piece-w1"/, "what was found before stays");
+});
+
+test("a look keeps a category stored by an older version, and a piece still cutting out says so", () => {
+  const html = renderLook({ category: "full_look" }, {
+    pieces: [wish("w1", "", "shoes", "p2", { generateStatus: "processing" })],
+  });
+  assert.match(html, /<option value="full_look" selected="">Full look<\/option>/);
+  assert.match(text(html), /Category Full look/);
+  assert.match(text(html), /Found in this look Shoes Making the cutout…/);
+  assert.match(html, /aria-label="View Shoes, making the cutout…"/);
+});

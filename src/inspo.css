@@ -1,23 +1,324 @@
 @layer legacy {
 /* Pins render as .gallery-item / .gallery-item__art--photo (styles.css) in the
    Looks grid; the wishlist's wide cards, the section headings, the importer
-   and the pin's notes field are Inspo-specific. The detect action shares the model-photo controls in
-   styles.css (.stage-action, .generate-button, .stage-chip). */
+   and a look's detail panel are Inspo-specific. The look's Detect items is the
+   shared .generate-button (styles.css). */
 
-.inspo-notes-field textarea {
-  width: 100%;
-  min-height: 72px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  padding: 9px 10px;
-  background: var(--paper-raised);
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 13px;
-  resize: vertical;
+/* ─── A look's detail (I2 · A) ──────────────────────────────────────────────
+   Name and date, then the photo whole beside the pieces found in it, then
+   category and notes as rows, then Delete look. The panel is a little wider
+   than a garment's so photo and pieces fit side by side; below 360px of room
+   (a phone, a narrow window) the two stack: photo, pieces, rows. */
+.viewer-entry.inspo-look-entry { width: clamp(420px, 44vw, 600px); }
+
+/* The panel is the container: the photo and the pieces sit side by side only
+   while there is room for both. */
+.inspo-look { container: inspo-look / inline-size; }
+
+/* The title clears the ✕ in the corner, which is 42px wide. */
+.inspo-look .inspo-look__head { margin-top: 2px; padding-right: 56px; }
+
+.inspo-look__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-top: 22px;
 }
 
-.inspo-notes-field textarea:focus { border-color: var(--brand-warm); box-shadow: var(--ring-focus); outline: none; }
+/* Contained, never cropped: the whole photo, with its own proportions, on a
+   quiet ground in case it is taller than the space allows. */
+.inspo-look__photo {
+  display: grid;
+  place-items: center;
+  --look-photo-max: min(62vh, 520px);
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--wash-1);
+  overflow: hidden;
+}
+
+.inspo-look__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--look-photo-max);
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+.inspo-look__img[data-loaded] { opacity: 1; }
+
+.inspo-look__pieces {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.inspo-look__label {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.3;
+}
+
+.inspo-look-pieces {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inspo-look-piece { min-width: 0; }
+
+.inspo-look-piece__open {
+  appearance: none;
+  width: 100%;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  padding: 10px 8px 9px;
+  background: var(--glass-card);
+  box-shadow: var(--glass-edge), var(--shadow-xs);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform var(--dur-panel) var(--ease-out),
+    box-shadow var(--dur-panel) var(--ease-out),
+    background var(--dur-panel) var(--ease-out),
+    border-color var(--dur-pop) var(--ease-out);
+}
+
+.inspo-look-piece__art {
+  width: 56px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+
+.inspo-look-piece__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--shadow-contact);
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+.inspo-look-piece__art img[data-loaded] { opacity: 1; }
+.inspo-look-piece__open[data-part="shoes"] .inspo-look-piece__art img,
+.inspo-look-piece__open[data-part="socks"] .inspo-look-piece__art img { max-height: 62%; }
+
+.inspo-look-piece__name {
+  max-width: 100%;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.inspo-look-piece__note { color: var(--ink-muted); font-size: 11px; line-height: 1.3; }
+
+@media (hover: hover) and (pointer: fine) {
+  .inspo-look-piece__open:hover {
+    transform: translateY(-2px);
+    background: var(--glass-card-hover);
+    border-color: var(--glass-border-hover);
+    box-shadow: var(--glass-edge), var(--shadow-sm);
+  }
+}
+.inspo-look-piece__open:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 3px; }
+.inspo-look-piece__open:active { transform: scale(.98); }
+
+/* Re-detect is a small text action under the pieces, not a pill on the photo. */
+.inspo-look__redetect {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 0 6px;
+  margin-left: -6px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-pop) var(--ease-out), background var(--dur-pop) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .inspo-look__redetect:hover { background: var(--wash-1); color: var(--ink); }
+}
+.inspo-look__redetect:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+
+.inspo-look__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.inspo-look__empty,
+.inspo-look__failure { margin: 0; font-size: 13px; line-height: 1.5; }
+.inspo-look__empty { color: var(--ink-muted); }
+.inspo-look__failure { color: var(--error); }
+.inspo-look__pieces.is-empty .generate-button { margin-top: 4px; }
+
+/* Rows: label, value, caret, a hairline between them — like a garment's
+   details. Each row is tall enough to stand apart from its neighbour. */
+.inspo-look__rows { margin-top: 26px; border-bottom: 1px solid var(--line); }
+
+.inspo-look-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.inspo-look-row__label {
+  color: var(--ink-muted);
+  font-size: 10.5px;
+  font-weight: 450;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.inspo-look-row__value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspo-look-row__value.is-placeholder { color: var(--ink-muted); }
+.inspo-look-row__caret { color: var(--ink-muted); }
+
+/* The real select covers the row: the whole row is its target. */
+.inspo-look-row__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* iOS: no zoom on focus */
+}
+.inspo-look-row--select:has(.inspo-look-row__select:focus-visible) {
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--brand-warm);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .inspo-look-row--select:hover .inspo-look-row__value,
+  .inspo-look-row--select:hover .inspo-look-row__caret { color: var(--ink); }
+}
+
+/* Notes are written straight into their row: no box of their own. */
+.inspo-look-row--notes { grid-template-columns: 92px minmax(0, 1fr); align-items: start; cursor: text; }
+.inspo-look-row--notes .inspo-look-row__label { padding-top: 9px; }
+.inspo-look-row__textarea {
+  width: 100%;
+  min-height: 36px;
+  max-height: 240px;
+  border: 0;
+  border-radius: var(--r-sm);
+  margin: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+.inspo-look-row__textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+.inspo-look-row__textarea:focus { outline: none; }
+.inspo-look-row--notes:has(.inspo-look-row__textarea:focus-visible) .inspo-look-row__textarea {
+  padding-inline: 8px;
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 1px var(--brand-warm);
+}
+
+.inspo-look__error { margin: 14px 0 0; }
+
+/* Delete look at the foot, after everything the panel holds. */
+.inspo-look__foot {
+  display: flex;
+  margin-top: auto;
+  padding-top: 28px;
+}
+.inspo-look__foot .delete-button { margin-left: -10px; }
+
+@container inspo-look (max-width: 359px) {
+  .inspo-look__main { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 18px; }
+  .inspo-look-pieces { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .viewer-entry.inspo-look-entry { width: 100%; }
+  .inspo-look .inspo-look__head { margin-top: 0; padding-right: 52px; }
+}
+
+@media (max-width: 520px) {
+  .inspo-look__photo { --look-photo-max: 50vh; }
+  .inspo-look-row { grid-template-columns: 84px minmax(0, 1fr) auto; }
+  .inspo-look-row--notes { grid-template-columns: 84px minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspo-look-piece__open:hover,
+  .inspo-look-piece__open:active { transform: none; }
+}
+
+@media (prefers-contrast: more) {
+  .inspo-look__label,
+  .inspo-look__empty,
+  .inspo-look-row__label,
+  .inspo-look-row__value.is-placeholder,
+  .inspo-look-row__textarea::placeholder,
+  .inspo-look-piece__note { color: var(--ink-soft); }
+}
+
+@media (forced-colors: active) {
+  .inspo-look-piece__open { border-color: ButtonText; }
+  .inspo-look-row--select:has(.inspo-look-row__select:focus-visible),
+  .inspo-look-piece__open:focus-visible,
+  .inspo-look__redetect:focus-visible { outline-color: Highlight; }
+  .inspo-look-row--notes:has(.inspo-look-row__textarea:focus-visible) .inspo-look-row__textarea { outline: 2px solid Highlight; }
+}
 
 /* ─── Importer modal ────────────────────────────────────────────────────────── */
 
