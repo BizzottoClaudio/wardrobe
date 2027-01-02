@@ -55,7 +55,7 @@ Con questi vanno corretti i tre difetti piccoli elencati in fondo a PIANO.md.
 
 ## Stato della realizzazione
 
-Realizzate il 2027-01-02, un agente per punto, unite in `main` in tre ondate (`e3a239e`, `37ca73c`, poi l'ultima). Il commit è quello del ramo del punto.
+Realizzate il 2027-01-02, un agente per punto, unite in `main` in tre ondate (`e3a239e`, `37ca73c`, `12148fb`). Il commit è quello del ramo del punto.
 
 | Id | Stato | Commit | Decisioni prese realizzando |
 | --- | --- | --- | --- |
