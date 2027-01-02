@@ -1,5 +1,7 @@
 /* N17 · Piece picker (outfits and cheat sheets): search, filter chips, garment cards,
    variant thumbnails, side panel and phone tray. Inventory: overview §5.
+   O2 · B adds the outfit composer's layout: the filter column (a drawer on a narrow
+   window) and the tray of chosen pieces along the bottom.
 
    .piece-picker__art is its own copy of the garment card, so it gets the card of
    wardrobe.css: one raised face, no stage inside (D6). The columns are 14px apart (10 on a
@@ -214,6 +216,123 @@
     background: color-mix(in srgb, var(--brand-warm) 7%, var(--neu-panel));
   }
 
+  /* ─── Composer (O2 · B): the filter column, its drawer, the tray ──────────── */
+  /* The column is a list, not a row of pills: at rest flat ink (D8), the chosen one sunk
+     with the brand text and the lit lower edge (D7), as the chips. */
+  [data-skin="neumorphic"] :where(.piece-picker__rail) { border-right-color: var(--neu-edge); }
+  [data-skin="neumorphic"] :where(.piece-picker__category) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: 0 0 transparent;
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__category:not(.is-active)):hover {
+      border-color: transparent;
+      background: var(--neu-well);
+    }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__category.is-active) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-selected);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__category.is-active .piece-picker__category-count) { color: var(--brand); opacity: 1; }
+  [data-skin="neumorphic"] :where(.piece-picker__category):active { background: var(--neu-well); box-shadow: var(--neu-pressed); }
+  [data-skin="neumorphic"] :where(.piece-picker__category):focus-visible,
+  [data-skin="neumorphic"] :where(.piece-picker__rail-clear):focus-visible,
+  [data-skin="neumorphic"] :where(.piece-picker__rail-close):focus-visible,
+  [data-skin="neumorphic"] :where(.piece-picker__rail-toggle):focus-visible,
+  [data-skin="neumorphic"] :where(.piece-picker__tray-piece):focus-visible,
+  [data-skin="neumorphic"] :where(.piece-picker__tray-input):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  /* The tags wrap in the column: no scrolling row, so none of the row's bleed. */
+  [data-skin="neumorphic"] :where(.piece-picker__rail-tags) { margin: 0; padding: 0 2px; }
+
+  /* The drawer floats over the grid: the panel's colour, the floating shadow (R12). */
+  [data-skin="neumorphic"] :where(.piece-picker__workspace.is-folded .piece-picker__rail) {
+    border-right-color: transparent;
+    background: var(--neu-panel);
+    box-shadow: var(--neu-float-2);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__rail-close) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: var(--neu-flat);
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__rail-close):active { background: var(--neu-well); box-shadow: var(--neu-pressed); }
+
+  /* The toggle is a secondary control: raised, it presses. The summary of what is on
+     takes the brand colour, so the active filter reads from across the window. */
+  [data-skin="neumorphic"] :where(.piece-picker__rail-toggle) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__rail-toggle.is-filtered) { border-color: transparent; }
+  [data-skin="neumorphic"] :where(.piece-picker__rail-toggle[aria-expanded="true"]),
+  [data-skin="neumorphic"] :where(.piece-picker__rail-toggle):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__rail-toggle):hover,
+    [data-skin="neumorphic"] :where(.piece-picker__rail-close):hover { border-color: transparent; color: var(--brand); }
+    [data-skin="neumorphic"] :where(.piece-picker__category:not(.is-active)):hover { color: var(--ink); }
+  }
+
+  /* The tray: the panel's own ground with a hairline, not a card inside the panel. Its
+     pieces are small garment cards (raised), the name a field (recessed), Save the one
+     primary of the window. */
+  [data-skin="neumorphic"] :where(.piece-picker__tray) {
+    border-top-color: var(--neu-edge);
+    background: var(--neu-panel);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-piece) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-1);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-remove) {
+    border-color: var(--neu-edge);
+    background: var(--neu-panel);
+    box-shadow: 0 0 transparent;
+    color: var(--ink-soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece):hover { border-color: transparent; box-shadow: var(--neu-raised-2); }
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece):hover :where(.piece-picker__tray-remove) {
+      border-color: transparent;
+      background: var(--neu-brand-face) border-box;
+      color: var(--paper);
+    }
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-piece):focus-visible :where(.piece-picker__tray-remove) {
+    border-color: transparent;
+    background: var(--neu-brand-face) border-box;
+    color: var(--paper);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-piece):active { box-shadow: var(--neu-raised-1); transform: scale(.95); }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-input) {
+    border-color: var(--neu-edge);
+    background: var(--neu-well);
+    color: var(--ink-soft);
+    box-shadow: var(--neu-inset-1);
+  }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-input)::placeholder { color: var(--ink-muted); opacity: 1; }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-input):focus { border-color: var(--neu-mark); }
+  [data-skin="neumorphic"] :where(.piece-picker__tray-input[aria-invalid="true"]) { border-color: var(--error); }
+
   /* ─── Phone tray: a flat sheet, its handle a flat row ────────────────────── */
   @media (hover: hover) and (pointer: fine) {
     [data-skin="neumorphic"] :where(.piece-picker__tray-toggle):hover { color: var(--brand); }
@@ -242,9 +361,13 @@
     [data-skin="neumorphic"] :where(.piece-picker__card-button):hover :where(.piece-picker__art),
     [data-skin="neumorphic"] :where(.piece-picker__card-button):active :where(.piece-picker__art),
     [data-skin="neumorphic"] :where(.piece-picker__chip):active,
-    [data-skin="neumorphic"] :where(.piece-picker__variants button):active {
+    [data-skin="neumorphic"] :where(.piece-picker__variants button):active,
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece):active {
       transform: none;
     }
+    [data-skin="neumorphic"] :where(.piece-picker__category),
+    [data-skin="neumorphic"] :where(.piece-picker__rail-toggle),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece) { transition: none; }
   }
 
   /* More contrast: the tokens turn relief into edges; secondary text gets darker ink, and
@@ -258,6 +381,13 @@
     [data-skin="neumorphic"] :where(.piece-picker__chip:not(.is-active)) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.piece-picker__card.is-blocked .piece-picker__type) { color: var(--neu-ink-disabled); }
     [data-skin="neumorphic"] :where(.piece-picker__notice) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.piece-picker__category-count),
+    [data-skin="neumorphic"] :where(.piece-picker__rail-heading),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-count),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-hint),
+    [data-skin="neumorphic"] :where(.piece-picker__visible-count) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.piece-picker__rail-toggle),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece) { border-color: var(--neu-edge); }
   }
 
   /* Forced colours: no shadow survives, real borders carry the shapes. */
@@ -314,6 +444,28 @@
     [data-skin="neumorphic"] :where(.piece-picker__variants button.is-active) {
       border: 3px solid Highlight;
     }
+    [data-skin="neumorphic"] :where(.piece-picker__category),
+    [data-skin="neumorphic"] :where(.piece-picker__rail-toggle),
+    [data-skin="neumorphic"] :where(.piece-picker__rail-close),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece),
+    [data-skin="neumorphic"] :where(.piece-picker__tray-input) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.piece-picker__category:not(.is-active)) { border-color: transparent; }
+    [data-skin="neumorphic"] :where(.piece-picker__category.is-active) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      box-shadow: 0 0 transparent;
+      color: HighlightText;
+    }
+    [data-skin="neumorphic"] :where(.piece-picker__category.is-active .piece-picker__category-count) { color: HighlightText; }
+    /* A tray piece keeps its ground, as the cards: a white garment must not land on white Canvas. */
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece) { forced-color-adjust: none; background: var(--neu-well); }
+    [data-skin="neumorphic"] :where(.piece-picker__workspace.is-folded .piece-picker__rail) { border-right: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.piece-picker__category):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__rail-toggle):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__rail-close):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__tray-piece):focus-visible,
+    [data-skin="neumorphic"] :where(.piece-picker__tray-input):focus-visible,
     [data-skin="neumorphic"] :where(.piece-picker__search):focus-visible,
     [data-skin="neumorphic"] :where(.piece-picker__chip):focus-visible,
     [data-skin="neumorphic"] :where(.piece-picker__variants button):focus-visible,

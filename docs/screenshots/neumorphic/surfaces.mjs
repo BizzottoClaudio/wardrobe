@@ -232,6 +232,21 @@ export const SURFACES = [
     for (const name of ["Cream knit sweater", "Dark denim jeans", "Brown leather loafers"]) { await p.click(p.css(".piece-picker__item, .piece-picker button", name)); await p.wait(c.settle(300)); }
     await p.wait(c.settle(800));
   }),
+  // O2 · B: a category picked in the filter column; on a narrow window and a phone the
+  // column is a drawer, opened by the Filters toggle and left open for the shot.
+  s("outfit-new-filtered", "picker", async (p, c) => {
+    await open(p, c, "Outfits"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800));
+    for (const name of ["Cream knit sweater", "Dark denim jeans"]) { await p.click(p.css(".piece-picker__card-button", name)); await p.wait(c.settle(250)); }
+    if (await p.exists(p.css(".piece-picker__rail-toggle"))) { await p.click(p.css(".piece-picker__rail-toggle")); await p.wait(c.settle(500)); }
+    await p.click(p.css("[role=radio]", "Tops")); await p.wait(c.settle(300));
+    await p.click(p.css(".piece-picker__rail-tags button", "#office")); await p.wait(c.settle(800));
+  }),
+  // Save with no name: the error sits under the name field, in the tray (nothing is sent).
+  s("outfit-new-error", "picker", async (p, c) => {
+    await open(p, c, "Outfits"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800));
+    await p.click(p.css(".piece-picker__card-button", "Black wool coat")); await p.wait(c.settle(250));
+    await p.click(p.button("Save outfit")); await p.wait(c.settle(800));
+  }),
   s("suggest-outfit", "outfits", async (p, c) => { await open(p, c, "Outfits"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1800)); }),
   s("suggest-deck", "outfits", async (p, c) => {
     await open(p, c, "Outfits"); await p.click(p.button("Suggest outfit")); await p.wait(c.settle(1500));

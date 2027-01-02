@@ -61,3 +61,13 @@ test("selectionChanged compares itemId + variantId sets, ignoring order", () => 
   assert.equal(selectionChanged([a, b], [b]), true);
   assert.equal(selectionChanged([a, b], [a, a]), true);
 });
+
+test("Add to outfit: the garment handed to the composer is picked in the way it was shown", () => {
+  // OutfitPicker seeds a new outfit with migrateOutfit({ pieces: initialPieces }),
+  // and PiecePicker normalizes that: the variant on screen survives, a stale one
+  // falls back to the default.
+  const seeded = migrateOutfit({ pieces: [{ itemId: "shirt", variantId: "shirt-rolled" }] }, items).pieces;
+  assert.deepEqual(normalizePieceSelection(seeded, items), [{ itemId: "shirt", variantId: "shirt-rolled" }]);
+  const stale = migrateOutfit({ pieces: [{ itemId: "shirt", variantId: "gone" }] }, items).pieces;
+  assert.deepEqual(normalizePieceSelection(stale, items), [{ itemId: "shirt", variantId: "shirt-std" }]);
+});

@@ -238,7 +238,7 @@ export function OutfitPicker({ items, outfit, initialPieces = null, onCancel, on
       items={items}
       initialSelection={initialSelection}
       rules="outfit"
-      confirmLabel="Save"
+      confirmLabel="Save outfit"
       minPieces={0}
       maxPieces={OUTFIT_MAX_PIECES}
       notice={missing > 0 && (
@@ -247,13 +247,21 @@ export function OutfitPicker({ items, outfit, initialPieces = null, onCancel, on
           {clearedOnSave(outfit) && ` Saving also clears ${clearedOnSave(outfit)}, made for the old lineup.`}
         </p>
       )}
-      renderPreview={(selectedPieces) => <OutfitStack items={selectedPieces} emptyMessage="Pick pieces to build the look." />}
+      // O2 · B: filters in a column on the left, the chosen pieces in a tray at
+      // the bottom with the name and Save beside them: you finish where you look.
+      layout="composer"
+      emptyHint="Pick pieces to build the look."
       footer={(
         <>
-          <label className="field">
-            <span>Name</span>
-            <input value={name} maxLength={120} onChange={(event) => setName(event.target.value)} placeholder="Saturday errands" />
-          </label>
+          <input
+            className="piece-picker__tray-input"
+            value={name}
+            maxLength={120}
+            onChange={(event) => setName(event.target.value)}
+            aria-label="Outfit name"
+            aria-invalid={error === "Give this outfit a name." || undefined}
+            placeholder="Name, e.g. Saturday errands"
+          />
           {error && <p className="status error outfit-error" role="alert">{error}</p>}
         </>
       )}
