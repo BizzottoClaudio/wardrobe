@@ -155,6 +155,96 @@
   .piece-picker__card:not(.is-blocked) .piece-picker__card-button:hover .piece-picker__art { transform: none; }
 }
 
+/* ─── Composer layout (the outfit composer, O2 · B) ──────────────────────────
+   Categories and tags in a column on the left, each with its count; the grid
+   takes the rest; the chosen pieces rest in a tray along the bottom, with the
+   name and Save beside them. Below 1080px (COMPOSER_RAIL_QUERY in
+   PiecePicker.jsx) the column folds into a drawer behind a Filters toggle that
+   keeps the active filter in view. Cheat sheets and Travel keep the panel
+   layout above. */
+.piece-picker__workspace { position: relative; display: grid; grid-template-columns: 236px minmax(0, 1fr); flex: 1; min-height: 0; }
+.piece-picker__rail { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 14px 24px 20px; border-right: 1px solid var(--line); }
+.piece-picker__rail[hidden] { display: none; }
+.piece-picker__rail .piece-picker__search { margin-bottom: 6px; }
+.piece-picker__rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Its name labels the column; on a wide window the column needs no visible heading. */
+.piece-picker__workspace:not(.is-folded) .piece-picker__rail-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.piece-picker__rail-title { margin: 0; color: var(--ink); font-size: 15px; font-weight: 550; letter-spacing: -.01em; }
+.piece-picker__rail-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--paper-raised); color: var(--ink-soft); cursor: pointer; }
+.piece-picker__rail-close:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.piece-picker__rail-heading { margin: 14px 0 4px; padding: 0 10px; color: var(--ink-muted); font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.piece-picker__categories { display: grid; gap: 2px; }
+.piece-picker__category { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px 0 12px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background var(--dur-pop) var(--ease-out), border-color var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out); }
+.piece-picker__category-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-picker__category-count { flex: none; color: var(--ink-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.piece-picker__category.is-active { border-color: var(--ink); background: var(--ink); color: var(--paper-raised); }
+.piece-picker__category.is-active .piece-picker__category-count { color: inherit; opacity: .7; }
+.piece-picker__category:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 1px; }
+.piece-picker__rail-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px; }
+.piece-picker__rail-tags .piece-picker__chip { min-height: 36px; padding: 0 12px; }
+.piece-picker__rail-clear { align-self: flex-start; min-height: 36px; margin-top: 12px; padding: 0 10px; border: 0; background: transparent; color: var(--brand); font: inherit; font-size: 12px; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.piece-picker__rail-clear:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; border-radius: var(--r-sm); }
+
+.piece-picker__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.piece-picker__main .piece-picker__grid-pane { flex: 1; }
+
+/* Folded: a drawer over the grid, from the left edge where the column was. */
+.piece-picker__workspace.is-folded { grid-template-columns: minmax(0, 1fr); }
+.piece-picker__workspace.is-folded .piece-picker__rail { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); padding-top: 12px; border-right: 1px solid var(--line); background: var(--paper-warm); box-shadow: var(--shadow-lg); animation: piece-picker-rail-in var(--dur-panel) var(--ease-out); }
+.piece-picker__rail-scrim { position: absolute; z-index: 2; inset: 0; background: rgba(46, 42, 38, .18); animation: piece-picker-fade-in var(--dur-panel) var(--ease-out); }
+@keyframes piece-picker-rail-in { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes piece-picker-fade-in { from { opacity: 0; } }
+.piece-picker__toolbar { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 24px 0; }
+.piece-picker__rail-toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; padding: 0 16px 0 14px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--paper-raised); color: var(--ink-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.piece-picker__rail-toggle svg { flex: none; }
+.piece-picker__rail-toggle-label { flex: none; font-weight: 600; }
+.piece-picker__rail-toggle-summary { min-width: 0; overflow: hidden; color: var(--ink-muted); text-overflow: ellipsis; white-space: nowrap; }
+.piece-picker__rail-toggle-summary::before { content: "·"; margin-right: 8px; color: var(--ink-muted); }
+.piece-picker__rail-toggle.is-filtered { border-color: var(--brand-warm); }
+.piece-picker__rail-toggle.is-filtered .piece-picker__rail-toggle-summary { color: var(--brand); font-weight: 550; }
+.piece-picker__rail-toggle:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.piece-picker__visible-count { flex: none; margin-left: auto; color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ─── Composer tray ──────────────────────────────────────────────────────── */
+.piece-picker__tray { display: flex; align-items: center; gap: 12px 20px; flex: none; padding: 12px 20px max(12px, env(safe-area-inset-bottom)) 24px; border-top: 1px solid var(--line); background: var(--paper-warm); }
+.piece-picker__tray-pieces { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+/* Room around the tiles for their remove badge and focus ring: the list scrolls. */
+.piece-picker__tray-list { display: flex; gap: 12px; min-width: 0; margin: -6px 0; padding: 8px 8px 8px 4px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.piece-picker__tray-list li { flex: none; }
+.piece-picker__tray-piece { position: relative; display: grid; place-items: center; width: 56px; height: 62px; padding: 6px; border: 1px solid var(--glass-border); border-radius: var(--r-sm); background: var(--glass-card); box-shadow: var(--glass-edge), var(--shadow-xs); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--dur-pop) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.piece-picker__tray-piece img { width: 100%; height: 100%; object-fit: contain; filter: var(--shadow-contact); -webkit-user-drag: none; }
+.piece-picker__tray-remove { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--paper-raised); box-shadow: var(--shadow-xs); color: var(--ink-soft); transition: background var(--dur-pop) var(--ease-out), color var(--dur-pop) var(--ease-out); }
+.piece-picker__tray-piece:active { transform: scale(.95); }
+.piece-picker__tray-piece:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 3px; }
+.piece-picker__tray-piece:focus-visible .piece-picker__tray-remove { border-color: var(--brand); background: var(--brand); color: var(--paper-raised); }
+.piece-picker__tray-hint { margin: 0; min-width: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.4; }
+.piece-picker__tray-hint:focus { outline: none; }
+.piece-picker__tray-hint:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 4px; border-radius: 4px; }
+.piece-picker__tray-count { flex: none; color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.piece-picker__tray-finish { display: flex; align-items: flex-start; gap: 12px; flex: none; }
+.piece-picker__tray-footer { display: grid; gap: 6px; width: min(300px, 30vw); }
+.piece-picker__tray-footer > p { margin: 0; font-size: 12px; line-height: 1.35; }
+.piece-picker__tray-input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper-raised); color: var(--ink-soft); font: inherit; font-size: 14px; }
+.piece-picker__tray-input:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.piece-picker__tray-input[aria-invalid="true"] { border-color: var(--error); }
+
+@media (hover: hover) and (pointer: fine) {
+  .piece-picker__category:not(.is-active):hover { border-color: var(--brand-warm); }
+  .piece-picker__rail-toggle:hover,
+  .piece-picker__rail-close:hover { border-color: var(--brand-warm); }
+  .piece-picker__tray-piece:hover { border-color: var(--brand-warm); }
+  .piece-picker__tray-piece:hover .piece-picker__tray-remove { border-color: var(--brand); background: var(--brand); color: var(--paper-raised); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-picker__workspace.is-folded .piece-picker__rail,
+  .piece-picker__rail-scrim { animation: none; }
+  .piece-picker__category,
+  .piece-picker__tray-piece,
+  .piece-picker__tray-remove { transition: none; }
+  .piece-picker__tray-piece:active { transform: none; }
+}
+
 /* ─── Phone: full-screen page with a bottom tray ─────────────────────────── */
 @media (max-width: 860px) {
   .viewer-overlay.piece-picker-overlay { align-items: stretch; padding: 0; }
@@ -180,6 +270,21 @@
   .piece-picker__side-content { gap: 14px; padding-bottom: 4px; }
   /* Expanded, the name and Save error come first: they're what the tray was opened for. */
   .piece-picker__footer { order: -1; }
+
+  /* Composer on a phone: one column, the filters behind their toggle, the tray
+     pinned at the bottom above the home indicator. */
+  .piece-picker__toolbar { gap: 10px; padding: 10px 16px 0; }
+  .piece-picker--composer .piece-picker__grid-pane { padding-bottom: 16px; }
+  .piece-picker__workspace.is-folded .piece-picker__rail { width: min(320px, 88vw); padding: 12px 14px max(16px, env(safe-area-inset-bottom)) 16px; }
+  .piece-picker__category { min-height: 44px; font-size: 14px; }
+  .piece-picker__rail-tags .piece-picker__chip { min-height: 44px; }
+  .piece-picker__rail-clear { min-height: 44px; }
+  .piece-picker__tray { flex-wrap: wrap; gap: 10px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+  .piece-picker__tray-pieces { flex: 1 1 100%; }
+  .piece-picker__tray-piece { width: 48px; height: 52px; padding: 5px; }
+  .piece-picker__tray-finish { flex: 1 1 100%; }
+  .piece-picker__tray-footer { flex: 1; width: auto; }
+  .piece-picker__tray-input { font-size: 16px; }
 }
 
 @media (max-width: 420px) {
