@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowCounterClockwise, Check, MagicWand, SpinnerGap, UploadSimple, X } from "@phosphor-icons/react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ArrowCounterClockwise, CaretRight, Check, MagicWand, SpinnerGap, Trash, UploadSimple, X } from "@phosphor-icons/react";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { api } from "./api.js";
 import { BASE_GARMENT_CATEGORIES, CATEGORY_LABEL, TYPE_MAP } from "./categories.js";
@@ -7,9 +7,9 @@ import { ItemViewer } from "./item-editor.jsx";
 import { ViewerPanel } from "./components/ViewerPanel.jsx";
 import { PanelActions } from "./components/PanelActions.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
-import { ModeledHero } from "./components/ModeledHero.jsx";
 import { EditableTitle } from "./components/EditableTitle.jsx";
-import { GenerateButton, StageChip, StageStatus } from "./components/ModelPhotoControls.jsx";
+import { GenerateButton } from "./components/ModelPhotoControls.jsx";
+import { itemMetaLine } from "./item-sheet.js";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import "./inspo.css";
 import "./wishlist.css";
@@ -217,24 +217,33 @@ function PinCard({ pin, index, wishlistCount, onOpen }) {
 }
 
 // ─── PinViewer ────────────────────────────────────────────────────────────────
-// One panel does everything a pin needs: view the photo large, rename it
-// inline, see/change its category, jot notes, run detection, and delete —
-// replacing the old split between an edit-only modal and CTAs sitting in the
-// grid. Every field auto-saves on its own (like the outfit viewer's rename),
-// so there's no separate Save/Cancel to track.
-function PinViewer({ pin, wishlistCount, onClose, onSave, onDelete, onDetect, openedFrom }) {
+// The detail of one look (I2 · A). Its name and when it was added, then the
+// photo whole — contained, never cropped, and with nothing floating over it —
+// and beside it the pieces detected in it, each a tile that opens that wish, so
+// "3 in wishlist" finally says which three. Category and notes follow as rows,
+// like a garment's details, and the only footer is Delete look: the ✕ in the
+// corner is the one way to close. Every field saves on its own.
+//
+// Detection is the panel's one generation. While nothing has been found it is
+// the primary action, in the pieces' place; once pieces are there it shrinks to
+// a small "Re-detect items" under them.
+export function PinViewer({ pin, pieces = [], onClose, onSave, onDelete, onDetect, onOpenItem = () => {}, openedFrom }) {
   const closeButtonRef = useRef(null);
-  const [notes, setNotes] = useState(pin.notes || "");
   const [detecting, setDetecting] = useState(false);
   const [error, setError] = useState("");
+  // Set while the look is being deleted: the notes row saves what was typed as
+  // the panel unmounts, and a look that is gone has nothing left to save to.
+  const deleting = useRef(false);
 
   useViewerKeyboard(onClose, closeButtonRef);
 
-  const isProcessing = pin.detectStatus === "processing";
-  const isError = pin.detectStatus === "error";
-  const categoryLabel = pin.category ? (CATEGORY_LABEL[pin.category] || pin.category) : null;
+  const busy = detecting || pin.detectStatus === "processing";
+  const failed = pin.detectStatus === "error";
+  const name = pin.name || "";
+  const added = itemMetaLine({ createdAt: pin.createdAt });
 
   const patch = async (fields) => {
+    if (deleting.current) return;
     setError("");
     try {
       const updated = await api(`/api/inspo/${pin.id}`, { method: "PATCH", body: JSON.stringify(fields) });
@@ -257,69 +266,186 @@ function PinViewer({ pin, wishlistCount, onClose, onSave, onDelete, onDetect, op
     }
   };
 
-  // Detection is this panel's one generation, so it goes on the photo like the
-  // item sheet's and outfit viewer's do: the accent pill the first time (or to
-  // retry a failure), a glass chip to run it again over pieces already saved.
-  const detectAction = (detecting || isProcessing) ? (
-    <StageStatus>Detecting items…</StageStatus>
-  ) : wishlistCount && !isError ? (
-    <StageChip
-      icon={<ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />}
-      label="Re-detect items"
-      onClick={handleDetect}
-    />
-  ) : (
-    <GenerateButton
-      icon={<MagicWand size={16} weight="bold" aria-hidden="true" />}
-      label={isError ? "Retry detecting items" : "Detect items"}
-      onGenerate={handleDetect}
-    />
-  );
-
   return (
-    <ViewerPanel ariaLabel={`Inspo pin: ${pin.name || "untitled"}`} onClose={onClose} closeRef={closeButtonRef} openedFrom={openedFrom}>
-      <ModeledHero src={pin.image} alt={pin.name || "Inspiration photo"} showHeading={false}>
-        <div className="stage-action">{detectAction}</div>
-      </ModeledHero>
+    <ViewerPanel
+      ariaLabel={`Look: ${name || "untitled"}`}
+      onClose={onClose}
+      closeRef={closeButtonRef}
+      openedFrom={openedFrom}
+      entryClassName="inspo-look-entry"
+      panelClassName="inspo-look"
+    >
+      <header className="item-heading inspo-look__head">
+        <EditableTitle value={name} placeholder="Unnamed look" ariaLabel="Look name" onChange={(next) => patch({ name: next })} />
+        {added && <p className="item-meta">{added}</p>}
+      </header>
 
-      <div className="viewer-details editing">
-        <EditableTitle
-          value={pin.name || ""}
-          placeholder="Unnamed"
-          ariaLabel="Pin name"
-          onChange={(name) => patch({ name })}
-        />
-        <p className="details-label">
-          {categoryLabel || "Unclassified"}{!!wishlistCount && ` · ${wishlistCount} in wishlist`}
-        </p>
-
-        {isError && <p className="stage-error" role="alert">{pin.detectError || "Detection failed."}</p>}
-
-        <label className="field">
-          <span>Category</span>
-          <select className="select-menu" value={pin.category || ""} onChange={(e) => patch({ category: e.target.value || null })}>
-            <option value="">— unclassified —</option>
-            {BASE_GARMENT_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="field inspo-notes-field">
-          <span>Notes</span>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            onBlur={() => { if (notes !== (pin.notes || "")) patch({ notes }); }}
-            placeholder="What you like about it, where you saw it…"
+      <div className="inspo-look__main">
+        <div className="inspo-look__photo">
+          <OptimizedImage
+            className="inspo-look__img"
+            src={pin.image}
+            alt={name ? `${name}, the inspiration photo` : "Inspiration photo"}
+            sizes="(max-width: 860px) 100vw, 280px"
+            priority
           />
-        </label>
+        </div>
+        <LookPieces
+          pieces={pieces}
+          busy={busy}
+          failed={failed}
+          failure={pin.detectError}
+          onDetect={handleDetect}
+          onOpenItem={onOpenItem}
+        />
+      </div>
 
-        {error && <p className="status error" role="alert">{error}</p>}
+      <div className="inspo-look__rows">
+        <CategoryRow value={pin.category} onChange={(category) => patch({ category })} />
+        <NotesRow key={pin.id} value={pin.notes || ""} onSave={(notes) => patch({ notes })} />
+      </div>
 
-        <PanelActions onDelete={() => onDelete(pin.id)} onCancel={onClose} cancelLabel="Close" />
+      {error && <p className="status error inspo-look__error" role="alert">{error}</p>}
+
+      <div className="inspo-look__foot">
+        <button
+          className="delete-button"
+          type="button"
+          onClick={async () => {
+            deleting.current = true;
+            // onDelete answers whether the look is gone; if not, the panel stays and
+            // its fields save again.
+            if (!(await onDelete(pin.id))) deleting.current = false;
+          }}
+        >
+          <Trash size={15} aria-hidden="true" /> Delete look
+        </button>
       </div>
     </ViewerPanel>
+  );
+}
+
+// The pieces detected in a look: tiles while there are some, the empty state
+// with its one action while there are none. A failed detection says why, and its
+// retry is the primary action again even over pieces already saved.
+function LookPieces({ pieces, busy, failed, failure, onDetect, onOpenItem }) {
+  const headingId = useId();
+  const found = pieces.length > 0;
+  let action;
+  if (busy) {
+    action = (
+      <p className="inspo-look__status" role="status">
+        <SpinnerGap size={15} className="modeled-photo-spinner" aria-hidden="true" /> Detecting items…
+      </p>
+    );
+  } else if (found && !failed) {
+    action = (
+      <button type="button" className="inspo-look__redetect" onClick={onDetect}>
+        <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> Re-detect items
+      </button>
+    );
+  } else {
+    action = (
+      <GenerateButton
+        icon={<MagicWand size={16} weight="bold" aria-hidden="true" />}
+        label={failed ? "Retry detecting items" : "Detect items"}
+        onGenerate={onDetect}
+      />
+    );
+  }
+
+  return (
+    <section className={`inspo-look__pieces${found ? "" : " is-empty"}`} aria-labelledby={headingId} aria-busy={busy || undefined}>
+      <h3 id={headingId} className="inspo-look__label">Found in this look</h3>
+      {found ? (
+        <ul className="inspo-look-pieces">
+          {pieces.map((item) => <LookPiece key={item.id} item={item} onOpen={onOpenItem} />)}
+        </ul>
+      ) : !busy && (
+        <p className="inspo-look__empty">
+          Nothing detected yet. Detect items finds the pieces in this photo and saves them to your wishlist.
+        </p>
+      )}
+      {failed && !busy && <p className="inspo-look__failure" role="alert">{failure || "Detection failed."}</p>}
+      {action}
+    </section>
+  );
+}
+
+function LookPiece({ item, onOpen }) {
+  const type = TYPE_MAP[item.part];
+  const name = item.name || type?.singular || "Wishlist piece";
+  const photo = item.thumbnail || item.image;
+  const note = item.generateStatus === "processing" ? "Making the cutout…" : item.generateStatus === "error" ? "No cutout yet" : "";
+  return (
+    <li className="inspo-look-piece">
+      <button
+        type="button"
+        className="inspo-look-piece__open"
+        onClick={(event) => onOpen(item.id, event.currentTarget)}
+        aria-label={`View ${name}${note ? `, ${note.toLowerCase()}` : ""}`}
+        data-part={item.part}
+        data-testid={`inspo-look-piece-${item.id}`}
+      >
+        <span className="inspo-look-piece__art" aria-hidden="true">
+          {photo && <OptimizedImage src={photo} alt="" sizes="64px" />}
+        </span>
+        <span className="inspo-look-piece__name">{name}</span>
+        {note && <span className="inspo-look-piece__note">{note}</span>}
+      </button>
+    </li>
+  );
+}
+
+// A row, like a garment's details: the label, the value, a caret. The real
+// select lies over the whole row, so a phone opens its native picker and a
+// keyboard gets a plain select. A category stored by an older version (Full
+// look) keeps its own option instead of silently reading as the first one.
+function CategoryRow({ value, onChange }) {
+  const known = !value || BASE_GARMENT_CATEGORIES.some((c) => c.id === value);
+  const label = value ? (CATEGORY_LABEL[value] || value) : "";
+  return (
+    <div className="inspo-look-row inspo-look-row--select">
+      <span className="inspo-look-row__label" aria-hidden="true">Category</span>
+      <span className={`inspo-look-row__value${label ? "" : " is-placeholder"}`} aria-hidden="true">{label || "Choose a category"}</span>
+      <CaretRight className="inspo-look-row__caret" size={13} weight="bold" aria-hidden="true" />
+      <select
+        className="inspo-look-row__select"
+        aria-label="Category"
+        value={value || ""}
+        onChange={(event) => onChange(event.target.value || null)}
+      >
+        <option value="">No category</option>
+        {!known && <option value={value}>{label}</option>}
+        {BASE_GARMENT_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+// Notes write straight into their row and save when the field is left. Escape
+// closes the panel without a blur, so whatever was typed is saved on the way out.
+function NotesRow({ value, onSave }) {
+  const [notes, setNotes] = useState(value);
+  const latest = useRef({ notes, value, onSave });
+  useLayoutEffect(() => { latest.current = { notes, value, onSave }; });
+  useEffect(() => () => {
+    const { notes: typed, value: saved, onSave: save } = latest.current;
+    if (typed !== saved) save(typed);
+  }, []);
+
+  return (
+    <label className="inspo-look-row inspo-look-row--notes">
+      <span className="inspo-look-row__label">Notes</span>
+      <textarea
+        className="inspo-look-row__textarea"
+        value={notes}
+        rows={1}
+        onChange={(event) => setNotes(event.target.value)}
+        onBlur={() => { if (notes !== value) onSave(notes); }}
+        placeholder="What you like about it, where you saw it…"
+      />
+    </label>
   );
 }
 
@@ -500,7 +626,8 @@ export function Inspo({ showImporter, onImporterClose }) {
   const [selectedPinId, setSelectedPinId] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [openedFrom, setOpenedFrom] = useState(null);
-  const openItem = useCallback((id, element) => { setOpenedFrom(element); setSelectedItemId(id); }, []);
+  const [returnToPinId, setReturnToPinId] = useState(null);
+  const openItem = useCallback((id, element) => { setOpenedFrom(element); setReturnToPinId(null); setSelectedItemId(id); }, []);
   const openPin = useCallback((id, element) => { setOpenedFrom(element); setSelectedPinId(id); }, []);
   const [retryingId, setRetryingId] = useState(null);
 
@@ -539,7 +666,22 @@ export function Inspo({ showImporter, onImporterClose }) {
 
   const selectedPin = pins.find((p) => p.id === selectedPinId) || null;
   const selectedItem = wishlistItems.find((item) => item.id === selectedItemId) || null;
-  const selectedPinWishCount = selectedPin ? wishlistItems.filter((item) => item.sourcePinId === selectedPin.id).length : 0;
+  const selectedPinPieces = selectedPin ? wishlistItems.filter((item) => item.sourcePinId === selectedPin.id) : [];
+
+  // A piece opened from its look hands the panel over to the piece, and closing
+  // the piece brings the look back: the look is where the user came from. Two
+  // panels stacked would also both answer one Escape.
+  const openPieceFromPin = useCallback((id) => {
+    setReturnToPinId(selectedPinId);
+    setSelectedPinId(null);
+    setOpenedFrom(null);
+    setSelectedItemId(id);
+  }, [selectedPinId]);
+  const closeItem = () => {
+    setSelectedItemId(null);
+    if (returnToPinId && pins.some((p) => p.id === returnToPinId)) setSelectedPinId(returnToPinId);
+    setReturnToPinId(null);
+  };
 
   const handleImported = (created) => {
     setPins((current) => [...current, ...created]);
@@ -560,8 +702,10 @@ export function Inspo({ showImporter, onImporterClose }) {
       await api(`/api/inspo/${id}`, { method: "DELETE" });
       setPins((current) => current.filter((p) => p.id !== id));
       setSelectedPinId(null);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
     }
   };
 
@@ -577,7 +721,7 @@ export function Inspo({ showImporter, onImporterClose }) {
     try {
       await api(`/api/wishlist/${id}`, { method: "DELETE" });
       setWishlistItems((current) => current.filter((item) => item.id !== id));
-      setSelectedItemId(null);
+      closeItem();
     } catch (e) {
       setError(e.message);
     }
@@ -619,7 +763,8 @@ export function Inspo({ showImporter, onImporterClose }) {
         <PinViewer
           pin={selectedPin}
           openedFrom={openedFrom}
-          wishlistCount={selectedPinWishCount}
+          pieces={selectedPinPieces}
+          onOpenItem={openPieceFromPin}
           onClose={() => setSelectedPinId(null)}
           onSave={handlePinSave}
           onDelete={handlePinDelete}
@@ -631,7 +776,7 @@ export function Inspo({ showImporter, onImporterClose }) {
         <ItemViewer
           item={selectedItem}
           openedFrom={openedFrom}
-          onClose={() => setSelectedItemId(null)}
+          onClose={closeItem}
           onSave={saveItem}
           onDelete={deleteItem}
           deleteLabel="Delete from wishlist"

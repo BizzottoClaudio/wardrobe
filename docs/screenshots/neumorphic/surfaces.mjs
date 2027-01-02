@@ -205,7 +205,8 @@ export const SURFACES = [
   s("inspo", "inspo", (p, c) => open(p, c, "Inspo")),   // one page: Looks (full-bleed photos) on top, Wishlist below
   s("inspo-empty", "inspo", (p, c) => open(p, c, "Inspo", { server: "empty" }), { server: "empty" }),
   s("inspo-wishlist", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.scrollIntoView(".inspo-section--wishlist"); await p.wait(c.settle(1200)); }),   // each wish with the look it came from
-  s("inspo-pin-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(".gallery-item:has(.gallery-item__art--photo)"); await p.wait(c.settle(1600)); }),
+  s("inspo-pin-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".gallery-item:has(.gallery-item__art--photo)", "Black coat, white shirt")); await p.wait(c.settle(1600)); }),   // a look: photo whole, its three pieces beside it, rows below (I2)
+  s("inspo-pin-viewer-empty", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".gallery-item:has(.gallery-item__art--photo)", "Cream on cream")); await p.wait(c.settle(1600)); }),   // a look with nothing detected yet: Detect items
   s("inspo-wishlist-viewer", "inspo", async (p, c) => { await open(p, c, "Inspo"); await p.click(p.css(".inspo-wish__open", "Cream trench coat")); await p.wait(c.settle(1600)); }),
   // Travel
   s("travel", "travel", (p, c) => open(p, c, "Travel")),
