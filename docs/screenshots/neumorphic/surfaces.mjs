@@ -177,7 +177,10 @@ export const SURFACES = [
   // Wardrobe
   s("wardrobe", "wardrobe", async (p, c) => { await open(p, c); await p.wait(c.settle(1500)); }),
   s("wardrobe-empty", "wardrobe", (p, c) => open(p, c, null, { server: "empty" }), { server: "empty" }),
-  s("wardrobe-filter-tops", "wardrobe", async (p, c) => { await open(p, c); await p.click(p.button("Tops")); await p.wait(c.settle(1000)); }),
+  s("wardrobe-filter-tops", "wardrobe", async (p, c) => { await open(p, c); await p.click(p.button(/^Tops\s*\d*$/)); await p.wait(c.settle(1000)); }),
+  // G1: the search row, a search that finds something and one that finds nothing.
+  s("wardrobe-search", "wardrobe", async (p, c) => { await open(p, c); await p.focus("#wardrobe-search-input"); await p.type("black"); await p.wait(c.settle(1000)); }),
+  s("wardrobe-search-empty", "wardrobe", async (p, c) => { await open(p, c); await p.focus("#wardrobe-search-input"); await p.type("zzz"); await p.wait(c.settle(1000)); }),
   s("wardrobe-scrolled", "wardrobe", async (p, c) => { await open(p, c); await p.evaluate(() => { (document.scrollingElement || document.body).scrollTo(0, 1400); }); await p.wait(c.settle(1200)); }),
   // Item sheet
   s("item-viewer", "item", (p, c) => openItem(p, c, "Cream knit sweater")),

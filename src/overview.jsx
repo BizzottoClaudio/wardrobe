@@ -88,15 +88,16 @@ export function Overview({
 
 /**
  * Wardrobe › Pieces (N1): the view for tidying up, moved here from Overview and
- * unchanged inside (search, evidence filters, selection and tags). App draws
- * the Gallery | Pieces tabs above it.
+ * unchanged inside (evidence filters, selection and tags). App draws the
+ * Gallery | Pieces tabs above it, and the search, sort and categories both
+ * views share (G1), inside the same <main> as this view: a <div> here.
  */
 export function WardrobePieces({ onSelectionChange, ...props }) {
   // Leaving Pieces ends its selection: the top bar must not stay hidden for it.
   useEffect(() => () => onSelectionChange?.(0), [onSelectionChange]);
   return (
-    <main className="overview-page overview-page--embedded">
+    <div className="overview-page overview-page--embedded">
       <OverviewPieces {...props} onSelectionChange={onSelectionChange} />
-    </main>
+    </div>
   );
 }

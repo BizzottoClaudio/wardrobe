@@ -147,6 +147,38 @@
   [data-skin="neumorphic"] :where(.category-nav__divider) {
     background: var(--line);
   }
+
+  /* ─── Search row (G1): the field is .overview-search (overview.css); the sort
+     is a raised secondary pill, like the way out of an empty search. ────────── */
+  [data-skin="neumorphic"] :where(.gallery-sort) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    box-shadow: var(--neu-raised-2);
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.gallery-sort__icon) { color: var(--ink-muted); }
+  [data-skin="neumorphic"] :where(.gallery-sort__caret) { color: var(--ink-muted); }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.gallery-sort:not([data-disabled])):hover {
+      border-color: transparent;
+      color: var(--brand);
+    }
+  }
+  [data-skin="neumorphic"] :where(.gallery-sort:not([data-disabled])):active {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+    transform: scale(.97);
+  }
+  [data-skin="neumorphic"] :where(.gallery-sort:has(.gallery-sort__select:focus-visible)) {
+    outline: var(--neu-focus-outline);
+    outline-offset: 2px;
+  }
+  [data-skin="neumorphic"] :where(.gallery-sort[data-disabled]) {
+    opacity: 1;
+    box-shadow: var(--neu-disabled);
+    color: var(--neu-ink-disabled);
+  }
 }
 
 @layer skin.a11y {
@@ -158,6 +190,7 @@
     [data-skin="neumorphic"] :where(.category-nav button):active {
       transform: none;
     }
+    [data-skin="neumorphic"] :where(.gallery-sort):active { transform: none; }
   }
 
   /* More contrast: the tokens already turn every relief into a 1px edge; the
@@ -170,6 +203,7 @@
       color: var(--ink-soft);
     }
     [data-skin="neumorphic"] :where(.category-nav button:not(.active, :disabled)) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.gallery-sort) { border-color: var(--neu-edge); }
   }
 
   /* Forced colours: every shadow is gone, so real borders carry the shapes. */
@@ -207,5 +241,7 @@
       border-color: GrayText;
       color: GrayText;
     }
+    [data-skin="neumorphic"] :where(.gallery-sort) { border-color: ButtonText; }
+    [data-skin="neumorphic"] :where(.gallery-sort:has(.gallery-sort__select:focus-visible)) { outline-color: Highlight; }
   }
 }
