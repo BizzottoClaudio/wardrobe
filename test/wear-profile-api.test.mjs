@@ -34,3 +34,35 @@ test("the wear profile carries each saved outfit's last wear, from an existing l
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("a garment worn on its own counts in the wear profile, not in its outfits", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "wardrobe-wear-profile-item-"));
+  try {
+    const day = "2026-12-30";
+    await writeFile(path.join(dir, "library.json"), JSON.stringify([
+      { id: "tee", name: "tee", part: "upperbody", createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "jeans", name: "jeans", part: "lowerbody" },
+    ]));
+    await writeFile(path.join(dir, "outfits.json"), JSON.stringify([
+      { id: "o-tee", name: "Tee", itemIds: ["tee"] },
+      { id: "o-both", name: "Both", itemIds: ["tee", "jeans"] },
+    ]));
+    await writeFile(path.join(dir, "preferences.json"), JSON.stringify({
+      version: 1,
+      signals: [
+        { type: "item_worn", at: `${day}T08:00:00.000Z`, itemIds: ["tee"], itemId: "tee", source: "wardrobe", idempotencyKey: `worn:${day}:item:tee` },
+        { type: "outfit_worn", at: `${day}T09:00:00.000Z`, itemIds: ["tee", "jeans"], source: "outfits", idempotencyKey: `worn:${day}:o-both` },
+        { type: "item_worn", at: "2026-12-20T08:00:00.000Z", itemIds: ["tee"], itemId: "tee", source: "wardrobe", idempotencyKey: "worn:2026-12-20:item:tee" },
+      ],
+    }));
+    const profile = await loadWearProfile(dir);
+    assert.equal(profile.byItem.tee.wearCount, 2, "the same day as an outfit with it is one wear");
+    assert.equal(profile.byItem.tee.lastWornAt, `${day}T09:00:00.000Z`);
+    assert.equal(profile.byItem.tee.outfitCount, 2);
+    assert.equal(profile.loggedDays, 2);
+    assert.deepEqual(profile.byOutfit["o-tee"], { lastWornAt: null, wearCount: 0 }, "wearing the tee alone is not wearing the outfit");
+    assert.equal(profile.byOutfit["o-both"].wearCount, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowCounterClockwise, Check, DotsThree, ImageSquare, PencilLine, Plus, Sparkle, SpinnerGap, Star, Trash, UploadSimple, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Check, CheckCircle, DotsThree, ImageSquare, PencilLine, Plus, Sparkle, SpinnerGap, Star, Trash, UploadSimple, X } from "@phosphor-icons/react";
 import { OptimizedImage } from "./OptimizedImage.jsx";
 import { useViewerKeyboard } from "./hooks/useViewerKeyboard.js";
 import { useDismiss } from "./hooks/useDismiss.js";
@@ -16,6 +16,7 @@ import { itemVariant, variantImage, variantModeledImage, variantOwnImage } from 
 import { DEFAULT_ITEM_COLOR, changedDraftFields, itemMenuActions, itemMetaLine, unsavedLabel } from "./item-sheet.js";
 import { GenerateButton, RefineComposer, StageError, StageStatus, useRememberedTier } from "./components/ModelPhotoControls.jsx";
 import { moveMenuFocus, useDismissOnOutsidePointer } from "./hooks/usePopover.js";
+import { useItemWornToday } from "./hooks/useWornToday.js";
 
 function rgbToHex(red, green, blue) {
   return `#${[red, green, blue].map((value) => Math.max(0, Math.min(255, value)).toString(16).padStart(2, "0")).join("")}`;
@@ -462,7 +463,18 @@ function AddVariantSheet({ item, sourceVariantId, tier, tiers, onTierChange, tie
   );
 }
 
-export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled, premiumAllowed, provider = null, showModeledPhoto = true, openedFrom = null, initialVariantId = null, outfits = [], onOpenOutfit, deleteLabel = "Delete from wardrobe" }) {
+/**
+ * The garment sheet. On desktop it is wide: the photo on the left, everything
+ * about the piece on the right, and a bar along the bottom with what you do
+ * with it — Add to outfit and Wear today, the sheet's one primary. On a phone
+ * the same sheet is one column, the bar pinned under it.
+ *
+ * The bar is opt-in, for the wardrobe the user dresses from: `wearable` shows
+ * Wear today (a single-garment wear in the log, see shared/item-wear.mjs) and
+ * `onAddToOutfit(item, variantId)` shows Add to outfit. Inspo's wishlist pieces
+ * pass neither and get no bar. `onWorn` runs once a wear has been logged.
+ */
+export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled, premiumAllowed, provider = null, showModeledPhoto = true, openedFrom = null, initialVariantId = null, outfits = [], onOpenOutfit, deleteLabel = "Delete from wardrobe", wearable = false, onWorn, onAddToOutfit }) {
   const closeButtonRef = useRef(null);
   const entryRef = useRef(null);
   const sheetRef = useRef(null);
@@ -522,6 +534,14 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
   // time; resetting on the object itself wiped unsaved edits on every poll.
   const savedFields = JSON.stringify([item.id, item.name, item.part, item.color, item.secondaryColor, item.tags]);
 
+  // Wear today. Also "worn" when an outfit with this piece was logged today:
+  // the log would count the two as one wear anyway.
+  const { isItemWornToday, logItemWear, error: wearError, ready: wearReady } = useItemWornToday();
+  const [wearBusy, setWearBusy] = useState(false);
+  const [wearNotice, setWearNotice] = useState("");
+  const wornToday = wearable && isItemWornToday(item.id, outfits.map((outfit) => outfit.id));
+  const showActionBar = wearable || Boolean(onAddToOutfit);
+
   const handleGenerateModeled = async (chosenTier) => {
     setGenerating(true);
     setGenerateError("");
@@ -578,6 +598,23 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
     if (isDirty) nudgeUnsaved();
     else onOpenOutfit(outfitId);
   }, [isDirty, nudgeUnsaved, onOpenOutfit]);
+
+  const wearToday = async () => {
+    if (!wearReady || wornToday || wearBusy) return;
+    setWearBusy(true);
+    setWearNotice("");
+    const logged = await logItemWear(item);
+    setWearBusy(false);
+    if (!logged) return;
+    setWearNotice(`${item.name || type} logged as worn today.`);
+    onWorn?.();
+  };
+
+  // Leaving for the outfit composer is leaving too, with the same guard.
+  const addToOutfit = () => {
+    if (isDirty) nudgeUnsaved();
+    else onAddToOutfit(item, selectedVariantId);
+  };
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useDismissOnOutsidePointer(menuOpen, moreRef, closeMenu);
@@ -793,20 +830,21 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
       // the user was only dragging.
       onPointerDown={(event) => event.target === event.currentTarget && requestClose()}
     >
-    <div ref={entryRef} className={`viewer-entry${openedFrom ? " viewer-entry--from-card" : ""}`}>
+    <div ref={entryRef} className={`viewer-entry item-sheet-entry${openedFrom ? " viewer-entry--from-card" : ""}`}>
     <aside
       ref={sheetRef}
-      className={`viewer editing item-sheet${hasModeledImage ? " has-modeled-image" : ""}${shaking ? " shake" : ""}`}
+      className={`viewer editing item-sheet${showActionBar ? " item-sheet--actions" : ""}${hasModeledImage ? " has-modeled-image" : ""}${shaking ? " shake" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={draft.name || type}
       {...(isPhone ? dragHandlers : null)}
     >
+      {toolbar}
       <div ref={scrollRef} className="item-sheet__scroll">
+      <div className="item-sheet__media">
       {hasModeledImage ? (
         <ModeledHero src={variantModeledImage(item, selectedVariantId)} alt={`${draft.name || type} worn by a model`} showHeading={false}>
           {garmentArtwork}
-          {toolbar}
           {stageStatus}
           {/* Opened from ⋯, so there is no chip to grow from; it rises from
               the bottom centre, where the photo's actions always sit. */}
@@ -827,10 +865,10 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
       ) : (
         <div className="item-stage">
           {garmentArtwork}
-          {toolbar}
           {stageStatus || (canGenerate && (
             <div className="stage-action">
               <GenerateButton
+                tone="light"
                 icon={<Sparkle size={16} weight="bold" aria-hidden="true" />}
                 label="Generate model photo"
                 busy={generating}
@@ -846,6 +884,7 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
           ))}
         </div>
       )}
+      </div>
 
       <div className="viewer-details editing">
         {(generateError || modeledStatus === "error") && (
@@ -910,6 +949,36 @@ export function ItemViewer({ item, onClose, onSave, onDelete, onGenerateModeled,
         )}
       </div>
       </div>
+
+      {/* What you do with the piece, always in view under it. Wear today is
+          the sheet's one primary; the model photo above is a light button. */}
+      {showActionBar && (
+        <div className="item-sheet__actions" role="group" aria-label="Use this piece">
+          {onAddToOutfit && (
+            <button type="button" className="secondary-button item-sheet__action" onClick={addToOutfit} aria-haspopup="dialog">
+              <Plus size={15} weight="bold" aria-hidden="true" /> Add to outfit
+            </button>
+          )}
+          {wearable && (
+            <button
+              type="button"
+              className={`primary-button item-sheet__action item-sheet__wear${wornToday ? " is-worn" : ""}`}
+              onClick={wearToday}
+              disabled={!wornToday && (!wearReady || wearBusy)}
+              aria-disabled={wornToday || undefined}
+              aria-busy={wearBusy || undefined}
+              title={wornToday ? "Already logged as worn today" : undefined}
+            >
+              {wearBusy
+                ? <SpinnerGap size={16} className="modeled-photo-spinner" aria-hidden="true" />
+                : <CheckCircle size={16} weight={wornToday ? "fill" : "bold"} aria-hidden="true" />}
+              {wornToday ? "Worn today" : "Wear today"}
+            </button>
+          )}
+          <span className="sr-only" role="status" aria-live="polite">{wearNotice}</span>
+          {wearable && wearError && <p className="status error item-sheet__actions-error" role="alert">{wearError}</p>}
+        </div>
+      )}
     </aside>
     </div>
     </div>

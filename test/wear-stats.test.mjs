@@ -229,3 +229,71 @@ test("old logs keep working: signals without itemIds, or with pieces only, are r
   const { byOutfit } = deriveWearStats(signals, { items: wardrobe, outfits });
   assert.deepEqual(byOutfit.commute, { lastWornAt: daysAgo(6), wearCount: 1 }, "saving is an intention, not a wear");
 });
+
+// ---------------------------------------------------------------------------
+// One garment's "Wear today" (item_worn, C1)
+// ---------------------------------------------------------------------------
+
+const wearItem = (itemId, days) => ({ type: "item_worn", at: daysAgo(days), itemIds: [itemId], itemId });
+
+test("item_worn is recordable", () => {
+  assert.equal(SIGNAL_TYPES.has("item_worn"), true);
+});
+
+test("a garment's own wear counts for that garment, dates it, and names nothing else", () => {
+  const { byItem } = deriveWearStats([wearItem("red-jacket", 3)], { items: wardrobe, outfits: [] });
+  assert.deepEqual(
+    { lastWornAt: byItem["red-jacket"].lastWornAt, wearCount: byItem["red-jacket"].wearCount, confidence: byItem["red-jacket"].confidence },
+    { lastWornAt: daysAgo(3), wearCount: 1, confidence: "worn" },
+  );
+  assert.equal(byItem["navy-tee"].wearCount, 0);
+});
+
+test("a garment counts one wear a day, however many times Wear today is tapped", () => {
+  const { byItem } = deriveWearStats([wearItem("navy-tee", 2), wearItem("navy-tee", 2), wearItem("navy-tee", 9)], { items: wardrobe, outfits: [] });
+  assert.equal(byItem["navy-tee"].wearCount, 2);
+  assert.equal(byItem["navy-tee"].lastWornAt, daysAgo(2));
+});
+
+test("Wear today and an outfit with the piece on the same day are one wear, in either order", () => {
+  const itemFirst = deriveWearStats([wearItem("navy-tee", 4), wear(["navy-tee", "olive-pants"], 4)], { items: wardrobe, outfits: [] });
+  const outfitFirst = deriveWearStats([wear(["navy-tee", "olive-pants"], 4), wearItem("navy-tee", 4)], { items: wardrobe, outfits: [] });
+  assert.equal(itemFirst.byItem["navy-tee"].wearCount, 1);
+  assert.equal(outfitFirst.byItem["navy-tee"].wearCount, 1);
+  assert.equal(itemFirst.byItem["olive-pants"].wearCount, 1, "the outfit's other pieces are untouched");
+  // On different days they are two wears.
+  const twoDays = deriveWearStats([wearItem("navy-tee", 5), wear(["navy-tee", "olive-pants"], 4)], { items: wardrobe, outfits: [] });
+  assert.equal(twoDays.byItem["navy-tee"].wearCount, 2);
+});
+
+test("a garment's wear is a logged day for Declutter", () => {
+  const signals = Array.from({ length: MIN_LOGGED_DAYS_FOR_DECLUTTER }, (_, i) => wearItem("navy-tee", i));
+  const result = deriveDeclutter(signals, { items: wardrobe, outfits: [], now: NOW });
+  assert.equal(result.loggedDays, MIN_LOGGED_DAYS_FOR_DECLUTTER);
+  assert.equal(result.unlocked, true);
+  // A day with both an outfit and a single garment logged is still one day.
+  assert.equal(deriveWearStats([wearItem("red-jacket", 1), wear(["navy-tee"], 1)], { items: wardrobe, outfits: [] }).loggedDays, 1);
+});
+
+test("a garment worn alone never dates an outfit, even one made of just that garment", () => {
+  const outfits = [outfitOf("tee-only", ["navy-tee"]), outfitOf("commute", ["navy-tee", "olive-pants"])];
+  const { byOutfit } = deriveWearStats([wearItem("navy-tee", 1)], { items: wardrobe, outfits });
+  assert.deepEqual(byOutfit["tee-only"], { lastWornAt: null, wearCount: 0 });
+  assert.deepEqual(byOutfit.commute, { lastWornAt: null, wearCount: 0 });
+});
+
+test("each piece says how many saved outfits it is in", () => {
+  const outfits = [outfitOf("a", ["navy-tee", "olive-pants"]), outfitOf("b", ["navy-tee"])];
+  const { byItem } = deriveWearStats([], { items: wardrobe, outfits });
+  assert.equal(byItem["navy-tee"].outfitCount, 2);
+  assert.equal(byItem["olive-pants"].outfitCount, 1);
+  assert.equal(byItem["red-jacket"].outfitCount, 0);
+});
+
+test("a garment's checkmark key is told apart from an outfit id", async () => {
+  const { ITEM_WEAR_KEY_PREFIX, itemIdFromWearKey, itemWearKey } = await import("../shared/item-wear.mjs");
+  assert.equal(itemWearKey("tee-1"), `${ITEM_WEAR_KEY_PREFIX}tee-1`);
+  assert.equal(itemIdFromWearKey(itemWearKey("tee-1")), "tee-1");
+  assert.equal(itemIdFromWearKey("00000000-0000-4000-8000-000000000011"), null, "an outfit id names no garment");
+  assert.equal(itemIdFromWearKey(undefined), null);
+});

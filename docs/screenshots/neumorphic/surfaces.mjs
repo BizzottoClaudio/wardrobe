@@ -151,6 +151,14 @@ export const SURFACES = [
   s("item-viewer-variants", "item", (p, c) => openItem(p, c, "Black wool coat")),
   s("item-viewer-more-actions", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click(p.css("[role=dialog] button[aria-label='More actions']")); await p.wait(c.settle(800)); }),
   s("item-viewer-confirm-delete", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click(p.css("[role=dialog] button[aria-label='More actions']")); await p.wait(c.settle(800)); await p.click(p.css("button, [role=menuitem]", /^Delete/)); await p.wait(c.settle(1000)); }),
+  // C1: the bottom bar. "Add to outfit" only opens the composer with the piece picked.
+  // "Cream knit sweater" is in "Weekend layers", worn today in the demo: its bar reads "Worn today".
+  s("item-viewer-add-to-outfit", "item", async (p, c) => { await openItem(p, c, "Black wool coat"); await p.click(p.button("Add to outfit")); await p.wait(c.settle(1500)); }),
+  s("item-viewer-long-name", "item", async (p, c) => {
+    await openItem(p, c, "Camel wool coat");
+    await p.evaluate(() => { const title = document.querySelector("[role=dialog] .item-heading .viewer-title"); if (title) title.textContent = "Camel double-breasted trench coat with storm flap and tortoiseshell buttons"; });
+    await p.wait(c.settle(400));
+  }),
   s("item-viewer-add-variant", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click(p.button("Add a way to wear it")); await p.wait(c.settle(1200)); }),
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards

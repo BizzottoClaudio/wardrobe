@@ -24,7 +24,8 @@ export const SIGNAL_TYPES = new Set([
   "wishlist_removed", // its reversal
   "inspo_added",      // aesthetic reference
   "mirror_submitted", // a wear happened on this date; it cannot name the garments
-  "outfit_worn",      // the only signal about what was worn, not what was intended
+  "outfit_worn",      // a whole outfit put on: what was worn, not what was intended
+  "item_worn",        // one garment put on ("Wear today" on its sheet); names that garment only
 ]);
 
 // How much each signal counts before decay. Wearing an outfit outranks saving it:
@@ -212,26 +213,26 @@ export function derivePreferences(signals = [], { items = [], outfits = [], now 
 // in separate fields all the way to the UI so nothing can quietly promote one
 // into the other.
 
-/** An item wear names garments. Only one signal can do that. */
-const ITEM_WEAR_TYPES = new Set(["outfit_worn"]);
+/** An item wear names garments. A whole outfit's wear, or one garment's. */
+const ITEM_WEAR_TYPES = new Set(["outfit_worn", "item_worn"]);
 
 /**
  * An outfit wear is a whole combination put on together. Kept apart from
- * ITEM_WEAR_TYPES on purpose: a wear of a single garment (the planned
- * "Wear today" on one piece) belongs in ITEM_WEAR_TYPES, so it counts for that
- * piece, and must never be added here — wearing the navy tee alone is not
- * wearing the outfit the navy tee is part of.
+ * ITEM_WEAR_TYPES on purpose: a wear of a single garment ("Wear today" on one
+ * piece, `item_worn`) counts for that piece, and must never be added here —
+ * wearing the navy tee alone is not wearing the outfit the navy tee is part of.
  */
 const OUTFIT_WEAR_TYPES = new Set(["outfit_worn"]);
 
 /**
- * A dated wear only proves the user dressed and logged it that day. A mirror
+ * A dated wear only proves the user dressed and logged it that day. A single
+ * garment's "Wear today" qualifies like an outfit does. A mirror
  * submission qualifies: it is a photo of what is actually on the body. It can
  * never say WHICH garments — perception describes what it sees in the photo and
  * is never matched against the library — so it moves the progress bar and
  * touches no item.
  */
-const DATED_WEAR_TYPES = new Set(["outfit_worn", "mirror_submitted"]);
+const DATED_WEAR_TYPES = new Set(["outfit_worn", "item_worn", "mirror_submitted"]);
 
 /** How long since a piece was last worn before it is worth a second look. */
 export const UNWORN_AFTER_DAYS = 180;
@@ -281,7 +282,11 @@ function ageInDays(value, now) {
 /**
  * Per-item wear facts, rolled from the raw log exactly like everything else here.
  *
- * @returns {{byItem: Record<string, {lastWornAt: string|null, wearCount: number, confidence: "worn"|"styled"|"untouched"}>, byOutfit: Record<string, {lastWornAt: string|null, wearCount: number}>, loggedDays: number}}
+ * A wear is counted once per garment per day when it comes from the garment's
+ * own "Wear today" (see item_worn below); distinct outfits worn the same day
+ * stay distinct wears, as they always were.
+ *
+ * @returns {{byItem: Record<string, {lastWornAt: string|null, wearCount: number, outfitCount: number, confidence: "worn"|"styled"|"untouched"}>, byOutfit: Record<string, {lastWornAt: string|null, wearCount: number}>, loggedDays: number}}
  */
 export function deriveWearStats(signals = [], { items = [], outfits = [] } = {}) {
   const days = new Set();
@@ -294,6 +299,17 @@ export function deriveWearStats(signals = [], { items = [], outfits = [] } = {})
   // Deduping here rather than at write time keeps the log raw and append-only,
   // so a double tap costs nothing and this rule can be changed retroactively.
   const seen = new Set();
+  // A garment's own "Wear today" (item_worn) is one wear of that garment that
+  // day, and only when no outfit logged that day already contains it: tapping
+  // Wear today on the tee and "Wore it" on an outfit with the tee is one wear,
+  // in whichever order the two arrive. Collected first, counted after the loop.
+  const outfitWornDays = new Set();
+  const singleWear = new Map();
+
+  const markWorn = (id, at) => {
+    const previous = lastWorn.get(id);
+    if (!previous || new Date(at) > new Date(previous)) lastWorn.set(id, at);
+  };
 
   for (const signal of signals) {
     if (!signal || !DATED_WEAR_TYPES.has(signal.type)) continue;
@@ -305,19 +321,32 @@ export function deriveWearStats(signals = [], { items = [], outfits = [] } = {})
     const itemIds = itemIdsFrom(signal);
     if (!itemIds.length) continue;
 
+    if (signal.type === "item_worn") {
+      for (const id of new Set(itemIds)) {
+        singleWear.set(`${day}:${id}`, id);
+        markWorn(id, signal.at);
+      }
+      continue;
+    }
+
     const key = `${day}:${[...new Set(itemIds)].sort().join(",")}`;
     if (seen.has(key)) continue;
     seen.add(key);
 
     for (const id of new Set(itemIds)) {
+      outfitWornDays.add(`${day}:${id}`);
       wearCounts.set(id, (wearCounts.get(id) || 0) + 1);
-      const previous = lastWorn.get(id);
-      if (!previous || new Date(signal.at) > new Date(previous)) lastWorn.set(id, signal.at);
+      markWorn(id, signal.at);
     }
   }
 
-  const styled = new Set();
-  for (const outfit of outfits) for (const id of itemIdsFrom(outfit)) styled.add(id);
+  for (const [dayAndId, id] of singleWear) {
+    if (!outfitWornDays.has(dayAndId)) wearCounts.set(id, (wearCounts.get(id) || 0) + 1);
+  }
+
+  // How many saved outfits each piece is in (Declutter shows it beside the wears).
+  const styled = new Map();
+  for (const outfit of outfits) for (const id of new Set(itemIdsFrom(outfit))) styled.set(id, (styled.get(id) || 0) + 1);
 
   const byItem = {};
   for (const item of items) {
@@ -325,6 +354,7 @@ export function deriveWearStats(signals = [], { items = [], outfits = [] } = {})
     byItem[item.id] = {
       lastWornAt: lastWorn.get(item.id) || null,
       wearCount,
+      outfitCount: styled.get(item.id) || 0,
       confidence: wearCount ? "worn" : styled.has(item.id) ? "styled" : "untouched",
     };
   }

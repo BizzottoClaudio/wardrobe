@@ -37,8 +37,12 @@ export function useRememberedTier(provider, premiumAllowed) {
  * One action, its quality behind a caret — the split-button shape of GitHub's
  * "Merge ▾". Without `tiers` it is the same pill with no caret, for actions
  * that have no quality to choose (detecting the pieces in a pin).
+ *
+ * `tone="light"` draws it as a secondary (paper, not the accent) for panels
+ * whose one primary is something else — the garment sheet, where that is
+ * Wear today. Only the look changes.
  */
-export function GenerateButton({ icon, label, busy = false, busyLabel = "Starting…", disabled = false, title, onGenerate, tier, tiers = null, onTierChange, premiumAllowed = true, block = false, tierStateError = "" }) {
+export function GenerateButton({ icon, label, busy = false, busyLabel = "Starting…", disabled = false, title, onGenerate, tier, tiers = null, onTierChange, premiumAllowed = true, block = false, tierStateError = "", tone = "primary" }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const menuRef = useRef(null);
@@ -59,7 +63,7 @@ export function GenerateButton({ icon, label, busy = false, busyLabel = "Startin
   };
 
   return (
-    <div ref={rootRef} className={`generate-button${block ? " generate-button--block" : ""}`}>
+    <div ref={rootRef} className={`generate-button${block ? " generate-button--block" : ""}${tone === "light" ? " generate-button--light" : ""}`}>
       <div className="generate-button__pill">
         <button type="button" className="generate-button__main" disabled={disabled || busy} title={title} onClick={() => onGenerate(tier)}>
           {busy ? <SpinnerGap size={16} className="modeled-photo-spinner" aria-hidden="true" /> : icon}
