@@ -4,35 +4,17 @@ import { OutfitsSection } from "./outfits.jsx";
 import { CheatSheetsArea } from "./cheat-sheets.jsx";
 import { useIsPhone } from "./hooks/useIsPhone.js";
 import { SectionTabs, sectionTabId } from "./components/SectionTabs.jsx";
-import { PageActionButtons, usePageActionsValue } from "./components/page-actions.jsx";
 import { OUTFITS_TABS } from "./navigation.js";
 import "./overview.css";
-
-const NOUNS = { outfits: ["outfit", "outfits"], sheets: ["cheat sheet", "cheat sheets"] };
-
-/**
- * The phone's first row on Outfits and Cheat sheets: the count the page
- * declares, and its actions (Suggest outfit, + Outfit; + Cheat sheet). On
- * desktop the same declaration is in the page header.
- */
-function PhonePageRow({ section }) {
-  const declared = usePageActionsValue();
-  if (!declared) return null;
-  const [one, many] = NOUNS[section];
-  return (
-    <header className="overview-panel-head">
-      <p className="piece-count">{Number.isInteger(declared.count) ? `${declared.count} ${declared.count === 1 ? one : many}` : ""}</p>
-      <div className="overview-panel-head__actions"><PageActionButtons actions={declared} variant="row" /></div>
-    </header>
-  );
-}
 
 /**
  * Outfits and Cheat sheets (N1): two pages in the desktop sidebar, two tabs of
  * the phone's Outfits entry. One component for both so that switching keeps
  * CheatSheetsArea mounted (it stays rendered with an `active` flag, so an open
  * editor and its unsaved draft survive the switch). App owns which one shows.
- * Each section declares its own actions with <PageActions>.
+ * Each section declares its own actions with <PageActions>: on a phone the
+ * primary is the bottom bar's + and Suggest sits in the title row (N2), so the
+ * section starts right under the tabs.
  */
 export function Overview({
   items,
@@ -67,7 +49,6 @@ export function Overview({
       {/* One element with or without the tabs: crossing the breakpoint must not
           remount a section (an open draft). */}
       <div id="overview-panel" {...(isPhone && { role: "tabpanel", "aria-labelledby": sectionTabId("overview", section) })}>
-        {isPhone && <PhonePageRow section={section} />}
         {section === "outfits" && (
           <OutfitsSection
             items={items}

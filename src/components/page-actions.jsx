@@ -18,10 +18,12 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
  *
  * Where they show:
  *   desktop  the page header, right of the title (PageHeader + PageActionButtons)
- *   phone    the page's first row: PageShell's meta row, or Overview's row
- * N2 (the phone's single +) reads `primary` from the same place and calls its
- * `onActivate`. Wardrobe declares Add clothes with `inHeader: false`: the
- * import chip already shows it, with the import's progress.
+ *   phone    (N2) the primary is the + in the middle of the bottom bar
+ *            (BottomNav, through navigation.js plusAction), which calls its
+ *            `onActivate`; the secondary actions sit in the title row, with
+ *            their names (`variant="phone"`). Nothing in the page's first row.
+ * Wardrobe declares Add clothes with `inHeader: false`: on desktop the import
+ * chip already shows it, with the import's progress; on a phone it is the +.
  *
  * Handlers are read at call time, so a page may pass fresh closures on every
  * render without re-registering; the declaration is re-published only when a
@@ -29,7 +31,8 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
  *
  * An action: { id, label, icon?, onActivate(event), disabled?, hint? (tooltip),
  * ariaLabel?, haspopup?, className?, ai? (the AI beam of Suggest and Mirror),
- * inHeader? (false: declared for N2 only) }.
+ * inHeader? (false: not drawn in the desktop header; the phone's + still reads
+ * a primary), shortLabel? (the name shown in the phone's title row) }.
  */
 const PageActionsContext = createContext(null);
 const PageActionsValue = createContext(null);
@@ -93,8 +96,10 @@ export function PageActions(props) {
 function ActionButton({ action, primary, variant }) {
   const Icon = action.icon;
   const row = variant === "row" && primary;
+  const labelled = variant === "phone";
   const className = [
     row ? "overview-panel-head__add" : `top-action ${primary ? "top-action--primary" : "top-action--secondary"}`,
+    labelled ? "top-action--labelled" : "",
     action.ai ? "ai-action" : "",
     action.className ?? "",
   ].filter(Boolean).join(" ");
@@ -110,8 +115,9 @@ function ActionButton({ action, primary, variant }) {
       data-page-action={action.id}
     >
       {Icon && <Icon size={primary ? 16 : 17} weight="bold" aria-hidden="true" />}
-      {/* Row primaries keep their label on a phone; the others follow .top-action (icon-only there). */}
-      {row ? <span>{action.label}</span> : <span className="top-action__label">{action.label}</span>}
+      {/* Row primaries keep their label on a phone; the phone's title row shows its short name;
+          the others follow .top-action (icon-only there). */}
+      {row ? <span>{action.label}</span> : <span className="top-action__label">{labelled ? action.shortLabel ?? action.label : action.label}</span>}
       {action.ai && <span className="ai-action-beam-mask" aria-hidden="true"><span className="ai-action-beam" /></span>}
     </button>
   );
@@ -126,12 +132,14 @@ export function hasShownActions(actions) {
 /**
  * The declared buttons, secondary first and the primary last (D3: one primary
  * per zone, at the trailing end). `variant="header"` draws them as the header's
- * .top-action pills; `"row"` keeps the phone's labelled primary.
+ * .top-action pills; `"row"` keeps a labelled primary; `"phone"` draws the
+ * secondary ones only, with their (short) names, for the phone's title row:
+ * the primary is the + of the bottom bar there (N2).
  */
 export function PageActionButtons({ actions, variant = "header" }) {
   if (!hasShownActions(actions)) return null;
   const secondary = (actions.secondary ?? []).filter((action) => action && action.inHeader !== false);
-  const primary = actions.primary && actions.primary.inHeader !== false ? actions.primary : null;
+  const primary = variant !== "phone" && actions.primary && actions.primary.inHeader !== false ? actions.primary : null;
   return (
     <>
       {secondary.map((action) => <ActionButton key={action.id} action={action} variant={variant} />)}

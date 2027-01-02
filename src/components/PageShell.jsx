@@ -1,6 +1,4 @@
 import { Fragment } from "react";
-import { useIsPhone } from "../hooks/useIsPhone.js";
-import { PageActionButtons, hasShownActions, usePageActionsValue } from "./page-actions.jsx";
 
 /**
  * Standard page layout shell shared by every top-level view
@@ -22,9 +20,10 @@ import { PageActionButtons, hasShownActions, usePageActionsValue } from "./page-
  *                           the count is then on the "All" pill).
  * noun            string – Singular noun (e.g. "piece", "outfit", "pin").
  * nounPlural      string – Plural override. Defaults to noun + "s".
- * actions         node   – CTAs rendered in the top-right of the meta row. Without it, on a
- *                           phone, the row shows the actions the page declares with
- *                           <PageActions> (on desktop they are in the page header).
+ * actions         node   – CTAs rendered in the top-right of the meta row. The actions a page
+ *                           declares with <PageActions> are not drawn here: the page header
+ *                           has them on desktop, the bottom bar's + and the title row on a
+ *                           phone (N2).
  * categories      array  – [{ id, label }] for the filter nav. Omit to hide nav. An entry
  *                           may carry `dividerBefore: true` to open a new group of pills.
  * activeCategory  string – Currently active category id.
@@ -49,8 +48,6 @@ export function PageShell({
   navExtra,
   children,
 }) {
-  const isPhone = useIsPhone();
-  const declared = usePageActionsValue();
   const plural = nounPlural ?? `${noun}s`;
   const countLabel = `${count} ${count === 1 ? noun : plural}`;
 
@@ -59,11 +56,7 @@ export function PageShell({
       <header className="gallery-header">
         <div className="gallery-meta-row">
           {toolbar ?? <p className="piece-count">{countLabel}</p>}
-          {actions ?? (isPhone && hasShownActions(declared) && (
-            <div className="overview-panel-head__actions">
-              <PageActionButtons actions={declared} variant="row" />
-            </div>
-          ))}
+          {actions}
         </div>
 
         {categories && (

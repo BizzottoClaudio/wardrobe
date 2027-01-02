@@ -175,8 +175,9 @@ export function Travel({ items, retiredItems, archiveGeneration, onOpenItem, onR
   const newButton = <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" weight="bold" />New suitcase</Button>;
   return (
     <PageShell count={suitcases.length} noun="suitcase">
-      {/* N1: New suitcase is the page's primary, in the page header (the empty state keeps its own). */}
-      <PageActions count={suitcases.length} countInTitle={false} primary={suitcases.length > 0 ? { id: "new-suitcase", label: "New suitcase", icon: Plus, haspopup: "dialog", onActivate: () => setCreating(true) } : undefined} />
+      {/* N1: New suitcase is the page's primary, in the page header (the empty state keeps its own,
+          so the header leaves it out then); on a phone it is the bottom bar's + on both (N2). */}
+      <PageActions count={suitcases.length} countInTitle={false} primary={{ id: "new-suitcase", label: "New suitcase", icon: Plus, haspopup: "dialog", inHeader: suitcases.length > 0, onActivate: () => setCreating(true) }} />
       {suitcases.length ? (
         <ul data-slot="suitcase-list" className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-5 px-(--page-x) pt-8 pb-24 phone:pt-5 phone:pb-[calc(var(--nav-inset)+1.5rem)]">
           {resolved.map((entry) => {

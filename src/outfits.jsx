@@ -589,13 +589,15 @@ function OutfitViewer({ outfit, itemMap, onClose, onEdit, onDelete, onGenerateMo
   );
 }
 
-// One nudge at a time, on the page gutter, with the action it is asking for
-// attached to it. A nudge that only names a button you have to go find is a
-// notification, not a nudge — so the colour one opens the quiz itself. The
-// wardrobe-coverage nudges carry no button on purpose: the only "add" control
-// is the primary in the top bar, and a button pointing at another button is the
-// same problem wearing a different hat.
-function SuggestionNudges({ items, colorProfile, onOpenColorQuiz }) {
+// One nudge at a time, as a card in the outfits grid (N2: it used to be a
+// banner above it, and the outfits started halfway down a phone). It carries
+// the action it is asking for: a nudge that only names a button you have to go
+// find is a notification, not a nudge — so the colour one opens the quiz
+// itself. The wardrobe-coverage nudges carry no button on purpose: the only
+// "add" control is the page's primary (the phone's +), and a button pointing
+// at another button is the same problem wearing a different hat.
+// Dismissing one is remembered in browser state (dismissedNudges), as before.
+function useSuggestionNudge({ items, colorProfile, onOpenColorQuiz }) {
   const [dismissError, setDismissError] = useState("");
   const browserState = useBrowserState();
   const dismissed = useMemo(() => new Set(browserState.state?.dismissedNudges || []), [browserState.state?.dismissedNudges]);
@@ -610,9 +612,8 @@ function SuggestionNudges({ items, colorProfile, onOpenColorQuiz }) {
     }
   };
 
-  if (!items || !browserState.ready) return (dismissError || browserState.error?.message)
-    ? <p className="status error" role="alert">{dismissError || browserState.error.message}</p>
-    : null;
+  const error = dismissError || (!browserState.ready ? browserState.error?.message || "" : "");
+  if (!items || !browserState.ready) return { nudge: null, error, dismiss, ready: false };
 
   // Coverage, not category: a wardrobe of dresses can already make complete
   // outfits, so telling it that it "has no bottoms" would be both wrong and a
@@ -621,46 +622,53 @@ function SuggestionNudges({ items, colorProfile, onOpenColorQuiz }) {
   const hasTops = coverages.has('upper') || coverages.has('full');
   const hasBottoms = coverages.has('lower') || coverages.has('full');
 
-  const nudges = [];
-
+  let nudge = null;
   if (items.length < 15 && !dismissed.has('few-items')) {
-    nudges.push({ id: 'few-items', msg: "Add more clothes to your wardrobe for better outfit suggestions" });
+    nudge = { id: 'few-items', title: "More pieces, better ideas", msg: "Add more clothes to your wardrobe for better outfit suggestions." };
   } else if (!hasBottoms && !dismissed.has('no-bottoms')) {
-    nudges.push({ id: 'no-bottoms', msg: "You don't have any bottoms yet. Add some for complete outfits." });
+    nudge = { id: 'no-bottoms', title: "No bottoms yet", msg: "Add some for complete outfits." };
   } else if (!hasTops && !dismissed.has('no-tops')) {
-    nudges.push({ id: 'no-tops', msg: "You don't have any tops yet. Add some for complete outfits." });
+    nudge = { id: 'no-tops', title: "No tops yet", msg: "Add some for complete outfits." };
   } else if (!colorProfile && !dismissed.has('no-color')) {
-    nudges.push({
+    nudge = {
       id: 'no-color',
       icon: 'palette',
-      msg: "Know your colors and every suggestion can match your skin tone",
+      title: "Which colours suit you?",
+      msg: "A short quiz, then every suggestion can match your skin tone.",
       actionLabel: "Take the quiz",
       onAction: onOpenColorQuiz,
-    });
+    };
   }
+  return { nudge, error, dismiss, ready: true };
+}
 
-  if (!nudges.length) return dismissError ? <p className="status error" role="alert">{dismissError}</p> : null;
-
-  const nudge = nudges[0];
-
+/** The nudge, as a card the size of an outfit's picture. */
+function NudgeCard({ nudge, onDismiss, disabled }) {
+  const titleId = `outfits-nudge-${nudge.id}`;
   return (
-    <aside className="nudge-banner" key={nudge.id}>
-      {dismissError && <p className="status error" role="alert">{dismissError}</p>}
-      <span className="nudge-banner__icon" aria-hidden="true">
-        {nudge.icon === 'palette' ? <Palette size={16} weight="regular" /> : <Sparkle size={16} weight="regular" />}
-      </span>
-      <p className="nudge-banner__message">{nudge.msg}</p>
-      {nudge.actionLabel && nudge.onAction && (
-        <button type="button" className="secondary-button nudge-banner__action" onClick={nudge.onAction}>
-          {nudge.actionLabel}
+    <aside className="outfits-nudge" aria-labelledby={titleId} data-nudge={nudge.id}>
+      <div className="outfits-nudge__card">
+        <span className="outfits-nudge__icon" aria-hidden="true">
+          {nudge.icon === 'palette' ? <Palette size={20} weight="regular" /> : <Sparkle size={20} weight="regular" />}
+        </span>
+        <h3 className="outfits-nudge__title" id={titleId}>{nudge.title}</h3>
+        <p className="outfits-nudge__message">{nudge.msg}</p>
+        {nudge.actionLabel && nudge.onAction && (
+          <button type="button" className="secondary-button outfits-nudge__action" onClick={nudge.onAction} aria-haspopup="dialog">
+            {nudge.actionLabel}
+          </button>
+        )}
+        <button type="button" className="outfits-nudge__dismiss" onClick={() => onDismiss(nudge.id)} disabled={disabled} aria-label={`Dismiss: ${nudge.title}`}>
+          <X size={16} aria-hidden="true" />
         </button>
-      )}
-      <button type="button" className="nudge-banner__dismiss" onClick={() => dismiss(nudge.id)} disabled={!browserState.ready} aria-label="Dismiss">
-        <X size={16} />
-      </button>
+      </div>
     </aside>
   );
 }
+
+// Where the card goes: third, after the first row of two on a phone (the
+// drawing of N2), at the end of a shorter list, alone when there are none.
+const NUDGE_SLOT = 2;
 
 // The Outfits page (see overview.jsx). It declares + Outfit and Suggest outfit
 // with <PageActions>; the page header draws them (N1).
@@ -787,12 +795,29 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
 
   const viewingOutfit = outfits.find((outfit) => outfit.id === viewingOutfitId) || null;
 
+  const nudgeState = useSuggestionNudge({ items, colorProfile, onOpenColorQuiz });
+  // An empty wardrobe already has the page's empty message saying the same thing.
+  const nudgeCard = nudgeState.nudge && items.length > 0 && <NudgeCard key={nudgeState.nudge.id} nudge={nudgeState.nudge} onDismiss={nudgeState.dismiss} disabled={!nudgeState.ready} />;
+  const renderOutfit = (outfit) => (
+    <OutfitCard
+      key={outfit.id}
+      outfit={outfit}
+      itemMap={itemMap}
+      onOpen={(id, element) => { setOpenedFrom(element); setViewingOutfitId(id); }}
+      wornToday={isWornToday(outfit.id)}
+      wearReady={wearReady}
+      onWear={wearOutfit}
+      lastWornAt={outfitWear.lastWornAt(outfit.id)}
+      lastWornKnown={outfitWear.known}
+    />
+  );
+
   return (
     <section className="outfits-section" aria-label="Outfits">
       {/* N1: the title (with this count) and these actions are the page header's. */}
       <PageActions
         count={loading ? undefined : outfits.length}
-        secondary={[{ id: "suggest-outfit", label: "Suggest outfit", icon: Lightbulb, ai: true, haspopup: "dialog", disabled: items.length < 5, onActivate: openSuggestions }]}
+        secondary={[{ id: "suggest-outfit", label: "Suggest outfit", shortLabel: "Suggest", icon: Lightbulb, ai: true, haspopup: "dialog", disabled: items.length < 5, onActivate: openSuggestions }]}
         primary={{
           id: "new-outfit", label: "Outfit", icon: Plus, haspopup: "dialog", onActivate: openNewOutfit, disabled: !items.length,
           hint: items.length ? undefined : "Add pieces to your wardrobe first",
@@ -800,7 +825,7 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
         }}
       />
 
-      <SuggestionNudges items={items} colorProfile={colorProfile} onOpenColorQuiz={onOpenColorQuiz} />
+      {nudgeState.error && <p className="status error" role="alert">{nudgeState.error}</p>}
 
       <PageStatus
         loading={loading}
@@ -813,21 +838,11 @@ export function OutfitsSection({ items, premiumAllowed = true, provider = null, 
         className="mx-0"
       />
 
-      {!!outfits.length && (
+      {(!!outfits.length || (nudgeCard && !loading)) && (
         <section className="outfits-grid">
-          {outfits.map((outfit) => (
-            <OutfitCard
-              key={outfit.id}
-              outfit={outfit}
-              itemMap={itemMap}
-              onOpen={(id, element) => { setOpenedFrom(element); setViewingOutfitId(id); }}
-              wornToday={isWornToday(outfit.id)}
-              wearReady={wearReady}
-              onWear={wearOutfit}
-              lastWornAt={outfitWear.lastWornAt(outfit.id)}
-              lastWornKnown={outfitWear.known}
-            />
-          ))}
+          {outfits.slice(0, NUDGE_SLOT).map(renderOutfit)}
+          {nudgeCard}
+          {outfits.slice(NUDGE_SLOT).map(renderOutfit)}
         </section>
       )}
 

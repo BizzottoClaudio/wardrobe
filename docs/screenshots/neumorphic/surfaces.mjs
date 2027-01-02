@@ -108,8 +108,8 @@ export async function open(page, ctx, view, { server = "demo" } = {}) {
     // loads of the same commit differ.
     const problem = await page.evaluate((demo) => {
       if (document.querySelector("[data-page-status=error]")) return "a page loading error";
-      // Desktop: the sidebar's Tools (N1); phone: the icons beside the gear.
-      const shortcuts = [...document.querySelectorAll("[data-tool]:not([data-tool=mirror]), .top-actions .top-action--secondary:not(.ai-action)")];
+      // Desktop: the sidebar's Tools (N1); phone: inside the "⋯" menu (N2), not checked here.
+      const shortcuts = [...document.querySelectorAll("[data-tool]:not([data-tool=mirror])")];
       if (demo && shortcuts.length && !shortcuts.some((button) => button.getAttribute("aria-label") === "Declutter" || button.dataset.tool === "declutter")) return "a missing Declutter shortcut";
       return null;
     }, server === "demo");
@@ -122,8 +122,24 @@ export async function open(page, ctx, view, { server = "demo" } = {}) {
   if (view && view !== "Wardrobe") { await page.click(page.button(view)); await page.wait(ctx.settle(1200)); }
 }
 
+// The "⋯" of the phone's title row (N2): the tools and Settings. Desktop has no
+// "⋯" (the sidebar holds them), so this does nothing there.
+async function moreMenu(page, ctx) {
+  if (!await page.exists(page.css(".mobile-more"))) return;
+  await page.click(".mobile-more");
+  await page.locate(page.css("[role=menu]"));
+  await page.wait(ctx.settle(500));
+}
+
+/** A tool (How do I look?, My colours, Declutter): the sidebar's, or the "⋯" menu's on a phone. */
+async function tool(page, ctx, id, text) {
+  await moreMenu(page, ctx);
+  await page.click(page.css(`[data-tool=${id}]`, text));
+}
+
 async function settings(page, ctx, tabName) {
   await open(page, ctx);
+  await moreMenu(page, ctx);
   await page.click(page.button(/^(Open settings|Settings)$/));
   await page.wait(ctx.settle(1200));
   if (tabName) { await page.click(page.css(".settings-tab", tabName)); await page.wait(ctx.settle(1000)); }
@@ -201,9 +217,9 @@ export const SURFACES = [
   s("item-viewer-colors", "item", async (p, c) => { await openItem(p, c, "Cream knit sweater"); await p.click("[aria-controls=item-colors-editor]"); await p.wait(c.settle(1000)); await p.scrollIntoView("#item-colors-editor"); await p.wait(c.settle(600)); }),
   // Hot cards
   // Desktop: the sidebar's Tools (N1); phone: the icons beside the gear.
-  s("color-quiz", "color", async (p, c) => { await open(p, c); await p.click("[data-tool=colors], .top-actions .top-action--secondary:not(.ai-action)"); await p.wait(c.settle(1800)); }),
-  s("color-profile", "color", async (p, c) => { await open(p, c); await p.click(p.css("[data-tool=colors], .top-actions .top-action--secondary", /Autumn|My colours/)); await p.locate(p.css(".modeled-hero-photo")); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
-  s("declutter", "declutter", async (p, c) => { await open(p, c); await p.jsClick('[data-tool=declutter], .top-actions [aria-label="Declutter"]'); await p.wait(c.settle(1800)); }),
+  s("color-quiz", "color", async (p, c) => { await open(p, c); await tool(p, c, "colors"); await p.wait(c.settle(1800)); }),
+  s("color-profile", "color", async (p, c) => { await open(p, c); await tool(p, c, "colors", /Autumn|My colours/); await p.locate(p.css(".modeled-hero-photo")); await p.wait(c.settle(1800)); }, { fakes: ["color-profile"] }),
+  s("declutter", "declutter", async (p, c) => { await open(p, c); await tool(p, c, "declutter"); await p.wait(c.settle(1800)); }),
   // Global actions
   s("import-setup-required", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open setup instructions")); await p.wait(c.settle(1500)); }),
   // Chip in the ready state ("Add clothes"); clicking it would only open the file picker.
@@ -212,7 +228,11 @@ export const SURFACES = [
   s("import-review", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.locate(p.css(".import-review-card")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review"] }),
   s("import-review-queue", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.locate(p.css(".import-review-card")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review-queue"] }),
   s("import-review-details", "import", async (p, c) => { await open(p, c); await p.click(p.button("Open import progress")); await p.click(p.css(".import-review-card__action", "Details")); await p.wait(c.settle(1500)); }, { fakes: ["import-ready", "import-review"] }),
-  s("mirror", "mirror", async (p, c) => { await open(p, c); await p.click(p.button("How do I look?")); await p.wait(c.settle(1500)); }),
+  s("mirror", "mirror", async (p, c) => { await open(p, c); await tool(p, c, "mirror"); await p.wait(c.settle(1500)); }),
+  // N2: the phone's "⋯" open, with the tools and Settings.
+  s("phone-more-menu", "chrome", async (p, c) => { await open(p, c, "Outfits"); await moreMenu(p, c); }, { devices: ["phone"] }),
+  // N2: a disabled + says why (inside an open suitcase nothing is created).
+  s("phone-plus-disabled", "chrome", async (p, c) => { await openSuitcase(p, c, "Lisbon in spring"); await p.click(".bottom-nav__plus"); await p.wait(c.settle(600)); }, { devices: ["phone"] }),
   // Outfits (Overview › Outfits before N1)
   s("overview-outfits", "outfits", (p, c) => open(p, c, "Outfits")),
   s("overview-outfits-empty", "outfits", (p, c) => open(p, c, "Outfits", { server: "empty" }), { server: "empty" }),

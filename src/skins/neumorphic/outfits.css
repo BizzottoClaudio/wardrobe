@@ -1,4 +1,4 @@
-/* N16 · Outfits: the outfit card, its sheet, "Wore it", the nudge banner.
+/* N16 · Outfits: the outfit card, its sheet, "Wore it", the nudge card (N2).
    O1: four cards to a row, pieces gathered on the card's face, name, last wear and "Wore it"
    under it, on the page.
    (The bare .outfit-stack at rest and the .viewer shell are in shared-panel.css.)
@@ -192,33 +192,33 @@
     box-shadow: var(--neu-disabled);
   }
 
-  /* ─── Nudge ──────────────────────────────────────────────────────────────── */
-  /* Information with one action in it: flat, so the raised button is the thing to press. */
-  [data-skin="neumorphic"] :where(.nudge-banner) {
+  /* ─── Nudge card (N2): a card of the grid, flat — information with one action in it,
+     so the raised button is the thing to press ─── */
+  [data-skin="neumorphic"] :where(.outfits-nudge__card) {
     border-color: transparent;
     background: transparent;
     box-shadow: var(--neu-flat);
   }
-  [data-skin="neumorphic"] :where(.nudge-banner__icon) {
+  [data-skin="neumorphic"] :where(.outfits-nudge__icon) {
     border-radius: var(--r-sm);
     background: var(--neu-well);
     box-shadow: var(--neu-inset-1);
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):hover:not(:disabled) {
+    [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):hover:not(:disabled) {
       background: var(--neu-well);
       color: var(--ink-soft);
     }
   }
-  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
+  [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):active:not(:disabled) {
     background: var(--neu-well);
     box-shadow: var(--neu-pressed);
   }
-  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible {
+  [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
-  [data-skin="neumorphic"] :where(.nudge-banner__dismiss):disabled {
+  [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):disabled {
     color: var(--neu-ink-disabled);
     cursor: default;
   }
@@ -230,7 +230,7 @@
     [data-skin="neumorphic"] :where(.outfit-card):active :where(.outfit-card-art),
     [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled),
     [data-skin="neumorphic"] :where(.outfit-stage-switch__tab):active,
-    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
+    [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):active:not(:disabled) {
       transform: none;
     }
   }
@@ -238,7 +238,7 @@
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.viewer-art.outfit-viewer-art),
     [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile),
-    [data-skin="neumorphic"] :where(.nudge-banner),
+    [data-skin="neumorphic"] :where(.outfits-nudge__card),
     [data-skin="neumorphic"] :where(.outfit-outdated) { border-color: var(--neu-edge); }
     [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
     [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
@@ -282,8 +282,8 @@
     [data-skin="neumorphic"] :where(.outfit-viewer-piece-tile) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.outfit-style-tag),
     [data-skin="neumorphic"] :where(.outfit-outdated),
-    [data-skin="neumorphic"] :where(.nudge-banner) { border: 1px solid CanvasText; }
-    [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.outfits-nudge__card) { border: 1px solid CanvasText; }
+    [data-skin="neumorphic"] :where(.outfits-nudge__dismiss):focus-visible { outline-color: Highlight; }
     /* The switch over a photo: a solid Canvas behind it, Highlight for the chosen view. */
     [data-skin="neumorphic"] :where(.outfit-stage-switch) {
       border-color: CanvasText;

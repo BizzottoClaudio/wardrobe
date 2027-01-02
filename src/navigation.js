@@ -65,3 +65,39 @@ export function normalizeView(view) {
   if (view === "overview") return "outfits";
   return PAGE_IDS.includes(view) ? view : "wardrobe";
 }
+
+/**
+ * What the phone's single + creates on each page (N2): its accessible name.
+ * The page's declared primary does the creating; these names hold even when
+ * the page declares nothing, so the disabled + still says what it would do.
+ */
+export const PLUS_LABELS = {
+  wardrobe: "Add clothes",
+  outfits: "New outfit",
+  sheets: "New cheat sheet",
+  inspo: "Add an Inspo photo",
+  travel: "New suitcase",
+};
+
+/**
+ * The phone's + for a page (N2): it activates the page's declared primary.
+ * With nothing to activate — a primary declared disabled, a page that declares
+ * none (inside an open suitcase), the archive not ready yet — it stays in
+ * place, disabled, with the reason it says when tapped.
+ *
+ * @param {object} options
+ * @param {string} options.view  The page (PAGES).
+ * @param {object|null} options.actions  The page's declaration (page-actions.jsx).
+ * @param {"ready"|"loading"|"maintenance"} [options.archive]
+ * @returns {{ label: string, disabled: boolean, reason: string, onActivate: ((event?: Event) => void)|null }}
+ */
+export function plusAction({ view, actions, archive = "ready" }) {
+  const label = PLUS_LABELS[view] ?? "Add";
+  const off = (reason) => ({ label, disabled: true, reason, onActivate: null });
+  if (archive === "maintenance") return off("An archive operation is in progress. Try again when it finishes.");
+  if (archive !== "ready") return off("The wardrobe is still loading.");
+  const primary = actions?.primary;
+  if (!primary) return off(view === "travel" ? "Go back to all suitcases to start a new one." : "Nothing to add on this page.");
+  if (primary.disabled) return off(primary.hint || "Not available right now.");
+  return { label, disabled: false, reason: "", onActivate: primary.onActivate };
+}
