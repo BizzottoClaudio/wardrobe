@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Gear } from "@phosphor-icons/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DotsThree } from "@phosphor-icons/react";
+import { deferred, whenLoaded } from "../deferred.js";
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 
@@ -52,25 +53,85 @@ export function MobileCompactBar({ title, barRef }) {
   );
 }
 
-// `actionCount` is set here and not higher up: when a shortcut arrives, a custom
-// property on the page's root would restyle every card of the wardrobe.
-export function MobileHeadRow({ title, subtitle, onSettings, badge, largeRef, actionCount = 0 }) {
+// The menu's code (base-ui's Menu) is not on the first screen: until it has
+// arrived the "⋯" is a plain button that fetches it, and opens it, when pressed.
+const MoreMenu = deferred(() => import("./MobileMoreMenu.jsx"), "MobileMoreMenu");
+const onIdle = (fn) => (typeof window !== "undefined" && window.requestIdleCallback ? window.requestIdleCallback(fn) : setTimeout(fn, 200));
+
+/**
+ * The "⋯" of the phone's title row (N2): the tools (How do I look?, My colours,
+ * Declutter with its count) and Settings. See MobileMoreMenu.jsx for the props.
+ */
+export function MobileMoreMenu(props) {
+  const [loaded, setLoaded] = useState(MoreMenu.isLoaded);
+  const [openNow, setOpenNow] = useState(false);
+  const placeholderRef = useRef(null);
+  const hadFocus = useRef(false);
+
+  useEffect(() => {
+    if (loaded) return undefined;
+    let live = true;
+    onIdle(() => MoreMenu.preload().then(() => {
+      if (!live) return;
+      hadFocus.current = document.activeElement === placeholderRef.current;
+      setLoaded(true);
+    }, () => {}));
+    return () => { live = false; };
+  }, [loaded]);
+
+  if (loaded) return <MoreMenu {...props} defaultOpen={openNow} focusTrigger={hadFocus.current} />;
   return (
-    <div className="mobile-headrow" style={{ "--top-action-count": actionCount }}>
+    <button
+      type="button"
+      ref={placeholderRef}
+      className="mobile-more"
+      aria-label="More: tools and settings"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      onClick={() => whenLoaded(MoreMenu, () => { setOpenNow(true); setLoaded(true); })}
+    >
+      <DotsThree size={22} weight="bold" aria-hidden="true" />
+      {props.badge}
+    </button>
+  );
+}
+
+/**
+ * The phone's title row: the large title, then the page's actions (the
+ * .top-actions row App places here by CSS: the import's status, Suggest on
+ * Outfits) and the "⋯". The row measures .top-actions so a long title ends in
+ * an ellipsis before it instead of under it; the width is written on this row
+ * only, not higher up, where a custom property would restyle every card.
+ *
+ * @param {object} props
+ * @param {{current: HTMLElement|null}} [props.actionsRef]  The .top-actions row.
+ * @param {unknown} [props.actionsKey]  Changes when .top-actions mounts or unmounts.
+ */
+export function MobileHeadRow({ title, subtitle, largeRef, actionsRef, actionsKey, more }) {
+  const rowRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const actions = actionsRef?.current;
+    if (!row) return undefined;
+    if (!actions || typeof ResizeObserver === "undefined") {
+      row.style.removeProperty("--top-actions-width");
+      return undefined;
+    }
+    const measure = () => row.style.setProperty("--top-actions-width", `${actions.offsetWidth}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, [actionsRef, actionsKey]);
+
+  return (
+    <div className="mobile-headrow" ref={rowRef}>
       <h1 className="mobile-largetitle" ref={largeRef}>
         {title}
       </h1>
-      <button
-        type="button"
-        className="mobile-settings"
-        onClick={onSettings}
-        aria-label="Open settings"
-      >
-        <Gear size={19} aria-hidden="true" />
-        {badge}
-      </button>
+      {more}
       {subtitle && <div className="mobile-subtitle">{subtitle}</div>}
     </div>
   );
 }
-

@@ -694,20 +694,26 @@
 
 .outfit-error { margin: 0; text-align: right; }
 
-/* ─── Nudge banner ──────────────────────────────────────────────────────────
-   Renders in Overview › Outfits (SuggestionNudges in outfits.jsx), which is
-   why it lives here now — it used to sit in suggestions.css. It carries no
-   side gutter of its own: .overview-page already pads by --page-x.
+/* ─── Nudge card ────────────────────────────────────────────────────────────
+   One nudge at a time (useSuggestionNudge in outfits.jsx), as a card in the
+   outfits grid (N2): the size of an outfit's picture, third in the list, so
+   the outfits start right under the tabs instead of under a banner. It grows
+   past 4:5 when its words need more room (aspect-ratio keeps min-height:auto).
 
    Material is the app's inline-card recipe: warm raised fill, light on the
-   top edge, one soft shadow. The old rgba(255,255,255,.08) was effectively
-   invisible on cream. */
-.nudge-banner {
+   top edge, one soft shadow. No garment in it, so nothing in it is coloured
+   but the icon's brand tint. */
+.outfits-nudge { min-width: 0; }
+
+.outfits-nudge__card {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 20px;
-  padding: 12px 14px 12px 16px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  aspect-ratio: 4 / 5;
+  padding: 18px 16px;
   border: 1px solid var(--glass-border);
   border-radius: var(--r-lg);
   background: var(--glass-card);
@@ -716,32 +722,46 @@
   animation: nudge-in var(--dur-panel) var(--ease-out) both;
 }
 
-.nudge-banner__icon {
-  flex: 0 0 30px;
+.outfits-nudge__icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
   border-radius: 50%;
   color: var(--brand-warm);
   background: color-mix(in srgb, var(--brand-warm) 9%, transparent);
 }
 
-.nudge-banner__message {
-  flex: 1;
-  min-width: 0;
+.outfits-nudge__title {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
+  padding-right: 22px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: var(--track-tight);
+  overflow-wrap: anywhere;
 }
 
-.nudge-banner__action { flex: 0 0 auto; }
+.outfits-nudge__message {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 
-.nudge-banner__dismiss {
-  flex: 0 0 auto;
+.outfits-nudge__action { margin-top: 4px; }
+
+.outfits-nudge__dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
-  padding: 5px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   color: var(--ink-muted);
@@ -751,11 +771,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nudge-banner__dismiss:hover { color: var(--ink-soft); background: var(--wash-1); }
+  .outfits-nudge__dismiss:hover { color: var(--ink-soft); background: var(--wash-1); }
 }
 
-.nudge-banner__dismiss:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
-.nudge-banner__dismiss:active { transform: scale(.94); }
+.outfits-nudge__dismiss:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.outfits-nudge__dismiss:active { transform: scale(.94); }
 
 @keyframes nudge-in {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
@@ -763,12 +783,9 @@
 }
 
 @media (max-width: 640px) {
-  /* The action drops under the message rather than squeezing it to two words. */
-  .nudge-banner { flex-wrap: wrap; }
-  .nudge-banner__message { flex: 1 1 100%; order: 1; }
-  .nudge-banner__icon { order: 0; }
-  .nudge-banner__dismiss { order: 0; margin-left: auto; }
-  .nudge-banner__action { order: 2; margin-left: 44px; }
+  .outfits-nudge__card { gap: 6px; padding: 16px 13px 14px; }
+  .outfits-nudge__title { font-size: 14px; }
+  .outfits-nudge__message { font-size: 12px; }
 }
 
 @media (max-width: 640px) {
@@ -788,7 +805,8 @@
   .outfit-card-hover-pieces,
   .outfit-card-hover-piece,
   .outfit-gathered__piece img,
-  .nudge-banner,
+  .outfits-nudge__card,
+  .outfits-nudge__dismiss,
   .outfit-card-spinner { transition: none; animation: none; }
 
   .outfit-card-art { transition-property: opacity, background, border-color, box-shadow; }

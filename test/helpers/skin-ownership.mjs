@@ -16,7 +16,7 @@ export const OWNERSHIP = {
   "declutter.css": ["declutter-*"],
   "mirror.css": ["mirror-*"],
   "overview.css": ["overview-*"],
-  "outfits.css": ["outfit-*", "nudge-banner*", "outfits-*"],
+  "outfits.css": ["outfit-*", "outfits-*"],
   "suggestions.css": ["suggestion-*", "style-memo*", "occasion-*", "deck*", "heart-*"],
   "piece-picker.css": ["piece-picker*"],
   "cheat-editor.css": ["cheat-*"],

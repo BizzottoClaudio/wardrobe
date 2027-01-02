@@ -13,7 +13,7 @@ import { createServer } from "vite";
 // way a page declares its primary action. JSX compiled by Vite, rendered by
 // react-dom/server, as in appearance-settings.test.mjs.
 const root = fileURLToPath(new URL("..", import.meta.url));
-let vite, cacheDir, nav, sidebar, sidebarUi, bottomNav, actions, header, tabs;
+let vite, cacheDir, nav, sidebar, sidebarUi, bottomNav, actions, header, tabs, mobileHeader;
 
 before(async () => {
   cacheDir = mkdtempSync(path.join(tmpdir(), "wardrobe-navigation-"));
@@ -31,6 +31,7 @@ before(async () => {
   actions = await vite.ssrLoadModule("/src/components/page-actions.jsx");
   header = await vite.ssrLoadModule("/src/components/PageHeader.jsx");
   tabs = await vite.ssrLoadModule("/src/components/SectionTabs.jsx");
+  mobileHeader = await vite.ssrLoadModule("/src/components/MobileHeader.jsx");
 });
 
 after(async () => {
@@ -164,4 +165,116 @@ test("the pages that lost their own header declare their actions instead", async
   const app = await read("App.jsx");
   assert.match(app, /id: "add-inspo"/);
   assert.match(app, /id: "add-clothes"[^}]*inHeader: false/);
+});
+
+// N2: on a phone a single + in the middle of the bottom bar creates the right
+// thing for the page; the title row keeps Suggest (Outfits) and a "⋯".
+test("the phone's + is named after what it creates on each page and activates the page's primary", () => {
+  let activated = 0;
+  const declared = (primary) => ({ primary: { onActivate: () => { activated += 1; }, ...primary } });
+  for (const [view, label] of [["wardrobe", "Add clothes"], ["outfits", "New outfit"], ["sheets", "New cheat sheet"], ["inspo", "Add an Inspo photo"], ["travel", "New suitcase"]]) {
+    const plus = nav.plusAction({ view, actions: declared({ id: view, label: "x" }) });
+    assert.equal(plus.label, label, view);
+    assert.equal(plus.disabled, false, view);
+    plus.onActivate();
+  }
+  assert.equal(activated, 5);
+  // Every page has a name for it, also when it declares nothing.
+  for (const id of nav.PAGE_IDS) assert.ok(nav.PLUS_LABELS[id], id);
+});
+
+test("with nothing to create the + stays, disabled, and says why", () => {
+  // A primary declared disabled gives its own reason.
+  const blocked = nav.plusAction({ view: "outfits", actions: { primary: { id: "new-outfit", disabled: true, hint: "Add pieces to your wardrobe first", onActivate() {} } } });
+  assert.deepEqual([blocked.label, blocked.disabled, blocked.reason, blocked.onActivate], ["New outfit", true, "Add pieces to your wardrobe first", null]);
+  // Inside an open suitcase Travel declares nothing.
+  const suitcase = nav.plusAction({ view: "travel", actions: null });
+  assert.equal(suitcase.disabled, true);
+  assert.match(suitcase.reason, /back to all suitcases/);
+  // A declaration with secondary actions only is still nothing to create.
+  assert.equal(nav.plusAction({ view: "inspo", actions: { secondary: [{ id: "x" }] } }).disabled, true);
+  // Before the archive is ready, and during an archive operation, nothing is created.
+  const ready = { primary: { id: "add-clothes", onActivate() {} } };
+  assert.match(nav.plusAction({ view: "wardrobe", actions: ready, archive: "loading" }).reason, /loading/);
+  assert.match(nav.plusAction({ view: "wardrobe", actions: ready, archive: "maintenance" }).reason, /archive operation/);
+});
+
+test("the bar draws the + between Outfits and Inspo, as a button that is not a page", () => {
+  const plus = { label: "New outfit", disabled: false, reason: "", onActivate() {} };
+  const html = renderToStaticMarkup(createElement(bottomNav.BottomNav, { view: "outfits", onSelect() {}, plus }));
+  assert.match(html, /data-plus="true"/);
+  const order = [...html.matchAll(/data-tab="([^"]+)"|class="bottom-nav__plus"/g)].map((match) => match[1] ?? "+");
+  assert.deepEqual(order, ["wardrobe", "outfits", "+", "inspo", "travel"]);
+  const button = html.match(/<button[^>]*class="bottom-nav__plus"[^>]*>/)[0];
+  assert.match(button, /aria-label="New outfit"/);
+  assert.doesNotMatch(button, /aria-current|aria-pressed|aria-disabled/);
+  assert.match(button, /type="button"/);
+  // The reason is announced from a live region that is always there.
+  assert.match(html, /<span class="sr-only" role="status"><\/span>/);
+
+  // Disabled: still a focusable button, described by its reason.
+  const off = renderToStaticMarkup(createElement(bottomNav.BottomNav, { view: "travel", onSelect() {}, plus: { label: "New suitcase", disabled: true, reason: "Go back to all suitcases to start a new one.", onActivate: null } }));
+  const offButton = off.match(/<button[^>]*class="bottom-nav__plus"[^>]*>/)[0];
+  assert.match(offButton, /aria-disabled="true"/);
+  assert.doesNotMatch(offButton, /\sdisabled=""/);
+  const describedBy = offButton.match(/aria-describedby="([^"]+)"/)[1];
+  assert.match(off, new RegExp(`id="${describedBy}"[^>]*>Go back to all suitcases to start a new one\\.<`));
+
+  // Without a + the bar keeps its four entries.
+  const bare = renderToStaticMarkup(createElement(bottomNav.BottomNav, { view: "outfits", onSelect() {} }));
+  assert.doesNotMatch(bare, /bottom-nav__plus|data-plus/);
+});
+
+test("on a phone the title row draws the secondary actions with their short names, never the primary", () => {
+  const noop = () => {};
+  const declared = {
+    secondary: [{ id: "suggest-outfit", label: "Suggest outfit", shortLabel: "Suggest", ai: true, onActivate: noop }],
+    primary: { id: "new-outfit", label: "Outfit", ariaLabel: "New outfit", onActivate: noop },
+  };
+  const html = renderToStaticMarkup(createElement(actions.PageActionButtons, { actions: declared, variant: "phone" }));
+  const buttons = [...html.matchAll(/<button[^>]*data-page-action="([^"]+)"[^>]*>/g)];
+  assert.deepEqual(buttons.map((match) => match[1]), ["suggest-outfit"]);
+  assert.match(buttons[0][0], /top-action--secondary top-action--labelled ai-action/);
+  assert.match(buttons[0][0], /aria-label="Suggest outfit"/);
+  assert.match(html, /<span class="top-action__label">Suggest<\/span>/);
+  assert.doesNotMatch(html, /top-action--primary/);
+  // Desktop keeps the full name.
+  assert.match(renderToStaticMarkup(createElement(actions.PageActionButtons, { actions: declared })), /top-action__label">Suggest outfit</);
+});
+
+test("the phone's title row ends in a \"⋯\" for the tools and Settings, and no gear", () => {
+  const html = renderToStaticMarkup(createElement(mobileHeader.MobileHeadRow, {
+    title: "Outfits",
+    more: createElement(mobileHeader.MobileMoreMenu, { tools: [{ id: "mirror", label: "How do I look?", onOpen() {} }], onSettings() {} }),
+  }));
+  assert.match(html, /<h1 class="mobile-largetitle">Outfits<\/h1>/);
+  assert.match(html, /<button[^>]*class="mobile-more"[^>]*aria-label="More: tools and settings"|<button[^>]*aria-label="More: tools and settings"[^>]*class="mobile-more"/);
+  assert.match(html, /aria-haspopup="menu"/);
+  assert.doesNotMatch(html, /Open settings|mobile-settings/);
+});
+
+test("N2 in the pages: nothing above the outfits but the tabs, the quiz invite is a card of the grid", async () => {
+  const read = (file) => readFile(path.join(root, "src", file), "utf8");
+  const overview = await read("overview.jsx");
+  assert.doesNotMatch(overview, /PhonePageRow|PageActionButtons/);
+  const shell = await read("components/PageShell.jsx");
+  assert.doesNotMatch(shell, /PageActionButtons|usePageActionsValue/);
+
+  const outfits = await read("outfits.jsx");
+  assert.doesNotMatch(outfits, /nudge-banner|SuggestionNudges/);
+  // The card sits inside .outfits-grid, between the outfits, and is dismissed as before.
+  assert.match(outfits, /<section className="outfits-grid">\s*\{outfits\.slice\(0, NUDGE_SLOT\)\.map\(renderOutfit\)\}\s*\{nudgeCard\}\s*\{outfits\.slice\(NUDGE_SLOT\)\.map\(renderOutfit\)\}/);
+  assert.match(outfits, /updateBrowserSet\("dismissedNudges", id, true\)/);
+  assert.match(outfits, /id: 'no-color'[\s\S]*?actionLabel: "Take the quiz"/);
+  assert.match(outfits, /id: "suggest-outfit"[^}]*shortLabel: "Suggest"/);
+
+  const app = await read("App.jsx");
+  assert.match(app, /<BottomNav[^>]*plus=\{plus\}/);
+  assert.match(app, /plusAction\(\{/);
+  assert.match(app, /<MobileMoreMenu tools=\{phoneTools\}/);
+  // The tools are no longer icons of the title row.
+  assert.doesNotMatch(app, /shortcuts\.map/);
+  // Travel's New suitcase is the + on an empty Travel too; the desktop header leaves it to the empty state.
+  const travel = await read("travel.jsx");
+  assert.match(travel, /id: "new-suitcase"[^}]*inHeader: suitcases\.length > 0/);
 });

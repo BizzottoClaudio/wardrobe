@@ -1,5 +1,5 @@
 /* Neumorphic skin: phone chrome and the global top actions (N08).
-   .top-action*, .ai-action*, BottomNav, the compact bar, the gear, the T/P badge.
+   .top-action*, .ai-action*, BottomNav and its + (N2), the compact bar, the "⋯", the T/P badge.
 
    .bottom-nav* and .top-action* are moved by JS and gestures (R8, R9): no transition,
    transform, filter, clip-path, opacity or z-index on them here. Pressed states keep the
@@ -100,19 +100,19 @@
       box-shadow: var(--neu-pressed);
     }
 
-    /* ─── Gear: a raised round button on the page ─── */
-    [data-skin="neumorphic"] :where(.mobile-settings) {
+    /* ─── "⋯" (N2, was the gear): a raised round button on the page ─── */
+    [data-skin="neumorphic"] :where(.mobile-more) {
       border-color: transparent;
       background: var(--neu-face) border-box;
       color: var(--ink-soft);
       box-shadow: var(--neu-raised-2);
       transition: var(--neu-move);
     }
-    [data-skin="neumorphic"] :where(.mobile-settings):active {
+    [data-skin="neumorphic"] :where(.mobile-more):active {
       background: var(--neu-well);
       box-shadow: var(--neu-pressed);
     }
-    [data-skin="neumorphic"] :where(.mobile-settings):focus-visible {
+    [data-skin="neumorphic"] :where(.mobile-more):focus-visible {
       outline: var(--neu-focus-outline);
       outline-offset: 2px;
     }
@@ -167,10 +167,47 @@
     [data-skin="neumorphic"] :where(.bottom-nav__label) {
       font-size: 10px;
     }
+
+    /* ─── The + (N2): the bar's one brand-filled control, raised out of it ─── */
+    [data-skin="neumorphic"] :where(.bottom-nav__plus) {
+      border-color: transparent;
+      background: var(--neu-brand-face) border-box;
+      color: var(--paper);
+      box-shadow: var(--neu-brand-raised);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__plus):active {
+      background: var(--brand);
+      box-shadow: var(--neu-brand-pressed);
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__plus):focus-visible {
+      outline: var(--neu-focus-outline);
+      outline-offset: 3px;
+    }
+    /* Nothing to create on this page: flat, disabled ink, like every disabled control. */
+    [data-skin="neumorphic"] :where(.bottom-nav__plus)[aria-disabled="true"] {
+      border-color: transparent;
+      background: transparent;
+      color: var(--neu-ink-disabled);
+      box-shadow: var(--neu-disabled);
+    }
+    /* Why it is disabled: a floating note above the bar. */
+    [data-skin="neumorphic"] :where(.bottom-nav__hint) {
+      border-color: transparent;
+      background: var(--neu-ground);
+      color: var(--ink);
+      box-shadow: var(--neu-float-1);
+    }
+
+    /* ─── The "⋯" menu: Declutter's count sits in a small well ─── */
+    [data-skin="neumorphic"] :where(.mobile-more__count) {
+      background: var(--neu-well);
+      color: var(--ink-soft);
+      box-shadow: var(--neu-inset-1);
+    }
   }
 
   @media (max-width: 860px) and (hover: hover) and (pointer: fine) {
-    [data-skin="neumorphic"] :where(.mobile-settings):hover {
+    [data-skin="neumorphic"] :where(.mobile-more):hover {
       color: var(--brand);
     }
     [data-skin="neumorphic"] :where(.bottom-nav__tab):not([aria-current="page"]):hover {
@@ -210,9 +247,17 @@
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.top-action--secondary),
     [data-skin="neumorphic"] :where(.top-action--primary),
-    [data-skin="neumorphic"] :where(.mobile-settings),
-    [data-skin="neumorphic"] :where(.bottom-nav) {
+    [data-skin="neumorphic"] :where(.mobile-more),
+    [data-skin="neumorphic"] :where(.bottom-nav),
+    [data-skin="neumorphic"] :where(.bottom-nav__plus) {
       border-color: ButtonText;
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__plus)[aria-disabled="true"] {
+      border-color: GrayText;
+      color: GrayText;
+    }
+    [data-skin="neumorphic"] :where(.bottom-nav__hint) {
+      border-color: CanvasText;
     }
     [data-skin="neumorphic"] :where(.mobile-compactbar)::before {
       border-color: CanvasText;

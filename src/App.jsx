@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Broom, Palette, Plus } from "@phosphor-icons/react";
+import { Broom, MagicWand, Palette, Plus } from "@phosphor-icons/react";
 import { WardrobeImportFlow } from "./import-flow.jsx";
 import { api } from "./api.js";
 import { loadImportConfig } from "./import-config.js";
@@ -13,7 +13,7 @@ import { PageShell } from "./components/PageShell.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
 import { useTypeFilteredItems } from "./hooks/useTypeFilteredItems.js";
 import { BottomNav } from "./components/BottomNav.jsx";
-import { MobileCompactBar, MobileHeadRow, useMobileHeaderScroll } from "./components/MobileHeader.jsx";
+import { MobileCompactBar, MobileHeadRow, MobileMoreMenu, useMobileHeaderScroll } from "./components/MobileHeader.jsx";
 import { useChromeScroll } from "./hooks/useChromeScroll.js";
 import "./components/mobile-chrome.css";
 import { RESUME_KEY as ONBOARDING_RESUME_KEY, SWITCHED_KEY as PROVIDER_SWITCHED_KEY } from "./onboarding-keys.js";
@@ -28,7 +28,7 @@ import { PageActionButtons, PageActions, PageActionsProvider, usePageActionsRegi
 import { SectionTabs, sectionTabId } from "./components/SectionTabs.jsx";
 import { useNavCounts } from "./hooks/useNavCounts.js";
 import { useIsPhone } from "./hooks/useIsPhone.js";
-import { WARDROBE_VIEWS, normalizeView, pageLabel, phoneTabOf } from "./navigation.js";
+import { WARDROBE_VIEWS, normalizeView, pageLabel, phoneTabOf, plusAction } from "./navigation.js";
 
 // Everything that is not on the first screen, each in its own chunk.
 // Outfits and Cheat sheets, and Wardrobe › Pieces (N1).
@@ -394,9 +394,9 @@ export function App() {
   }, []);
 
   // The tools (N1): How do I look?, My colours and Declutter. On desktop they
-  // are the sidebar's Tools group, on every page; on a phone, until N2, they
-  // stay icon buttons beside the gear (My colours and Declutter on Wardrobe).
-  // The label stays short; the longer sentence lives in the tooltip.
+  // are the sidebar's Tools group, on a phone the "⋯" of the title row (N2),
+  // on every page. The label stays short; the longer sentence lives in the
+  // tooltip (desktop) or under the label (the phone's menu).
   const colorShortcut = useMemo(() => {
     const season = colorProfile && (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason]);
     return {
@@ -428,16 +428,32 @@ export function App() {
     return { ...base, hint: `Learning what you actually wear: ${wear.loggedDays} / ${wear.daysNeeded} days logged.` };
   }, [wear, retiredItems.length]);
 
-  const shortcuts = isPhone && view === "wardrobe" && archiveReady ? [colorShortcut, declutterShortcut].filter(Boolean) : [];
-  // How many icons share the phone's title row (import + mirror + shortcuts),
-  // so mobile-chrome.css can keep the title clear of them.
-  const topActionCount = archiveMaintenanceActive ? 0 : 2 + shortcuts.length;
-
   const sidebarTools = [
     { id: "mirror", hint: "A photo in, honest advice out.", onOpen: (from) => mirrorOpenRef.current?.(from) },
     { id: "colors", hint: colorShortcut.hint, onOpen: colorShortcut.onOpen },
     declutterShortcut && { id: "declutter", hint: declutterShortcut.hint, count: declutterShortcut.count, onOpen: declutterShortcut.onOpen },
   ].filter(Boolean).map((tool) => ({ ...tool, disabled: !archiveReady || archiveMaintenanceActive }));
+
+  // The same tools in the phone's "⋯" (N2), with what the tooltip says on
+  // desktop written under the label where it tells something: your palette,
+  // or how far Declutter is from unlocking.
+  const phoneSeason = colorProfile && (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason]);
+  const phoneTools = [
+    { id: "mirror", label: "How do I look?", icon: <MagicWand size={18} />, onOpen: (from) => mirrorOpenRef.current?.(from) },
+    { id: "colors", label: "My colours", icon: colorShortcut.icon, detail: phoneSeason ? phoneSeason.label : undefined, onOpen: colorShortcut.onOpen },
+    declutterShortcut && {
+      id: "declutter", label: "Declutter", icon: declutterShortcut.icon, count: declutterShortcut.count,
+      detail: wear && !wear.unlocked ? `${wear.loggedDays} / ${wear.daysNeeded} days logged` : undefined,
+      onOpen: declutterShortcut.onOpen,
+    },
+  ].filter(Boolean).map((tool) => ({ ...tool, disabled: !archiveReady || archiveMaintenanceActive }));
+
+  // The phone's + (N2): the page's declared primary, or the reason it has none.
+  const plus = plusAction({
+    view,
+    actions: pageActions,
+    archive: archiveMaintenanceActive ? "maintenance" : archiveReady ? "ready" : "loading",
+  });
 
   // The sidebar's counts: Wardrobe and Outfits from this component's state, the
   // others read apart; the page on screen publishes its own live count.
@@ -712,44 +728,35 @@ export function App() {
               the other pages the chip shows only while an import has something
               to say). The import stays mounted on every page for the
               window-wide drop and paste, and Mirror for its panel, opened from
-              the sidebar. At phone width mobile-chrome.css puts this row,
-              icon-only, beside the gear: import, Mirror and, on Wardrobe, My
-              colours and Declutter, as before N1 (N2 replaces it). */}
+              the sidebar. At phone width (N2) mobile-chrome.css puts this row
+              in the title row, left of the "⋯": the import's chip only while
+              it has something to say (a photo being read, pieces to review,
+              Setup required), and the page's secondary actions with their
+              names (Suggest on Outfits). The primary is the bottom bar's +. */}
           {!archiveMaintenanceActive && <div className="top-actions border-r-0 pr-0 desktop:ml-auto" ref={topActionsRef} data-hidden="false" data-overview-selection={view === "wardrobe" && wardrobeView === "pieces" && piecesSelectionCount > 0 ? "true" : "false"}>
             <WardrobeImportFlow
               onGarmentApproved={addImportedItem}
               externalSetup={aiSetup}
-              quiet={!isPhone && view !== "wardrobe"}
+              // Phone: Add clothes is the +, so the chip is there only for the
+              // import's progress, and for Setup required (red) until it is done.
+              quiet={isPhone ? aiSetup?.ready !== false : view !== "wardrobe"}
               activateRef={importActivateRef}
             />
-            {!isPhone && <PageActionButtons actions={pageActions} />}
+            <PageActionButtons actions={pageActions} variant={isPhone ? "phone" : "header"} />
             {/* Remounts on every view change (key={view}) so the spark
-                animation replays on arrival. */}
-            <Mirror key={view} items={items} hideTrigger={!isPhone} openRef={mirrorOpenRef} />
-            {shortcuts.map((shortcut) => (
-              <button
-                key={shortcut.id}
-                type="button"
-                className="top-action top-action--secondary"
-                onClick={shortcut.onOpen}
-                title={shortcut.hint}
-                aria-label={shortcut.label}
-              >
-                {shortcut.icon}
-                <span className="top-action__label">{shortcut.label}</span>
-                {!!shortcut.count && <span className="top-action__count">{shortcut.count}</span>}
-              </button>
-            ))}
+                animation replays on arrival. Opened from the sidebar's Tools
+                (desktop) or the "⋯" (phone). */}
+            <Mirror key={view} items={items} hideTrigger openRef={mirrorOpenRef} />
           </div>}
         </PageHeader>
 
         <div className="app-shell__page">
           <MobileHeadRow
             title={phoneTitle}
-            onSettings={openSettings}
-            badge={<AiModeBadge setup={aiSetup} />}
             largeRef={largeRef}
-            actionCount={topActionCount}
+            actionsRef={topActionsRef}
+            actionsKey={`${archiveMaintenanceActive}:${isPhone}`}
+            more={isPhone && <MobileMoreMenu tools={phoneTools} onSettings={openSettings} badge={<AiModeBadge setup={aiSetup} />} />}
           />
 
           {!archiveReady ? (
@@ -788,7 +795,7 @@ export function App() {
             />
           ) : (
             <>
-              {/* Declared for N2 (the phone's single +): the import chip draws it. */}
+              {/* The phone's + (N2); on desktop the import chip draws it. */}
               <PageActions primary={{ id: "add-clothes", label: "Add clothes", icon: Plus, inHeader: false, onActivate: () => importActivateRef.current?.() }} />
               <div className="px-(--page-x) pt-3 phone:pt-2">
                 <SectionTabs
@@ -871,7 +878,7 @@ export function App() {
           )}
         </div>
 
-        <BottomNav view={view} onSelect={setView} navRef={bottomNavRef} />
+        <BottomNav view={view} onSelect={setView} navRef={bottomNavRef} plus={plus} />
 
         {archiveReady && selectedItem && (() => {
           // Only a piece still in the wardrobe is worn or styled: Travel also opens set-aside ones.
