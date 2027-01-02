@@ -196,12 +196,18 @@ function buildFeatures(item, text, subtype) {
   return features;
 }
 
-function parseQuery(query) {
+function parseQuery(query, { prefix = false } = {}) {
   const normalized = normalizeOverviewText(query);
   if (!normalized) return [];
   const tokens = normalized.split(" ");
+  // While someone is still typing, the last word may be unfinished: with
+  // `prefix`, "cre" also finds "cream" (the finished word still matches as
+  // before). A query that ends in a space is not being typed any more.
+  const partial = prefix && !/\s$/.test(String(query)) ? tokens.at(-1) : null;
   const groups = [];
+  let lastStart = 0;
   for (let index = 0; index < tokens.length;) {
+    lastStart = index;
     if (tokens[index] === "linen" && tokens[index + 1] === "look") {
       groups.push({ alternatives: ["linenlook"] });
       index += 2;
@@ -226,13 +232,20 @@ function parseQuery(query) {
       index += 1;
     }
   }
+  // Only a last group made of that one word: "polo shir" must not widen to
+  // every shirt because "shir" begins one.
+  if (partial && lastStart === tokens.length - 1) groups.at(-1).prefix = partial;
   return groups;
 }
 
+function hasWordStarting(text, start) {
+  return Boolean(text && start) && (` ${text}`).includes(` ${start}`);
+}
+
 function matchesQuery(entry, queryGroups) {
-  return queryGroups.every(({ alternatives, standaloneSubtype }) => {
+  return queryGroups.every(({ alternatives, standaloneSubtype, prefix }) => {
     const text = standaloneSubtype ? entry.typeSearchText : entry.searchText;
-    return alternatives.some((term) => hasPhrase(text, term));
+    return alternatives.some((term) => hasPhrase(text, term)) || (prefix ? hasWordStarting(entry.searchText, prefix) : false);
   });
 }
 
@@ -268,8 +281,13 @@ export function buildOverviewIndex(items = []) {
   });
 }
 
-export function filterOverviewIndex(index, query = "", facet = null) {
-  const queryGroups = parseQuery(query);
+/**
+ * `options.prefix`: the last word of the query may be unfinished (a search box
+ * filtering as you type). Off by default, so every earlier caller matches whole
+ * words as before.
+ */
+export function filterOverviewIndex(index, query = "", facet = null, options = {}) {
+  const queryGroups = parseQuery(query, options);
   return index.filter((entry) => matchesQuery(entry, queryGroups) && matchesFacet(entry, facet));
 }
 
@@ -307,8 +325,8 @@ function compareEntries(first, second) {
     || String(first.id).localeCompare(String(second.id), "en");
 }
 
-export function buildOverviewSections(index, query = "", facet = null) {
-  const filtered = filterOverviewIndex(index, query, facet);
+export function buildOverviewSections(index, query = "", facet = null, options = {}) {
+  const filtered = filterOverviewIndex(index, query, facet, options);
   return AREA_ORDER.map((areaId) => {
     const entries = filtered.filter((entry) => entry.area === areaId).sort(compareEntries);
     if (!entries.length) return null;

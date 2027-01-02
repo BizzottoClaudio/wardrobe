@@ -18,6 +18,8 @@ import { PageActionButtons, hasShownActions, usePageActionsValue } from "./page-
  * Props
  * ─────
  * count           number – Item count shown in the top-left label.
+ * toolbar         node   – Takes the count label's place (Wardrobe's search and sort row, G1:
+ *                           the count is then on the "All" pill).
  * noun            string – Singular noun (e.g. "piece", "outfit", "pin").
  * nounPlural      string – Plural override. Defaults to noun + "s".
  * actions         node   – CTAs rendered in the top-right of the meta row. Without it, on a
@@ -38,6 +40,7 @@ export function PageShell({
   noun,
   nounPlural,
   actions,
+  toolbar,
   categories,
   activeCategory,
   onCategory,
@@ -55,7 +58,7 @@ export function PageShell({
     <main className="gallery-pane">
       <header className="gallery-header">
         <div className="gallery-meta-row">
-          <p className="piece-count">{countLabel}</p>
+          {toolbar ?? <p className="piece-count">{countLabel}</p>}
           {actions ?? (isPhone && hasShownActions(declared) && (
             <div className="overview-panel-head__actions">
               <PageActionButtons actions={declared} variant="row" />

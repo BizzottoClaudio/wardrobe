@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, MagnifyingGlass, Plus, SpinnerGap, X } from "@phosphor-icons/react";
+import { Check, Plus, SpinnerGap, X } from "@phosphor-icons/react";
 import { api } from "./api.js";
 import { GalleryItem } from "./gallery-item.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
-import { buildOverviewIndex, buildOverviewSections, commonOverviewTags, filterOverviewIndex, overviewSuggestions } from "../shared/overview-index.mjs";
+import { buildOverviewSections, commonOverviewTags, overviewSuggestions } from "../shared/overview-index.mjs";
+import { DEFAULT_WARDROBE_SORT, WARDROBE_SEARCH, buildWardrobeIndex, searchWardrobe, wardrobeComparator } from "../shared/wardrobe-browse.mjs";
 
 function TagEditor({ selected, tags, suggestions, inputRef, inputId, listId, disabled, saving, error, status, value, onValue, onSubmit, onRemove }) {
   const selectedCount = selected.length;
@@ -51,11 +52,15 @@ function TagEditor({ selected, tags, suggestions, inputRef, inputId, listId, dis
   );
 }
 
-// The Pieces section of Overview: search, evidence facets, bulk selection and
-// the tag editor. Mounted only while Pieces is the active section, so its
-// query and selection reset when you leave it (see overview.jsx).
-export function OverviewPieces({ items, loading = false, error = "", selectedItemId = null, onOpenItem, onItemsUpdated, onSelectionChange }) {
-  const [query, setQuery] = useState("");
+// Wardrobe › Pieces: evidence facets, bulk selection and the tag editor.
+// Search, category, palette filter and sort are Wardrobe's (G1), shared with
+// the Gallery view and drawn above both: `query`, `part`, `extraFilter` and
+// `sort` come from there, and `onClearFilters` resets them. Mounted only while
+// Pieces is the active view, so its facet and selection reset when you leave it.
+export function OverviewPieces({
+  items, loading = false, error = "", selectedItemId = null, onOpenItem, onItemsUpdated, onSelectionChange,
+  query = "", part = "all", extraFilter = null, sort = DEFAULT_WARDROBE_SORT, wearByItem = null, onClearFilters,
+}) {
   const [facet, setFacet] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [tagDraft, setTagDraft] = useState("");
@@ -68,9 +73,23 @@ export function OverviewPieces({ items, loading = false, error = "", selectedIte
   const mobileGesture = useRef(null);
   const suppressToggleClick = useRef(false);
 
-  const index = useMemo(() => buildOverviewIndex(items), [items]);
-  const results = useMemo(() => filterOverviewIndex(index, query, facet), [index, query, facet]);
-  const sections = useMemo(() => buildOverviewSections(index, query, facet), [index, query, facet]);
+  const index = useMemo(() => buildWardrobeIndex(items), [items]);
+  // The shared category and palette filter narrow what the sections are built
+  // from; the selection still spans the whole wardrobe (hidden pieces stay
+  // selected, and say so).
+  const scoped = useMemo(
+    () => index.filter((entry) => (part === "all" || entry.item.part === part) && (!extraFilter || extraFilter(entry.item))),
+    [index, part, extraFilter],
+  );
+  const results = useMemo(() => searchWardrobe(scoped, query, facet), [scoped, query, facet]);
+  const sections = useMemo(() => {
+    const built = buildOverviewSections(scoped, query, facet, WARDROBE_SEARCH);
+    // The default keeps Pieces' own order inside each section; any other sort
+    // reorders the pieces of each section the way the gallery orders them.
+    if (sort === DEFAULT_WARDROBE_SORT) return built;
+    const compare = wardrobeComparator(sort, { wearByItem });
+    return built.map((section) => ({ ...section, entries: [...section.entries].sort((a, b) => compare(a.item, b.item)) }));
+  }, [scoped, query, facet, sort, wearByItem]);
   const suggestions = useMemo(() => overviewSuggestions(items), [items]);
   const visibleIds = useMemo(() => new Set(results.map((entry) => entry.id)), [results]);
   const selected = useMemo(() => index.filter((entry) => selectedIds.has(entry.id)), [index, selectedIds]);
@@ -166,21 +185,7 @@ export function OverviewPieces({ items, loading = false, error = "", selectedIte
   let cardIndex = 0;
   return (
     <section className="overview-pieces" aria-label="Pieces">
-      <div className="overview-toolbar">
-        <div className="overview-search" role="search">
-          <MagnifyingGlass size={19} weight="regular" aria-hidden="true" />
-          <label className="sr-only" htmlFor="overview-search-input">Search your wardrobe</label>
-          <input
-            id="overview-search-input"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by garment, color, fabric…"
-            autoComplete="off"
-            spellCheck="false"
-          />
-          {query && <button type="button" className="overview-search__clear" aria-label="Clear search" onClick={() => setQuery("")}><X size={17} aria-hidden="true" /></button>}
-        </div>
+      {(facet || hiddenSelectedCount > 0) && <div className="overview-toolbar">
         {facet && (
           <div className="overview-active-filter">
             <span>Filtered by</span>
@@ -189,15 +194,15 @@ export function OverviewPieces({ items, loading = false, error = "", selectedIte
           </div>
         )}
         {hiddenSelectedCount > 0 && <p className="overview-hidden-selection" aria-live="polite">{hiddenSelectedCount} selected {hiddenSelectedCount === 1 ? "piece is" : "pieces are"} hidden by current filters.</p>}
-      </div>
+      </div>}
 
       <div className="overview-layout">
         <div className="overview-main">
           <PageStatus loading={loading} error={error} empty={!items.length} emptyMessage="Your active wardrobe is empty." noun="wardrobe" />
           {items.length > 0 && results.length === 0 && (
             <div className="overview-no-results">
-              <p>No pieces match your search.</p>
-              {(query || facet) && <button type="button" onClick={() => { setQuery(""); setFacet(null); }}>Clear search and filters</button>}
+              <p>{query.trim() ? <>No pieces match <q>{query.trim()}</q>.</> : "No pieces match these filters."}</p>
+              {(query || facet || part !== "all" || extraFilter) && <button type="button" onClick={() => { onClearFilters?.(); setFacet(null); }}>Clear search and filters</button>}
             </div>
           )}
 

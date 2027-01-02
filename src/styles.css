@@ -827,12 +827,125 @@ button { font: inherit; }
   background: var(--wash-3);
 }
 
+/* ─── Wardrobe: search and sort (G1) ───────────────────────────────────────
+   One row above both views. The field is Pieces' .overview-search (overview.css
+   draws it), here beside the sort; the sort is a pill with the real select
+   laid over it, so a phone opens its own picker. */
+.gallery-toolbar {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gallery-toolbar .gallery-search {
+  flex: 1 1 auto;
+  height: 44px;
+}
+
+.gallery-sort {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-pop) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+.gallery-sort__icon { flex: none; color: var(--ink-muted); }
+.gallery-sort__caret { flex: none; color: var(--ink-muted); }
+
+.gallery-sort__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  opacity: 0;
+  /* 16px: iOS zooms into a focused control with smaller text. */
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.gallery-sort:has(.gallery-sort__select:focus-visible) {
+  outline: 2px solid var(--brand-warm);
+  outline-offset: 2px;
+}
+
+.gallery-sort[data-disabled] { opacity: .45; }
+.gallery-sort[data-disabled] .gallery-sort__select { cursor: not-allowed; }
+
+@media (hover: hover) and (pointer: fine) {
+  .gallery-sort:not([data-disabled]):hover { border-color: var(--brand-warm); }
+}
+
+.gallery-sort:active { transform: scale(.97); }
+
+/* How many pieces each category holds, with the search applied. */
+.category-nav__count {
+  margin-left: 2px;
+  opacity: .72;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.overview-no-results.gallery-empty { padding: 72px var(--page-x) 96px; }
+.gallery-empty__query { color: var(--ink-soft); font-weight: 560; overflow-wrap: anywhere; }
+
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 30px 24px;
   /* Pad so the CARD edge lands on the page gutter, not the button box. */
   padding: 40px var(--page-x) 96px;
+}
+
+/* Wardrobe's dense grid (G1): six pieces a row on a desktop, four in a
+   narrow window, then the phone's three and two. Smaller cards, so the card
+   pads less and stands a little squarer. Only the wardrobe: Inspo keeps its own. */
+.gallery-grid.gallery-grid--dense {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 26px 18px;
+  padding-top: 32px;
+}
+
+.gallery-grid--dense .gallery-item { gap: 10px; }
+.gallery-grid--dense .gallery-item__art { aspect-ratio: .92; padding: 12px; }
+
+@media (max-width: 1180px) {
+  .gallery-grid.gallery-grid--dense { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+}
+
+@media (max-width: 860px) {
+  .gallery-grid.gallery-grid--dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 14px; padding-top: 28px; }
+  .gallery-grid--dense .gallery-item__art { aspect-ratio: .84; padding: var(--item-pad); }
+  .gallery-sort { padding: 0 14px; }
+}
+
+@media (max-width: 520px) {
+  .gallery-grid.gallery-grid--dense { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; padding-top: 24px; }
+  .gallery-grid--dense .gallery-item__art { aspect-ratio: .8; }
+  /* The sort keeps its icon and caret; its name is the select's. */
+  .gallery-toolbar { gap: 10px; }
+  .gallery-sort { gap: 4px; padding: 0 12px; }
+  .gallery-sort__label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-sort:active { transform: none; }
 }
 
 /* ─── Gallery item ─────────────────────────────────────────────────────────

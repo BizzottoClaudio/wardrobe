@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Broom, Palette, Plus } from "@phosphor-icons/react";
 import { WardrobeImportFlow } from "./import-flow.jsx";
 import { api } from "./api.js";
@@ -11,7 +11,8 @@ import { SEASONS, itemMatchesPalette } from "../shared/color-seasons.mjs";
 import { WARDROBE_TYPES as TYPES, TYPE_MAP } from "./categories.js";
 import { PageShell } from "./components/PageShell.jsx";
 import { PageStatus } from "./components/PageStatus.jsx";
-import { useTypeFilteredItems } from "./hooks/useTypeFilteredItems.js";
+import { WardrobeToolbar } from "./wardrobe-toolbar.jsx";
+import { DEFAULT_WARDROBE_SORT, availableWardrobeSorts, browseWardrobe, buildWardrobeIndex, resolveWardrobeSort } from "../shared/wardrobe-browse.mjs";
 import { BottomNav } from "./components/BottomNav.jsx";
 import { MobileCompactBar, MobileHeadRow, useMobileHeaderScroll } from "./components/MobileHeader.jsx";
 import { useChromeScroll } from "./hooks/useChromeScroll.js";
@@ -91,6 +92,11 @@ export function App() {
   const importActivateRef = useRef(null);
   const mirrorOpenRef = useRef(null);
   const [activeType, setActiveType] = useState("all");
+  // Wardrobe's search and sort (G1), shared by Gallery and Pieces like the
+  // category: switching view keeps all three. Kept for the session, as the
+  // category always was; nothing is stored.
+  const [wardrobeQuery, setWardrobeQuery] = useState("");
+  const [wardrobeSort, setWardrobeSort] = useState(DEFAULT_WARDROBE_SORT);
   const [selectedId, setSelectedId] = useState(null);
   // The card the viewer should grow out of. The element itself, not its
   // coordinates — opening the viewer reflows the page behind it, so the rect is
@@ -456,7 +462,27 @@ export function App() {
     (item) => itemMatchesPalette(item, colorProfile),
     [colorProfile],
   );
-  const visibleItems = useTypeFilteredItems(items, activeType, onlyMatches && colorProfile ? paletteFilter : undefined);
+  // The field answers every key at once; the grid follows a beat behind when
+  // a large wardrobe makes a render slow (React drops the stale ones).
+  const searchQuery = useDeferredValue(wardrobeQuery);
+  const wardrobeIndex = useMemo(() => buildWardrobeIndex(items), [items]);
+  const wearByItem = wear?.byItem ?? null;
+  const sortOptions = useMemo(() => availableWardrobeSorts({ hasWear: Boolean(wearByItem) }), [wearByItem]);
+  const sort = resolveWardrobeSort(wardrobeSort, { hasWear: Boolean(wearByItem) });
+  const extraFilter = onlyMatches && colorProfile ? paletteFilter : null;
+  const browse = useMemo(
+    () => browseWardrobe(wardrobeIndex, { query: searchQuery, type: activeType, extraFilter, sort, wearByItem }),
+    [wardrobeIndex, searchQuery, activeType, extraFilter, sort, wearByItem],
+  );
+  const visibleItems = browse.items;
+  const searching = Boolean(searchQuery.trim());
+  const paletteLabel = colorProfile ? (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette" : "palette";
+  const searchStatus = searching ? `${visibleItems.length} ${visibleItems.length === 1 ? "piece matches" : "pieces match"} “${searchQuery.trim()}”` : "";
+  const clearWardrobeFilters = useCallback(() => {
+    setWardrobeQuery("");
+    setActiveType("all");
+    setOnlyMatches(false);
+  }, []);
 
   // The vocabulary covers garments this wardrobe may not own (nobody's closet
   // has every category), so a type only earns a filter pill once something is
@@ -803,71 +829,109 @@ export function App() {
                 />
               </div>
               <div id="wardrobe-panel" role="tabpanel" aria-labelledby={sectionTabId("wardrobe", wardrobeView)}>
-                {wardrobeView === "pieces" ? (
-                  <WardrobePieces
-                    items={items}
-                    loading={loading}
-                    error={error}
-                    selectedItemId={selectedId}
-                    onOpenItem={openItem}
-                    onItemsUpdated={applyBulkItemUpdates}
-                    onSelectionChange={setPiecesSelectionCount}
-                  />
-                ) : (
-                  <PageShell
-                    count={onlyMatches ? visibleItems.length : items.length}
-                    noun={onlyMatches && colorProfile ? `${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"} match` : "piece"}
-                    categories={availableTypes}
-                    activeCategory={activeType}
-                    onCategory={chooseType}
-                    navLabel="Filter wardrobe by item type"
-                    navExtra={colorProfile && (
-                      <button
-                        type="button"
-                        className={`color-filter-btn${onlyMatches ? " active" : ""}`}
-                        onClick={() => setOnlyMatches((current) => !current)}
-                        aria-pressed={onlyMatches}
-                        title={onlyMatches ? "Show all pieces" : `Show only pieces matching your ${(SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.label || "palette"}`}
-                      >
-                        <span
-                          className="season-dot"
-                          style={{ backgroundColor: (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.accent }}
-                          aria-hidden="true"
-                        />
-                        Matches my colors
-                      </button>
-                    )}
-                  >
-                    <PageStatus
+                {/* One header for both views (G1): search and sort, then the
+                    categories with their counts. Pieces keeps its own layout below. */}
+                <PageShell
+                  count={items.length}
+                  noun="piece"
+                  toolbar={items.length > 0 && (
+                    <WardrobeToolbar
+                      query={wardrobeQuery}
+                      onQuery={setWardrobeQuery}
+                      sort={sort}
+                      sorts={sortOptions}
+                      onSort={setWardrobeSort}
+                      status={searchStatus}
+                    />
+                  )}
+                  categories={items.length > 0 ? availableTypes : undefined}
+                  activeCategory={activeType}
+                  onCategory={chooseType}
+                  renderCategory={(cat) => (
+                    <>
+                      {cat.label}{" "}
+                      <span className="category-nav__count">{browse.counts[cat.id] ?? 0}</span>
+                    </>
+                  )}
+                  navLabel="Filter wardrobe by item type"
+                  navExtra={colorProfile && (
+                    <button
+                      type="button"
+                      className={`color-filter-btn${onlyMatches ? " active" : ""}`}
+                      onClick={() => setOnlyMatches((current) => !current)}
+                      aria-pressed={onlyMatches}
+                      title={onlyMatches ? "Show all pieces" : `Show only pieces matching your ${paletteLabel}`}
+                    >
+                      <span
+                        className="season-dot"
+                        style={{ backgroundColor: (SEASONS[colorProfile.season] || SEASONS[colorProfile.parentSeason])?.accent }}
+                        aria-hidden="true"
+                      />
+                      Matches my colors
+                    </button>
+                  )}
+                >
+                  {wardrobeView === "pieces" ? (
+                    <WardrobePieces
+                      items={items}
                       loading={loading}
                       error={error}
-                      empty={!items.length}
-                      emptyMessage="Drop, paste, or add a photo to import your first piece."
-                      noun="wardrobe"
+                      selectedItemId={selectedId}
+                      onOpenItem={openItem}
+                      onItemsUpdated={applyBulkItemUpdates}
+                      onSelectionChange={setPiecesSelectionCount}
+                      query={searchQuery}
+                      part={activeType}
+                      extraFilter={extraFilter}
+                      sort={sort}
+                      wearByItem={wearByItem}
+                      onClearFilters={clearWardrobeFilters}
                     />
+                  ) : (
+                    <>
+                      <PageStatus
+                        loading={loading}
+                        error={error}
+                        empty={!items.length}
+                        emptyMessage="Drop, paste, or add a photo to import your first piece."
+                        noun="wardrobe"
+                      />
 
-                    {!!items.length && (
-                      visibleItems.length === 0 ? (
-                        <p className="empty" style={{ margin: "48px 0", textAlign: "center" }}>
-                          No pieces match your {(SEASONS[colorProfile?.season] || SEASONS[colorProfile?.parentSeason])?.label || "seasonal"} palette.
-                        </p>
-                      ) : (
-                        <section className="gallery-grid" aria-label={`${TYPE_MAP[activeType]?.label || "All"} wardrobe items`}>
-                          {visibleItems.map((item, index) => (
-                            <GalleryItem
-                              key={item.id}
-                              item={item}
-                              index={index}
-                              selected={selectedId === item.id}
-                              outfitCount={outfitIndex.byItem[item.id]?.length || 0}
-                              onOpen={openItem}
-                            />
-                          ))}
-                        </section>
-                      )
-                    )}
-                  </PageShell>
-                )}
+                      {!!items.length && (
+                        visibleItems.length === 0 ? (
+                          <div className="overview-no-results gallery-empty">
+                            {searching ? (
+                              <>
+                                <p>
+                                  No {activeType === "all" ? "pieces" : (TYPE_MAP[activeType]?.label || "pieces").toLocaleLowerCase("en")} match <q className="gallery-empty__query">{searchQuery.trim()}</q>
+                                  {extraFilter ? ` and your ${paletteLabel} palette` : ""}.
+                                </p>
+                                <button type="button" onClick={() => setWardrobeQuery("")}>Clear search</button>
+                              </>
+                            ) : extraFilter ? (
+                              <p>No pieces match your {paletteLabel} palette.</p>
+                            ) : (
+                              <p>No {(TYPE_MAP[activeType]?.label || "pieces").toLocaleLowerCase("en")} in your wardrobe yet.</p>
+                            )}
+                          </div>
+                        ) : (
+                          <section className="gallery-grid gallery-grid--dense" aria-label={`${TYPE_MAP[activeType]?.label || "All"} wardrobe items`}>
+                            {visibleItems.map((item, index) => (
+                              <GalleryItem
+                                key={item.id}
+                                item={item}
+                                index={index}
+                                selected={selectedId === item.id}
+                                outfitCount={outfitIndex.byItem[item.id]?.length || 0}
+                                onOpen={openItem}
+                              />
+                            ))}
+                          </section>
+                        )
+                      )}
+                    </>
+                  )}
+                </PageShell>
               </div>
             </>
           )}
