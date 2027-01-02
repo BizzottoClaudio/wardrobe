@@ -457,6 +457,26 @@ export function deriveDeclutter(signals = [], { items = [], outfits = [], now = 
     })
     .sort((a, b) => (b.ownedDays ?? -1) - (a.ownedDays ?? -1));
 
+  // The facts Declutter puts beside the photo (R1): since when it is here, how
+  // often it was worn, and which saved outfits it is in, by name. Additive
+  // fields only, so an older client reading this payload is unaffected.
+  const outfitsByItem = new Map();
+  for (const outfit of outfits) {
+    if (!outfit || typeof outfit.id !== "string") continue;
+    for (const id of new Set(itemIdsFrom(outfit))) {
+      if (!outfitsByItem.has(id)) outfitsByItem.set(id, []);
+      outfitsByItem.get(id).push({ id: outfit.id, name: typeof outfit.name === "string" ? outfit.name : "" });
+    }
+  }
+  const factsOf = (item, stats) => {
+    const added = item.createdAt || item.addedAt;
+    return {
+      addedAt: added && Number.isFinite(new Date(added).getTime()) ? added : null,
+      wearCount: stats.wearCount,
+      outfits: outfitsByItem.get(item.id) || [],
+    };
+  };
+
   const candidates = !unlocked ? [] : items
     .map((item) => {
       const stats = byItem[item.id];
@@ -473,6 +493,7 @@ export function deriveDeclutter(signals = [], { items = [], outfits = [], now = 
           confidence: "worn",
           lastWornAt: stats.lastWornAt,
           reason: month ? `Not worn since ${month}` : "Not worn in a long time",
+          ...factsOf(item, stats),
           rank: since,
         };
       }
@@ -486,6 +507,7 @@ export function deriveDeclutter(signals = [], { items = [], outfits = [], now = 
         confidence: stats.confidence,
         lastWornAt: null,
         reason: stats.confidence === "styled" ? "Styled, but never worn" : "Never worn, never styled",
+        ...factsOf(item, stats),
         rank: owned,
       };
     })

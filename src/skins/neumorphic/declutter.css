@@ -1,4 +1,6 @@
 /* N18 · Declutter: tabs, progress, the piece under review, the piles.
+   R1 · B: the piece under review is halved, with its facts beside it in recessed tiles,
+   Keep it as the brand button and "Decide later" as a flat text command.
    Inventory: wardrobe §7. The panel is .viewer (shared-panel.css), Keep / Sell / Donate,
    Export and "Go to outfits" are shared buttons, and the top action that opens it all
    belongs to chrome.css.
@@ -78,8 +80,41 @@
     pointer-events: none;
   }
   [data-skin="neumorphic"] :where(.declutter-card__art img) { filter: var(--shadow-contact); }
-  /* Three raised buttons side by side: room for their shadows. */
-  [data-skin="neumorphic"] :where(.declutter-actions) { gap: 14px; }
+
+  /* ─── The facts beside the photo (R1 · B): read, not pressed, so recessed ── */
+  [data-skin="neumorphic"] :where(.declutter-card__grid) { gap: 14px; }
+  [data-skin="neumorphic"] :where(.declutter-facts) { gap: 12px; }
+  [data-skin="neumorphic"] :where(.declutter-fact) {
+    border-color: transparent;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--neu-well);
+    box-shadow: var(--neu-stage);
+  }
+  [data-skin="neumorphic"] :where(.declutter-fact__value) { font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(button.declutter-fact__outfit):hover { color: var(--brand); }
+  }
+
+  /* Keep: the one brand button of the panel. Sell and Donate raised under it;
+     room for their shadows, and the strip they sit on is the panel itself. */
+  [data-skin="neumorphic"] :where(.declutter-actions) { gap: 14px; padding-top: 16px; }
+  [data-skin="neumorphic"] :where(.declutter-actions__keep) { min-height: 46px; font-size: 14px; }
+  [data-skin="neumorphic"] :where(.declutter-actions__row) { gap: 14px; }
+  [data-skin="neumorphic"] :where(.declutter-actions__row .secondary-button) { min-height: 46px; font-size: 13px; }
+  [data-skin="neumorphic"] :where(.declutter-later) {
+    color: var(--ink-soft);
+    transition: var(--neu-move);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.declutter-later):hover { background: var(--neu-well); color: var(--ink); }
+  }
+  [data-skin="neumorphic"] :where(.declutter-later):active { box-shadow: var(--neu-pressed); transform: scale(.97); }
+  [data-skin="neumorphic"] :where(.declutter-shortcuts kbd) {
+    border-color: transparent;
+    background: var(--neu-well);
+    box-shadow: var(--neu-flat);
+  }
 
   /* ─── Piles: flat rows, flat icon buttons (they come two per row) ────────── */
   [data-skin="neumorphic"] :where(.declutter-thumb) { background: var(--neu-well); }
@@ -104,7 +139,9 @@
   }
 
   [data-skin="neumorphic"] :where(.declutter-tabs button):focus-visible,
-  [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible {
+  [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible,
+  [data-skin="neumorphic"] :where(.declutter-later):focus-visible,
+  [data-skin="neumorphic"] :where(button.declutter-fact__outfit):focus-visible {
     outline: var(--neu-focus-outline);
     outline-offset: 2px;
   }
@@ -113,7 +150,8 @@
 @layer skin.a11y {
   @media (prefers-reduced-motion: reduce) {
     [data-skin="neumorphic"] :where(.declutter-tabs button):active,
-    [data-skin="neumorphic"] :where(.declutter-icon-btn):active { transform: none; }
+    [data-skin="neumorphic"] :where(.declutter-icon-btn):active,
+    [data-skin="neumorphic"] :where(.declutter-later):active { transform: none; }
   }
   @media (prefers-contrast: more) {
     [data-skin="neumorphic"] :where(.declutter-tabs) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
@@ -121,7 +159,9 @@
     [data-skin="neumorphic"] :where(.declutter-tabs button:not(.active)),
     [data-skin="neumorphic"] :where(.declutter-card__reason),
     [data-skin="neumorphic"] :where(.declutter-pile__meta),
+    [data-skin="neumorphic"] :where(.declutter-fact__detail),
     [data-skin="neumorphic"] :where(.declutter-hint) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.declutter-fact) { box-shadow: inset 0 0 0 1px var(--neu-edge); }
   }
   @media (forced-colors: active) {
     [data-skin="neumorphic"] :where(.declutter-tabs),
@@ -140,7 +180,10 @@
       background: var(--neu-well);
     }
     [data-skin="neumorphic"] :where(.declutter-card__art)::after { border-color: CanvasText; }
+    [data-skin="neumorphic"] :where(.declutter-fact) { border-color: CanvasText; }
     [data-skin="neumorphic"] :where(.declutter-tabs button):focus-visible,
-    [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible { outline-color: Highlight; }
+    [data-skin="neumorphic"] :where(.declutter-icon-btn):focus-visible,
+    [data-skin="neumorphic"] :where(.declutter-later):focus-visible,
+    [data-skin="neumorphic"] :where(button.declutter-fact__outfit):focus-visible { outline-color: Highlight; }
   }
 }

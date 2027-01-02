@@ -574,9 +574,10 @@ export function App() {
       });
     } catch (requestError) {
       if (generation === currentArchiveGeneration.current) setError(requestError.message);
-      return;
+      // Declutter keeps the piece on screen and says so beside its buttons.
+      return false;
     }
-    if (generation !== currentArchiveGeneration.current) return;
+    if (generation !== currentArchiveGeneration.current) return false;
 
     const active = !updated.status || updated.status === "active";
     // Local edits are an overlay the server knows nothing about, so they have to
@@ -600,6 +601,7 @@ export function App() {
       provisional: current.provisional.filter((entry) => entry.id !== id),
     } : current));
     refreshWear();
+    return true;
   }, [refreshWear]);
 
   const addImportedItem = useCallback((newItem) => {
@@ -902,6 +904,7 @@ export function App() {
             onSetStatus={setItemStatus}
             onClose={() => setShowDeclutter(false)}
             onGoToOutfits={() => { setShowDeclutter(false); setView("outfits"); }}
+            onOpenOutfit={(outfitId) => { setShowDeclutter(false); openOutfit(outfitId); }}
           />
         )}
 

@@ -151,6 +151,38 @@ test("styled-but-never-worn reads differently from never-touched", () => {
   assert.equal(candidates.find((c) => c.id === "red-jacket").reason, "Never worn, never styled");
 });
 
+test("each candidate carries the facts Declutter shows beside it (R1)", () => {
+  const outfits = [
+    { id: "o1", name: "Rust dress, camel coat", pieces: [{ itemId: "olive-pants" }, { itemId: "navy-tee" }] },
+    { id: "o2", itemIds: ["olive-pants", "olive-pants"] },
+  ];
+  const signals = [...spreadOver(MIN_LOGGED_DAYS_FOR_DECLUTTER), wear(["red-jacket"], UNWORN_AFTER_DAYS + 30), wear(["red-jacket", "navy-tee"], UNWORN_AFTER_DAYS + 40)];
+  const { candidates } = deriveDeclutter(signals, { items: wardrobe, outfits, now: NOW });
+
+  const styled = candidates.find((c) => c.id === "olive-pants");
+  assert.equal(styled.addedAt, wardrobe[1].createdAt);
+  assert.equal(styled.wearCount, 0);
+  assert.deepEqual(styled.outfits, [{ id: "o1", name: "Rust dress, camel coat" }, { id: "o2", name: "" }],
+    "every outfit once, by name, an unnamed one included");
+
+  const worn = candidates.find((c) => c.id === "red-jacket");
+  assert.equal(worn.wearCount, 2);
+  assert.deepEqual(worn.outfits, []);
+  // The fields the client already read are unchanged: the facts are additive.
+  assert.equal(worn.confidence, "worn");
+  assert.match(worn.reason, /^Not worn since/);
+  assert.ok(Number.isFinite(worn.rank));
+});
+
+test("a worn candidate without a usable added date says so with null, not a guess", () => {
+  const items = [{ id: "undated", name: "old belt", part: "accessories_up", color: "#000000", createdAt: "not a date" }];
+  const signals = [...spreadOver(MIN_LOGGED_DAYS_FOR_DECLUTTER), wear(["undated"], UNWORN_AFTER_DAYS + 10)];
+  const [candidate] = deriveDeclutter(signals, { items, outfits: [], now: NOW }).candidates;
+  assert.equal(candidate.id, "undated");
+  assert.equal(candidate.addedAt, null);
+  assert.equal(candidate.wearCount, 1);
+});
+
 test("the strongest case is listed first", () => {
   const { candidates } = deriveDeclutter(spreadOver(MIN_LOGGED_DAYS_FOR_DECLUTTER), {
     items: wardrobe, outfits: [], now: NOW,

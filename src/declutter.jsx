@@ -8,6 +8,7 @@ import { GARMENT_PART_MAP } from "../shared/garments.mjs";
 // colour exactly as the item panel and the outfit suggester do.
 import { colorName } from "../shared/colors.mjs";
 import { updateBrowserSet, useBrowserState } from "./browser-state.js";
+import { ownedFact, outfitsFact, putOff, reviewProgress, reviewQueue, shortcutFor, wornFact } from "./declutter-facts.js";
 import "./declutter.css";
 
 /** The listing text, in the order a marketplace form asks for it. */
@@ -91,48 +92,216 @@ function LockedState({ wear, itemsById, onGoToOutfits }) {
   );
 }
 
-/** One candidate at a time. Keep is a decision, not a skip. */
-function TriageDeck({ candidates, itemsById, onDecide, busy = false }) {
-  if (!candidates.length) {
+function Fact({ fact, children }) {
+  return (
+    <li className="declutter-fact">
+      <span className="declutter-fact__value">{fact.value}</span>
+      {fact.detail && <span className="declutter-fact__detail">{fact.detail}</span>}
+      {children}
+    </li>
+  );
+}
+
+/**
+ * One candidate at a time, with the facts beside the photo (R1 · B): since
+ * when it is here, how often it was worn, which outfits it is in. Keep is the
+ * one primary decision, and a decision rather than a skip; "Decide later" is
+ * the skip, and only for this session.
+ */
+export function TriageDeck({ candidates, itemsById, byItem, session, onDecide, onOpenOutfit, busy = false, hasPiles = false, onShowPiles }) {
+  const { laterIds, setLaterIds, decidedIds, setDecidedIds } = session;
+  const [pending, setPending] = useState(null);
+  const [error, setError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const deckRef = useRef(null);
+  const endRef = useRef(null);
+
+  const queue = useMemo(() => reviewQueue(candidates, { laterIds, decidedIds }), [candidates, laterIds, decidedIds]);
+  const progress = reviewProgress(queue, { laterIds, decidedCount: decidedIds.size });
+  const current = progress.endOfQueue ? null : queue[0] || null;
+  const item = current ? itemsById[current.id] : null;
+  const disabled = busy || !!pending;
+
+  const decide = useCallback(async (decision) => {
+    if (!current || disabled) return;
+    setError("");
+    if (decision === "later") {
+      setLaterIds((ids) => putOff(ids, current.id));
+      return;
+    }
+    setPending(decision);
+    try {
+      const ok = await onDecide(current.id, decision);
+      if (ok === false) throw new Error("not saved");
+      setDecidedIds((ids) => new Set(ids).add(current.id));
+    } catch {
+      const where = decision === "keep" ? "as kept" : decision === "sell" ? "in the sell pile" : "in the give-away pile";
+      setError(`Couldn't put ${current.name} ${where}. Nothing changed; try again.`);
+    } finally {
+      setPending(null);
+    }
+  }, [current, disabled, onDecide]);
+
+  // The single letters, only while this deck is what the panel shows and focus
+  // is in the panel (or nowhere): never while typing, never with a modifier.
+  useEffect(() => {
+    if (!current) return undefined;
+    const onKey = (event) => {
+      const decision = shortcutFor(event);
+      if (!decision) return;
+      const panel = deckRef.current?.closest(".viewer");
+      const target = event.target;
+      if (panel && target && target !== document.body && !panel.contains(target)) return;
+      event.preventDefault();
+      decide(decision);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [current, decide]);
+
+  // Say which piece came up: the buttons stay where they are, so without this a
+  // screen reader hears nothing change after a decision.
+  const currentId = current?.id;
+  const firstShown = useRef(true);
+  useEffect(() => {
+    if (firstShown.current) { firstShown.current = false; return; }
+    if (current) setAnnouncement(`${progress.position} of ${progress.total}: ${current.name}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId]);
+
+  // The end of the queue replaces the buttons focus was on: move it to the message.
+  const finished = !current;
+  useEffect(() => {
+    if (finished && (decidedIds.size || laterIds.length)) endRef.current?.focus();
+  }, [finished, decidedIds.size, laterIds.length]);
+
+  if (!current) {
+    const againCount = progress.endOfQueue ? progress.putOffCount : 0;
     return (
-      <div className="declutter-empty">
-        <p>Nothing is going unworn.</p>
+      <div className="declutter-deck" ref={deckRef}>
+        <div className="declutter-empty">
+          {againCount ? (
+            <>
+              <p className="declutter-empty__title" tabIndex={-1} ref={endRef}>You&rsquo;ve seen every piece.</p>
+              <p>{againCount} {againCount === 1 ? "is" : "are"} left for later.</p>
+              <button type="button" className="primary-button" onClick={() => setLaterIds([])}>
+                Go through {againCount === 1 ? "it" : "them"} again
+              </button>
+            </>
+          ) : decidedIds.size ? (
+            <>
+              <p className="declutter-empty__title" tabIndex={-1} ref={endRef}>That&rsquo;s all of them.</p>
+              <p>You decided on {decidedIds.size} {decidedIds.size === 1 ? "piece" : "pieces"}.</p>
+              {hasPiles && onShowPiles && (
+                <button type="button" className="secondary-button" onClick={onShowPiles}>See the piles</button>
+              )}
+            </>
+          ) : (
+            <p>Nothing is going unworn.</p>
+          )}
+        </div>
       </div>
     );
   }
 
-  const [current] = candidates;
-  const item = itemsById[current.id];
+  const stats = byItem?.[current.id];
+  const worn = wornFact(current.wearCount ?? stats?.wearCount ?? 0, current.lastWornAt ?? stats?.lastWornAt);
+  const owned = ownedFact(current.addedAt !== undefined ? current.addedAt : item?.createdAt);
+  const inOutfits = outfitsFact(current.outfits);
+  const percent = progress.total ? Math.min(100, (progress.position / progress.total) * 100) : 0;
 
   return (
-    <div className="declutter-deck">
-      <p className="declutter-deck__count">
-        {candidates.length} {candidates.length === 1 ? "piece" : "pieces"} to review
-      </p>
-
-      <div className="declutter-card">
-        {item ? (
-          <div className="declutter-card__art">
-            <OptimizedImage src={item.modeledImage || item.image} alt={item.name} sizes="(max-width: 700px) 70vw, 320px" />
-          </div>
-        ) : <div className="declutter-card__art" aria-hidden="true" />}
-
-        <h3 className="declutter-card__name">{current.name}</h3>
-        <p className="declutter-card__reason">{current.reason}</p>
+    <div className="declutter-deck" ref={deckRef}>
+      <div className="declutter-deck__progress">
+        <p className="declutter-deck__count" aria-hidden="true">
+          {progress.position} of {progress.total}
+        </p>
+        <div
+          className="declutter-progress__track"
+          role="progressbar"
+          aria-valuenow={progress.position}
+          aria-valuemin={1}
+          aria-valuemax={progress.total}
+          aria-label={`Piece ${progress.position} of ${progress.total}`}
+        >
+          <span className="declutter-progress__fill" style={{ inlineSize: `${percent}%` }} />
+        </div>
       </div>
+
+      <div className="declutter-card" key={current.id}>
+        <div className="declutter-card__grid">
+          {item ? (
+            <div className="declutter-card__art">
+              <OptimizedImage src={item.modeledImage || item.image} alt={item.name} sizes="(max-width: 700px) 80vw, 260px" />
+            </div>
+          ) : <div className="declutter-card__art" aria-hidden="true" />}
+
+          <ul className="declutter-facts" aria-label={`About ${current.name}`}>
+            <Fact fact={worn} />
+            <Fact fact={inOutfits}>
+              {!!inOutfits.outfits.length && (
+                <ul className="declutter-fact__outfits">
+                  {inOutfits.outfits.map((outfit) => (
+                    <li key={outfit.id}>
+                      {onOpenOutfit ? (
+                        <button
+                          type="button"
+                          className="declutter-fact__outfit"
+                          title={outfit.name}
+                          aria-label={`Open the outfit ${outfit.name}`}
+                          onClick={() => onOpenOutfit(outfit.id)}
+                        >
+                          {outfit.name}
+                        </button>
+                      ) : <span className="declutter-fact__outfit" title={outfit.name}>{outfit.name}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Fact>
+            <Fact fact={owned} />
+          </ul>
+        </div>
+
+        <div className="declutter-card__text">
+          <h3 className="declutter-card__name">{current.name}</h3>
+          <p className="declutter-card__reason">{current.reason}</p>
+        </div>
+      </div>
+
+      {error && <p className="declutter-error" role="alert">{error}</p>}
 
       <div className="declutter-actions">
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => onDecide(current.id, "keep")}>
-          <Check size={15} weight="regular" aria-hidden="true" /> Keep
+        <button
+          type="button"
+          className="primary-button declutter-actions__keep"
+          disabled={disabled}
+          aria-keyshortcuts="K"
+          title="Keep (K)"
+          onClick={() => decide("keep")}
+        >
+          <Check size={16} weight="bold" aria-hidden="true" /> {pending === "keep" ? "Keeping…" : "Keep it"}
         </button>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => onDecide(current.id, "sell")}>
-          <Tag size={15} weight="regular" aria-hidden="true" /> Sell
+        <div className="declutter-actions__row">
+          <button type="button" className="secondary-button" disabled={disabled} aria-keyshortcuts="S" title="Sell (S)" onClick={() => decide("sell")}>
+            <Tag size={15} weight="regular" aria-hidden="true" /> Sell
+          </button>
+          <button type="button" className="secondary-button" disabled={disabled} aria-keyshortcuts="D" title="Donate (D)" onClick={() => decide("donate")}>
+            <HandHeart size={15} weight="regular" aria-hidden="true" /> Donate
+          </button>
+        </div>
+        <button type="button" className="declutter-later" disabled={disabled} aria-keyshortcuts="L" title="Decide later (L)" onClick={() => decide("later")}>
+          Decide later
         </button>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => onDecide(current.id, "donate")}>
-          <HandHeart size={15} weight="regular" aria-hidden="true" /> Donate
-        </button>
+        <p className="declutter-shortcuts" aria-hidden="true">
+          <span><kbd>K</kbd> keep</span>
+          <span><kbd>S</kbd> sell</span>
+          <span><kbd>D</kbd> donate</span>
+          <span><kbd>L</kbd> later</span>
+        </p>
       </div>
 
+      <p className="declutter-live" aria-live="polite">{announcement}</p>
     </div>
   );
 }
@@ -201,35 +370,38 @@ function Pile({ title, empty, items, onRestore }) {
  * date, and saving one drops the piece (the owner's call). Restoring the piece
  * brings it back only to outfits that weren't saved in the meantime.
  */
-export function DeclutterPanel({ wear, itemsById, retiredItems, onSetStatus, onClose, onGoToOutfits }) {
+export function DeclutterPanel({ wear, itemsById, retiredItems, onSetStatus, onClose, onGoToOutfits, onOpenOutfit }) {
   const closeRef = useRef(null);
   // Escape, and focus landing on the close button — the same contract every
   // other panel signs. This one was rendering without it.
   useViewerKeyboard(onClose, closeRef);
 
   const [tab, setTab] = useState("review");
-  const [stateError, setStateError] = useState("");
+  // The review session outlives a look at the piles: which pieces were put off
+  // and which were decided on here. Closing the panel forgets it, by design.
+  const [laterIds, setLaterIds] = useState([]);
+  const [decidedIds, setDecidedIds] = useState(() => new Set());
+  const session = useMemo(() => ({ laterIds, setLaterIds, decidedIds, setDecidedIds }), [laterIds, decidedIds]);
   const [savingKeep, setSavingKeep] = useState(false);
   const browserState = useBrowserState();
   const kept = useMemo(() => new Set(browserState.state?.declutterKeptIds || []), [browserState.state?.declutterKeptIds]);
 
+  // Resolves false (or throws) when the decision was not saved; the deck says
+  // so beside the buttons and keeps the piece on screen.
   const decide = useCallback(async (id, decision) => {
     if (decision === "keep") {
       // A kept piece is a judgement the user already made; asking again next
       // session would be the app forgetting, not being thorough.
-      if (!browserState.ready) return;
+      if (!browserState.ready) return false;
       setSavingKeep(true);
-      setStateError("");
       try {
         await updateBrowserSet("declutterKeptIds", id, true);
-      } catch (error) {
-        setStateError(error.message);
+        return true;
       } finally {
         setSavingKeep(false);
       }
-      return;
     }
-    await onSetStatus(id, decision);
+    return onSetStatus(id, decision);
   }, [browserState.ready, onSetStatus]);
 
   const candidates = useMemo(
@@ -250,7 +422,7 @@ export function DeclutterPanel({ wear, itemsById, retiredItems, onSetStatus, onC
       entryClassName="declutter-entry"
     >
       <div className="declutter-body">
-        {(stateError || browserState.error?.message) && <p className="declutter-note" role="alert">{stateError || browserState.error.message}</p>}
+        {browserState.error?.message && <p className="declutter-note" role="alert">{browserState.error.message}</p>}
         {!browserState.ready && !browserState.error && <p className="declutter-note">Syncing your saved decisions…</p>}
         {!wear && <p className="declutter-note">Loading…</p>}
 
@@ -267,7 +439,19 @@ export function DeclutterPanel({ wear, itemsById, retiredItems, onSetStatus, onC
 
         {!wear ? null : tab === "review" ? (
           wear.unlocked
-            ? <TriageDeck candidates={candidates} itemsById={itemsById} onDecide={decide} busy={savingKeep || !browserState.ready} />
+            ? (
+              <TriageDeck
+                candidates={candidates}
+                itemsById={itemsById}
+                byItem={wear.byItem}
+                session={session}
+                onDecide={decide}
+                onOpenOutfit={onOpenOutfit}
+                busy={savingKeep || !browserState.ready}
+                hasPiles={hasPiles}
+                onShowPiles={() => setTab("piles")}
+              />
+            )
             : <LockedState wear={wear} itemsById={itemsById} onGoToOutfits={onGoToOutfits} />
         ) : (
           <div className="declutter-piles">

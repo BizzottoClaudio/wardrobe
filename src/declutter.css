@@ -158,10 +158,18 @@
 
 /* ─── Deck ───────────────────────────────────────────────────────────────── */
 
+/* One piece at a time, the photo halved and the facts beside it (R1 · B). The
+   buttons stay in reach at the bottom of the panel however long the facts run. */
 .declutter-deck {
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
+  gap: var(--s-4);
+}
+
+.declutter-deck__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
 }
 
 .declutter-deck__count {
@@ -169,22 +177,31 @@
   color: var(--ink-muted);
   font-size: 11px;
   font-weight: 450;
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .declutter-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--s-1);
-  text-align: center;
+  gap: var(--s-3);
+  animation: declutter-card-in var(--dur-panel) var(--ease-out) both;
+}
+
+@keyframes declutter-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.declutter-card__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, 42%);
+  gap: var(--s-3);
+  align-items: stretch;
 }
 
 .declutter-card__art {
-  width: 100%;
+  min-height: 0;
   aspect-ratio: 4 / 5;
-  margin-block-end: var(--s-3);
   border-radius: var(--r-md);
   overflow: hidden;
   background: var(--surface-stage);
@@ -192,29 +209,203 @@
 
 .declutter-card__art img { width: 100%; height: 100%; object-fit: contain; }
 
+.declutter-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.declutter-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper-raised);
+}
+
+.declutter-fact__value {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: var(--track-tight);
+}
+
+.declutter-fact__detail {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.declutter-fact__outfits li { min-width: 0; max-width: 100%; }
+
+.declutter-fact__outfits {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* A name that opens its outfit: a link in looks, a button to assistive tech. */
+.declutter-fact__outfit {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border: 0;
+  padding: 2px 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.declutter-fact__outfit {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.declutter-fact__outfit:hover { color: var(--brand-warm); text-decoration-color: currentColor; }
+}
+
+button.declutter-fact__outfit:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; border-radius: 2px; }
+
+.declutter-card__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
 .declutter-card__name {
   margin: 0;
   color: var(--ink);
   font-size: 17px;
   font-weight: 500;
   letter-spacing: var(--track-tight);
+  overflow-wrap: anywhere;
 }
 
 .declutter-card__reason { margin: 0; color: var(--ink-muted); font-size: 13px; }
 
+.declutter-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Keep is the one primary; Sell and Donate share a row under it; "Decide later"
+   is a quiet text command. Pinned to the bottom of the scrolling panel. */
 .declutter-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-block: var(--s-3) var(--s-2);
+  background: var(--paper-warm);
+}
+
+.declutter-actions__keep { width: 100%; min-height: 44px; font-size: 13px; }
+
+.declutter-actions__row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--s-2);
 }
 
+.declutter-later {
+  align-self: center;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--r-full);
+  padding: 8px 14px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .declutter-later:hover { color: var(--ink); background: var(--wash-1); }
+}
+
+.declutter-later:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
+.declutter-later:disabled { opacity: .45; cursor: not-allowed; }
+
+/* The letters are for a keyboard: a touch screen has none to press. */
+.declutter-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.declutter-shortcuts span { display: inline-flex; align-items: center; gap: 5px; }
+
+.declutter-shortcuts kbd {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .declutter-shortcuts { display: none; }
+}
+
+.declutter-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .declutter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
   padding: var(--s-6) 0;
   color: var(--ink-muted);
   text-align: center;
 }
 
 .declutter-empty p { margin: 0; font-size: 13px; }
+
+.declutter-empty .declutter-empty__title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: var(--track-tight);
+}
+
+.declutter-empty__title:focus { outline: none; }
 
 /* Quiet one-liners: an empty pile, a profile still loading. */
 .declutter-note { margin: 0; color: var(--ink-muted); font-size: 12.5px; }
@@ -303,10 +494,17 @@
 .declutter-icon-btn:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 2px; }
 
 @media (max-width: 860px) {
-  /* One decision per row on a sheet: three pill buttons across a 375px screen
-     leaves each one too narrow to read and too small to hit. */
-  .declutter-actions { grid-template-columns: 1fr; }
-  .declutter-card__art { aspect-ratio: 1 / 1; }
+  /* Photo on top, its name under it, then the facts as rows; the buttons stay
+     pinned. The grid dissolves so the three can be reordered. */
+  .declutter-card__grid { display: contents; }
+  .declutter-card__text { order: 1; }
+  .declutter-facts { order: 2; }
+  .declutter-card__art { width: 100%; aspect-ratio: 16 / 10; max-height: 30dvh; }
+  .declutter-fact { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-2); padding: 9px 12px; }
+  .declutter-fact__outfits { flex-basis: 100%; margin-top: 0; }
+  .declutter-fact__outfit { font-size: 13px; padding: 9px 0; }
+  .declutter-actions__keep { min-height: 48px; }
+  .declutter-actions__row .secondary-button { min-height: 44px; }
   /* A sheet is read further from the eye and with a thumb in the way, so it
      gets the larger step of the type scale and a little more air. */
   .declutter-lede { font-size: 24px; }
@@ -317,6 +515,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .declutter-card { animation: none; }
   .declutter-progress__fill,
   .declutter-tabs button,
   .declutter-icon-btn { transition: none; }
