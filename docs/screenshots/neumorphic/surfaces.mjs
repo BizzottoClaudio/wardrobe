@@ -163,6 +163,10 @@ export const SURFACES = [
   s("outfit-viewer-processing", "outfits", (p, c) => openOutfit(p, c, "Rainy commute")),
   s("outfit-viewer-error", "outfits", (p, c) => openOutfit(p, c, "Dinner in black")),
   s("outfit-viewer-out-of-date", "outfits", (p, c) => openOutfit(p, c, "Office autumn")),
+  // C2 · B: the same outfit on its Pieces view, and On model before any photo.
+  s("outfit-viewer-photo-pieces", "outfits", async (p, c) => { await openOutfit(p, c, "Gallery opening"); await p.click(p.tab("Pieces")); await p.wait(c.settle(600)); }),
+  s("outfit-viewer-on-model-empty", "outfits", async (p, c) => { await openOutfit(p, c, "All white summer"); await p.click(p.tab("On model")); await p.wait(c.settle(600)); }),
+  s("outfit-viewer-on-model-quality", "outfits", async (p, c) => { await openOutfit(p, c, "All white summer"); await p.click(p.tab("On model")); await p.wait(c.settle(400)); await p.click(p.css("button[aria-haspopup=menu]", "Standard")); await p.wait(c.settle(600)); }),
   s("outfit-new", "picker", async (p, c) => { await open(p, c, "Overview"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800)); }),
   s("outfit-new-selected", "picker", async (p, c) => {
     await open(p, c, "Overview"); await p.click(p.button("New outfit")); await p.wait(c.settle(1800));

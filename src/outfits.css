@@ -451,6 +451,203 @@
    otherwise the pill lands on the bottoms and shoes, which live down there. */
 .outfit-viewer-stage .outfit-card-flatlay { inset: 0 0 68px; }
 
+/* ── Pieces / On model (C2 · B): a switch on the stage's bottom-left corner,
+   in the band the stage keeps clear. Both views share the one frame, so the
+   switch never moves when you flip between them. ── */
+.outfit-stage-panel { position: relative; }
+
+.outfit-stage-switch {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 6;   /* under the refine composer (7), which covers it while open */
+  display: inline-flex;
+  gap: 2px;
+  max-width: calc(100% - 24px);
+  padding: 3px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--paper-warm) 88%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur-panel);
+  backdrop-filter: var(--glass-blur-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.outfit-stage-switch__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--dur-pop) var(--ease-out),
+    color var(--dur-pop) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.outfit-stage-switch__tab.is-active {
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.outfit-stage-switch__tab:active { transform: scale(.97); }
+.outfit-stage-switch__tab:focus-visible { outline: 2px solid var(--brand-warm); outline-offset: 1px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .outfit-stage-switch__tab:not(.is-active):hover { color: var(--ink); }
+}
+
+/* The last photo failed: a dot on On model, seen from Pieces too. */
+.outfit-stage-switch__flag {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+/* The modeled photo, whole, inside the same frame as the pieces: an outfit
+   photo is about the shoes as much as the top, so nothing is cropped. */
+.outfit-model-photo {
+  position: absolute;
+  inset: 14px 14px 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Qualified past .viewer-art img (styles.css, bundled later), which stretches a
+   cutout over the whole stage and gives it a contact shadow: a photo keeps its
+   own shape, so its corners and shadow follow the picture. */
+.outfit-viewer-art .outfit-model-photo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  filter: none;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Refine, or the progress, rides on the photo's top-left corner: clear of the
+   switch below and of the close button on the right. */
+.outfit-viewer-stage .outfit-model-action {
+  top: 12px;
+  right: auto;
+  bottom: auto;
+  left: 12px;
+  justify-content: flex-start;
+}
+
+/* On model with no photo yet: what it makes, how long, at what quality. */
+.outfit-model-empty {
+  position: absolute;
+  inset: 0 0 62px;
+  /* No z-index: a stacking context here would trap the quality menu under the
+     close button and the switch. Painting after the art is enough. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px 24px 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.outfit-model-empty > * { pointer-events: auto; }
+
+.outfit-model-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+  border-radius: var(--r-full);
+  background: var(--paper-raised);
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-sm);
+}
+
+.outfit-model-empty__title { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+
+.outfit-model-empty__note {
+  max-width: 32ch;
+  margin: 0 0 8px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.outfit-model-empty .stage-status + .outfit-model-empty__note { margin-top: 6px; }
+
+/* A light button: "Wore it today" stays the panel's one filled action. */
+.outfit-model-empty .generate-button__pill {
+  border-color: var(--line);
+  background: var(--paper-raised);
+  color: var(--brand);
+}
+
+.outfit-model-empty .generate-button__tier { color: var(--ink-muted); }
+.outfit-model-empty .generate-button__tier[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  color: var(--brand);
+}
+.outfit-model-empty .generate-button__main:active:not(:disabled),
+.outfit-model-empty .generate-button__tier:active:not(:disabled) { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.outfit-model-empty .generate-button__divider { background: var(--line); }
+.outfit-model-empty .generate-button__main:focus-visible,
+.outfit-model-empty .generate-button__tier:focus-visible { outline-color: var(--brand-warm); }
+
+@media (hover: hover) and (pointer: fine) {
+  .outfit-model-empty .generate-button__main:hover:not(:disabled),
+  .outfit-model-empty .generate-button__tier:hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 6%, transparent); }
+}
+
+/* Why the last photo failed, under the stage and clear of the title. */
+.outfit-model-error { margin: -10px 0 24px; }
+.outfit-model-error .stage-error { margin: 0; }
+
+/* "3 pieces", and when the outfit was last worn beside it. */
+.outfit-viewer-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.outfit-viewer-worn {
+  color: var(--ink-muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outfit-stage-switch__tab { transition: none; }
+  .outfit-stage-switch__tab:active { transform: none; }
+}
+
+/* No shadow survives forced colours: the chosen view keeps a ring, the failure dot its ink. */
+@media (forced-colors: active) {
+  .outfit-stage-switch__tab.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .outfit-stage-switch__flag { forced-color-adjust: none; background: CanvasText; }
+}
+
 .outfit-viewer-art .outfit-stack {
   height: 100%;
   border: 0;

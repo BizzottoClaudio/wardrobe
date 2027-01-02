@@ -113,6 +113,85 @@
     background: color-mix(in srgb, var(--brand-warm) 7%, var(--neu-panel));
   }
 
+  /* ─── Pieces / On model (C2 · B) ─────────────────────────────────────────── */
+  /* The switch stands on the stage or on the photo, so it floats (R12), opaque (D9); a
+     visible track, so the chosen view rises out of it (D7). */
+  [data-skin="neumorphic"] :where(.outfit-stage-switch) {
+    border-color: transparent;
+    background: var(--neu-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--neu-float-1);
+  }
+  [data-skin="neumorphic"] :where(.outfit-stage-switch__tab) {
+    background: transparent;
+    color: var(--ink-muted);
+    transition: var(--neu-move);
+  }
+  [data-skin="neumorphic"] :where(.outfit-stage-switch__tab.is-active) {
+    background: var(--neu-face) border-box;
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--neu-raised-1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.outfit-stage-switch__tab:not(.is-active)):hover { color: var(--ink); }
+  }
+  [data-skin="neumorphic"] :where(.outfit-stage-switch__tab):active { transform: scale(.97); }
+  [data-skin="neumorphic"] :where(.outfit-stage-switch__tab):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: 1px;
+  }
+
+  /* The photo lies flat in the recess. */
+  [data-skin="neumorphic"] :where(.outfit-model-photo img) { box-shadow: 0 0 transparent; }
+
+  /* The empty view's sign is information, not a control: flat. */
+  [data-skin="neumorphic"] :where(.outfit-model-empty__icon) {
+    background: var(--neu-panel);
+    box-shadow: var(--neu-flat);
+  }
+
+  /* Generate, light: a raised secondary with brand text, so the one brand face in the
+     panel stays "Wore it today". The shared rules paint the brand pill; these replace
+     each of its states. */
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__pill) {
+    border-color: transparent;
+    background: var(--neu-face) border-box;
+    color: var(--brand);
+    box-shadow: var(--neu-raised-1);
+  }
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__tier) { color: var(--ink-soft); }
+  @media (hover: hover) and (pointer: fine) {
+    [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__main):hover:not(:disabled),
+    [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__tier):hover:not(:disabled) {
+      background: transparent;
+      color: var(--brand-warm);
+    }
+  }
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__main):active:not(:disabled),
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__tier):active:not(:disabled) {
+    background: var(--neu-well);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__tier)[aria-expanded="true"] {
+    background: var(--neu-well);
+    color: var(--brand);
+    box-shadow: var(--neu-pressed);
+  }
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__divider) { background: var(--line); }
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__main):focus-visible,
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__tier):focus-visible {
+    outline: var(--neu-focus-outline);
+    outline-offset: -4px;
+  }
+  /* Disabled (not busy: busy keeps its relief and shows the spinner). */
+  [data-skin="neumorphic"] :where(.outfit-model-empty .generate-button__pill:has(.generate-button__main:disabled)):not(:has(.modeled-photo-spinner)) {
+    background: var(--neu-panel);
+    color: var(--neu-ink-disabled);
+    box-shadow: var(--neu-disabled);
+  }
+
   /* ─── Nudge ──────────────────────────────────────────────────────────────── */
   /* Information with one action in it: flat, so the raised button is the thing to press. */
   [data-skin="neumorphic"] :where(.nudge-banner) {
@@ -150,6 +229,7 @@
     [data-skin="neumorphic"] :where(.outfit-card):hover :where(.outfit-card-art),
     [data-skin="neumorphic"] :where(.outfit-card):active :where(.outfit-card-art),
     [data-skin="neumorphic"] :where(.outfit-worn-btn):active:not(:disabled),
+    [data-skin="neumorphic"] :where(.outfit-stage-switch__tab):active,
     [data-skin="neumorphic"] :where(.nudge-banner__dismiss):active:not(:disabled) {
       transform: none;
     }
@@ -163,6 +243,8 @@
     [data-skin="neumorphic"] :where(.outfit-card-art .outfit-stack),
     [data-skin="neumorphic"] :where(.outfit-viewer-art .outfit-stack) { border-color: transparent; }
     [data-skin="neumorphic"] :where(.outfit-card-status) { color: var(--ink-soft); }
+    [data-skin="neumorphic"] :where(.outfit-stage-switch) { border-color: var(--neu-edge); }
+    [data-skin="neumorphic"] :where(.outfit-stage-switch__tab.is-active) { box-shadow: var(--neu-selected); }
   }
 
   @media (forced-colors: active) {
@@ -202,5 +284,17 @@
     [data-skin="neumorphic"] :where(.outfit-outdated),
     [data-skin="neumorphic"] :where(.nudge-banner) { border: 1px solid CanvasText; }
     [data-skin="neumorphic"] :where(.nudge-banner__dismiss):focus-visible { outline-color: Highlight; }
+    /* The switch over a photo: a solid Canvas behind it, Highlight for the chosen view. */
+    [data-skin="neumorphic"] :where(.outfit-stage-switch) {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    [data-skin="neumorphic"] :where(.outfit-stage-switch__tab.is-active) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      box-shadow: 0 0 transparent;
+    }
+    [data-skin="neumorphic"] :where(.outfit-stage-switch__tab):focus-visible { outline-color: Highlight; }
   }
 }
